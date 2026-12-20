@@ -2937,7 +2937,7 @@
       resultA.href = resultUrl;
       resultA.target = '_blank';
       resultA.rel = 'noopener noreferrer';
-      resultA.textContent = '📄 드라이브 결과물 열기 ↗';
+      resultA.textContent = /^https:\/\/(drive|docs)\.google\.com\//i.test(resultUrl) ? '📄 드라이브 결과물 열기 ↗' : '🔗 링크 열기 ↗';
       art.appendChild(resultA);
     }
     art.appendChild(body);
