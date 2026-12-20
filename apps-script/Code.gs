@@ -71,6 +71,18 @@
  *
  *   브라우저 POST 는 CORS 사전요청(OPTIONS)을 피하려고 Content-Type 을 text/plain 으로 보냅니다.
  *   (Apps Script 웹앱은 doGet/doPost 만 지원하고 OPTIONS 를 지원하지 않습니다.)
+ *
+ * ■ 시트 편집 자동화 (Apps Script 편집기 왼쪽 시계 아이콘 [트리거]에서 설치형 트리거 2개 등록)
+ *   ① onSheetEdit_  ← 스프레드시트에서 · 수정 시 (설치형 onEdit)
+ *        - 대상: '핑크유미2' 탭, 8행부터(1~7행 대시보드·헤더는 절대 건드리지 않음)
+ *        - E열(지시내용)을 입력했는데 A열(작업ID)이 비어 있으면 다음 T-0NN 자동 채번,
+ *          B열(등록시각) 비어 있으면 지금 시각(yyyy-MM-dd HH:mm), D열(상태) 비어 있으면 '대기' 기록
+ *        - D열(상태)을 '진행중'으로 바꾸면 I열(비고) 셀 메모에 'STARTED:<ms>' 기록
+ *        - D열(상태)을 '완료'로 바꾸고 H열(완료시각)이 비어 있으면 지금 시각 기록 + STARTED 메모 비움
+ *   ② checkTimeouts_ ← 시간 기반 · 분 타이머 · 15분마다
+ *        - 8행부터 D열이 '진행중'이고 I열 셀 메모가 'STARTED:<ms>' 인 행이 30분(TIMEOUT_MINUTES)을
+ *          넘기면 D열을 '확인필요'로 바꾸고, I열에 '중단 의심(30분 초과)'를 덧붙이고 셀 메모를 지운다.
+ *   ※ 이메일 자동 발송은 넣지 않았습니다. (메일 권한 추가·유미 전용 메일 미확인으로 보류)
  */
 
 var CONFIG = {
@@ -491,6 +503,179 @@ function updateTask_(ss, sheet, layout, body) {
       row: rowNum
     }
   };
+}
+
+/* ========================================================================== */
+/* 시트 편집 자동화 (설치형 onEdit 트리거 → onSheetEdit_)                        */
+/*   - 대상: CONFIG.SHEET_NAME('핑크유미2') 탭, 8행(헤더 다음 행)부터만 처리      */
+/*     (1~7행 대시보드·헤더는 절대 건드리지 않는다)                               */
+/*   - ① E열(지시내용) 입력 + A열(작업ID) 비어 있음 → 다음 T-0NN 자동 채번,        */
+/*        B열(등록시각) 비어 있으면 지금 시각, D열(상태) 비어 있으면 '대기'         */
+/*   - ② D열(상태) 변경 → '완료'이고 H열(완료시각) 비어 있으면 지금 시각 기록 +     */
+/*        I열 셀 메모(STARTED:...) 비움 / '진행중'이면 I열 셀 메모에               */
+/*        'STARTED:' + Date.now() 기록                                           */
+/* ========================================================================== */
+
+var TIMEOUT_MINUTES = 30;            /* 진행중 멈춤 감지 기준(분) */
+var STARTED_NOTE_PREFIX = 'STARTED:';
+
+function onSheetEdit_(e) {
+  try {
+    if (!e || !e.range) return;
+    var range = e.range;
+    var sheet = range.getSheet();
+    if (!sheet) return;
+    if (trim_(sheet.getName()) !== trim_(CONFIG.SHEET_NAME)) return;   /* 다른 탭은 무시 */
+
+    var layout = readLayout_(sheet);
+    var firstDataRow = layout.headerRow + 1;                          /* 지금 시트는 8행 */
+    var startRow = range.getRow();
+    var endRow = startRow + range.getNumRows() - 1;
+    if (endRow < firstDataRow) return;                                /* 1~7행 대시보드·헤더는 절대 건드리지 않음 */
+
+    var c = layout.cols;                                               /* 0-based 열 인덱스 */
+    var startCol = range.getColumn();
+    var numCols = range.getNumColumns();
+    var touchesTask = false;
+    var touchesStatus = false;
+    for (var col = startCol - 1; col < startCol - 1 + numCols; col++) {
+      if (col === c.task) touchesTask = true;
+      if (col === c.status) touchesStatus = true;
+    }
+    if (!touchesTask && !touchesStatus) return;
+
+    var ss = null;
+    try { ss = sheet.getParent ? sheet.getParent() : null; } catch (errParent) {}
+    if (!ss) { try { ss = getSpreadsheet_(); } catch (errSs) {} }
+    var tz = ss ? getTimeZone_(ss) : 'Asia/Seoul';
+    var stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var width = layout.width;
+      var rowFrom = Math.max(startRow, firstDataRow);
+      for (var row = rowFrom; row <= endRow; row++) {
+        if (row > firstDataRow + CONFIG.MAX_ROWS) break;
+        var vals = sheet.getRange(row, 1, 1, width).getValues()[0];
+
+        /* ① E열(지시내용) 입력 시 자동 채우기 — A 작업ID · B 등록시각 · D 상태 */
+        if (touchesTask) {
+          var taskText = trim_(cellText_(vals[c.task], tz));
+          var idText = trim_(cellText_(vals[c.id], tz));
+          if (taskText && !idText) {
+            var newId = nextSheetTaskId_(sheet, layout, tz);
+            sheet.getRange(row, c.id + 1).setValue(newId);
+            vals[c.id] = newId;
+            if (!trim_(cellText_(vals[c.createdAt], tz))) {
+              sheet.getRange(row, c.createdAt + 1).setValue(stamp);
+              vals[c.createdAt] = stamp;
+            }
+            if (!trim_(cellText_(vals[c.status], tz))) {
+              sheet.getRange(row, c.status + 1).setValue('대기');
+              vals[c.status] = '대기';
+            }
+          }
+        }
+
+        /* ② D열(상태) 변경 시 자동 기록 — 완료시각·진행중 시작 메모 */
+        if (touchesStatus) {
+          var statusText = trim_(cellText_(vals[c.status], tz));
+          var noteCellCol = c.note + 1;
+          if (statusText === '완료') {
+            if (!trim_(cellText_(vals[c.completedAt], tz))) {
+              sheet.getRange(row, c.completedAt + 1).setValue(stamp);
+              vals[c.completedAt] = stamp;
+            }
+            var curNote = '';
+            try { curNote = String(sheet.getRange(row, noteCellCol).getNote() || ''); } catch (errNoteR) {}
+            if (curNote.indexOf(STARTED_NOTE_PREFIX) === 0) {
+              sheet.getRange(row, noteCellCol).setNote('');
+            }
+          } else if (statusText === '진행중') {
+            sheet.getRange(row, noteCellCol).setNote(STARTED_NOTE_PREFIX + Date.now());
+          }
+        }
+      }
+    } finally {
+      try { lock.releaseLock(); } catch (errLock) {}
+    }
+  } catch (err) {
+    /* 시트 편집을 막지 않도록 조용히 넘긴다 */
+  }
+}
+
+/* 8행부터 A열(작업ID)을 훑어 다음 'T-0NN' 을 만든다. */
+function nextSheetTaskId_(sheet, layout, tz) {
+  var startRow = layout.headerRow + 1;
+  var lastRow = sheet.getLastRow();
+  var maxNum = 0;
+  if (lastRow >= startRow) {
+    var count = Math.min(lastRow - startRow + 1, CONFIG.MAX_ROWS);
+    var ids = sheet.getRange(startRow, layout.cols.id + 1, count, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      var n = idNumber_(trim_(cellText_(ids[i][0], tz)));
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return padTaskId_(maxNum + 1);
+}
+
+/* ========================================================================== */
+/* 30분 멈춤 감시 (시간 기반 트리거·15분마다 → checkTimeouts_)                   */
+/*   - 8행부터 D열 '진행중' + I열 셀 메모 'STARTED:<ms>' 인 행이                   */
+/*     TIMEOUT_MINUTES(30분) 초과 시 → D열 '확인필요' · I열에 '중단 의심(30분 초과)' */
+/*     추가 · 셀 메모 제거                                                     */
+/* ========================================================================== */
+
+function checkTimeouts_() {
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = getTaskSheet_(ss);
+    var layout = readLayout_(sheet);
+    var firstDataRow = layout.headerRow + 1;                           /* 지금 시트는 8행 */
+    var lastRow = sheet.getLastRow();
+    if (lastRow < firstDataRow) return { ok: true, checked: 0, changed: 0 };
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var count = Math.min(lastRow - firstDataRow + 1, CONFIG.MAX_ROWS);
+      var c = layout.cols;
+      var statusRange = sheet.getRange(firstDataRow, c.status + 1, count, 1);
+      var noteRange = sheet.getRange(firstDataRow, c.note + 1, count, 1);
+      var statuses = statusRange.getValues();
+      var notes = noteRange.getNotes();
+      var noteVals = noteRange.getValues();
+      var nowMs = Date.now();
+      var limitMs = TIMEOUT_MINUTES * 60 * 1000;
+      var changed = 0;
+
+      for (var i = 0; i < count; i++) {
+        var status = trim_(statuses[i][0]);
+        if (status !== '진행중') continue;
+        var cellNote = String((notes[i] && notes[i][0]) || '');
+        if (cellNote.indexOf(STARTED_NOTE_PREFIX) !== 0) continue;
+        var startedMs = Number(cellNote.slice(STARTED_NOTE_PREFIX.length));
+        if (!startedMs || isNaN(startedMs)) continue;
+        if (nowMs - startedMs < limitMs) continue;
+
+        var targetRow = firstDataRow + i;
+        var oldVal = trim_(noteVals[i][0]);
+        var addText = '중단 의심(' + TIMEOUT_MINUTES + '분 초과)';
+        var newVal = oldVal ? (oldVal + ' / ' + addText) : addText;
+        sheet.getRange(targetRow, c.status + 1).setValue('확인필요');
+        sheet.getRange(targetRow, c.note + 1).setValue(newVal);
+        sheet.getRange(targetRow, c.note + 1).setNote('');
+        changed++;
+      }
+      return { ok: true, checked: count, changed: changed };
+    } finally {
+      try { lock.releaseLock(); } catch (errLock) {}
+    }
+  } catch (err) {
+    return { ok: false, error: errorMessage_(err) };
+  }
 }
 
 /* ========================================================================== */
