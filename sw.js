@@ -1,8 +1,9 @@
-/* 핑크유미2 저택 PWA 서비스 워커
+/* 핑크유미2 저택 PWA 서비스 워커 (v4)
    - 앱 셸(HTML·manifest·이미지)을 캐시해서 오프라인에서도 열린다.
    - HTML·manifest·sw는 네트워크 우선(업데이트 즉시 반영), 이미지는 캐시 우선.
-   - 코드를 고쳐 push하면 CACHE 버전을 올려 새 캐시로 바꾼다. */
-const CACHE = 'pinkyumi2-mansion-v3';
+   - 새 버전 배포 시: install에서 self.skipWaiting() → activate에서 clients.claim()
+     으로 기다리지 않고 바로 새 서비스 워커로 교체한다. */
+const CACHE = 'pinkyumi2-mansion-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -54,6 +55,14 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/* 페이지에서 새 버전 활성화를 요청하면 기다리지 않고 바로 넘어간다 */
+self.addEventListener('message', (e) => {
+  const d = e.data;
+  if (d === 'SKIP_WAITING' || (d && d.type === 'SKIP_WAITING')) {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -75,9 +84,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* HTML·manifest 등은 네트워크 우선 → 실패(오프라인) 시 캐시 */
+  /* HTML·manifest 등은 네트워크 우선(no-store에 가깝게) → 실패(오프라인) 시 캐시 */
   e.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: 'no-store' }).then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy));

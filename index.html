@@ -1293,9 +1293,242 @@
   }
   .code-view:focus { outline: 2px solid var(--key); }
 
+  /* ============================================================
+     📋 작전 회의실 — 4인 단톡방 (핑크 1호 · 핑크 2호 · 유미 · 대장님)
+     ============================================================ */
+  #view-meeting { max-width: 720px; width: 100%; margin: 0 auto; gap: 10px; }
+  .mt-tasks { position: relative; margin-left: auto; }
+  .mt-tasks-sum {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 36px; padding: 0 12px;
+    border-radius: 999px; background: var(--card); color: var(--quiet);
+    font-size: 12.5px; font-weight: 700; cursor: pointer; list-style: none;
+    white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .mt-tasks-sum::-webkit-details-marker { display: none; }
+  .mt-tasks-sum b { color: var(--text); font-weight: 800; }
+  .mt-tasks-sum .glyph { width: 16px; height: 16px; transition: transform 150ms ease-out; }
+  .mt-tasks[open] .mt-tasks-sum .glyph { transform: rotate(180deg); }
+  .mt-tasks-body {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+    width: min(calc(100vw - 28px), 560px); max-height: 62dvh; overflow-y: auto;
+    padding: 14px; border-radius: 18px; background: var(--card);
+    border: 1px solid var(--fill-2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
+  }
+  .mt-tasks-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .mt-tasks-head .refresh-btn { margin-left: auto; min-height: 36px; padding: 0 12px; font-size: 12.5px; }
+  .mt-tasks-body .sync-line { margin-top: 4px; }
+  .mt-tasks-body .tasks { margin-top: 10px; }
+
+  .mt-stage {
+    position: relative;
+    padding: 14px 12px 12px;
+    border-radius: 24px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 236, 179, .55) 0%, rgba(255, 236, 179, 0) 62%),
+      var(--card);
+    overflow: hidden;
+  }
+  .mt-stage-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 0 4px 10px; }
+  .mt-stage-title .room-h { font-size: 18px; }
+  .mt-stage-sub { margin: 0; font-size: 12px; color: var(--quiet); }
+  .mt-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .mt-seat {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 4px 7px;
+    border: 1.5px solid transparent; border-radius: 18px;
+    background: var(--fill);
+    color: var(--text); font: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .mt-seat:active { transform: scale(.97); }
+  .mt-seat.picked {
+    border-color: #F5B72E;
+    background: rgba(245, 183, 46, .16);
+    box-shadow: 0 0 0 3px rgba(245, 183, 46, .2);
+  }
+  .mt-seat.typing .mt-ava { box-shadow: 0 0 0 3px rgba(245, 183, 46, .55); animation: lampPulse 700ms ease-in-out infinite alternate; }
+  .mt-ava {
+    position: relative;
+    display: grid; place-items: center;
+    width: 100%; max-width: 76px; aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+  }
+  .mt-ava img { display: block; width: 112%; height: 112%; object-fit: contain; object-position: center bottom; }
+  .mt-lamp {
+    position: absolute;
+    top: 5px; right: 9px;
+    width: 12px; height: 12px;
+    border-width: 2px;
+    z-index: 2;
+  }
+  .mt-name { font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; }
+  .mt-role { font-size: 10.5px; font-weight: 600; color: var(--quiet); line-height: 1.25; }
+  .mt-pick-tag {
+    position: absolute; top: 2px; left: 6px;
+    padding: 1px 6px; border-radius: 999px;
+    background: #F5B72E; color: #3B2A00;
+    font-size: 10px; font-weight: 800;
+    opacity: 0; transform: scale(.8);
+    transition: opacity 120ms ease-out, transform 120ms ease-out;
+    z-index: 3;
+  }
+  .mt-seat.picked .mt-pick-tag { opacity: 1; transform: none; }
+
+  .mt-chat {
+    display: flex; flex-direction: column;
+    padding: 0;
+    border-radius: 24px;
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+  }
+  .mt-log {
+    display: flex; flex-direction: column; gap: 9px;
+    height: min(54dvh, 560px);
+    padding: 14px 12px 10px;
+    overflow-y: auto; overscroll-behavior: contain;
+    background: var(--fill);
+  }
+  .mt-row { display: flex; align-items: flex-start; gap: 8px; max-width: 92%; }
+  .mt-row.them { align-self: flex-start; }
+  .mt-row.me { align-self: flex-end; flex-direction: row-reverse; }
+  .mt-ava-sm {
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--card); display: grid; place-items: center; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  }
+  .mt-ava-sm img { width: 112%; height: 112%; object-fit: contain; object-position: center bottom; }
+  .mt-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .mt-row.me .mt-col { align-items: flex-end; }
+  .mt-meta { display: flex; align-items: baseline; gap: 6px; padding: 0 2px; font-size: 11px; color: var(--quiet); }
+  .mt-row.me .mt-meta { flex-direction: row-reverse; }
+  .mt-who { font-weight: 800; font-size: 11.5px; letter-spacing: -0.01em; }
+  .mt-who.pink1 { color: #C2610A; }
+  .mt-who.pink2 { color: #2563EB; }
+  .mt-who.yumi { color: #9333EA; }
+  .mt-who.boss { color: var(--text); }
+  .mt-to { font-size: 10.5px; font-weight: 700; color: var(--quiet); }
+  .mt-bubble {
+    padding: 8px 12px;
+    border-radius: 16px;
+    font-size: 14px; line-height: 1.45;
+    white-space: pre-wrap; word-break: break-word;
+    max-width: 100%;
+  }
+  .mt-row.them .mt-bubble {
+    background: var(--card); color: var(--text);
+    border-top-left-radius: 5px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .07);
+  }
+  .mt-row.me .mt-bubble {
+    background: #FEE500; color: #191600;
+    border-top-right-radius: 5px;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .07);
+  }
+  .mt-sys {
+    align-self: center;
+    max-width: 94%;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(0, 0, 0, .07);
+    font-size: 11.5px; font-weight: 600; color: var(--quiet);
+    text-align: center;
+  }
+  .mt-action { align-self: flex-start; margin: -1px 0 4px 42px; }
+  .mt-confirm {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 32px; padding: 0 12px;
+    border: 1.5px solid var(--key); border-radius: 999px;
+    background: var(--card); color: var(--text);
+    font: inherit; font-size: 12px; font-weight: 800; line-height: 1.2;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .mt-confirm:active { transform: scale(.96); }
+  .mt-confirm.done { border-color: transparent; background: #DCFCE7; color: #166534; cursor: default; }
+  .mt-typing-row { display: inline-flex; align-items: center; gap: 4px; padding: 11px 13px; }
+  .mt-typing-row i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); animation: mtDot 900ms ease-in-out infinite; }
+  .mt-typing-row i:nth-child(2) { animation-delay: 150ms; }
+  .mt-typing-row i:nth-child(3) { animation-delay: 300ms; }
+  @keyframes mtDot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+
+  .mt-pick-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 14px;
+    background: rgba(245, 183, 46, .18);
+    font-size: 12px; font-weight: 700; color: var(--text);
+    border-top: 1px solid var(--fill-2);
+  }
+  .mt-pick-clear {
+    flex: none; min-height: 28px; padding: 0 10px;
+    border: 0; border-radius: 999px;
+    background: var(--card); color: var(--quiet);
+    font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .mt-compose {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px;
+    background: var(--card);
+    border-top: 1px solid var(--fill-2);
+  }
+  .mt-input {
+    flex: 1; min-width: 0; min-height: 46px;
+    padding: 0 14px;
+    border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 16px; /* iOS 자동 확대 방지 */
+    outline: none;
+  }
+  .mt-input::placeholder { color: var(--faint); font-size: 13px; }
+  .mt-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .mt-send {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 46px; padding: 0 16px;
+    border: 0; border-radius: 999px;
+    background: #FEE500; color: #191600;
+    font: inherit; font-size: 14px; font-weight: 800;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .mt-send:active { transform: scale(.96); }
+  .mt-send .glyph { width: 17px; height: 17px; }
+
+  @media (prefers-color-scheme: dark) {
+    .mt-stage {
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(245, 183, 46, .14) 0%, rgba(245, 183, 46, 0) 62%),
+        var(--card);
+    }
+    .mt-row.me .mt-bubble, .mt-send { background: #E6CF00; color: #171400; }
+    .mt-sys { background: rgba(255, 255, 255, .1); }
+    .mt-confirm.done { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+    .mt-seat.picked { background: rgba(245, 183, 46, .2); }
+    .mt-pick-bar { background: rgba(245, 183, 46, .2); }
+    .mt-tasks-body { box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+    .mt-who.pink1 { color: #F5B26B; }
+    .mt-who.pink2 { color: #93B4FF; }
+    .mt-who.yumi { color: #D0A2FF; }
+  }
+  @media (max-width: 420px) {
+    .mt-stage { padding: 10px 8px 8px; border-radius: 20px; }
+    .mt-seats { gap: 5px; }
+    .mt-seat { padding: 6px 2px 5px; border-radius: 14px; }
+    .mt-name { font-size: 11.5px; }
+    .mt-role { font-size: 9.5px; }
+    .mt-lamp { top: 2px; right: 4px; width: 11px; height: 11px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
     .pet-bob, .view.enter, .refresh-btn.busy .glyph, .hud-refresh.busy .glyph { animation: none !important; }
+    .mt-typing-row i, .mt-seat.typing .mt-ava { animation: none !important; }
     .task-top .chev, .bubble, .pet-art, .toast, .spot, .spot::after { transition: none; }
     .sheet, .sheet-backdrop, .sheet-close, .ghost-btn { animation: none !important; }
   }
@@ -1428,78 +1661,86 @@
     <span data-notice-text id="noticeRoomText"></span>
   </div>
 
-  <!-- ===================== 📋 작전 회의실 ===================== -->
+  <!-- ===================== 📋 작전 회의실 — 4인 단톡방 ===================== -->
   <section id="view-meeting" class="view view-room" hidden>
     <div class="room-top">
       <button class="back-btn" type="button" data-back>
         <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-left"></use></svg>
         <span>마당으로 나가기</span>
       </button>
-    </div>
-    <header class="room-head">
-      <div class="room-head-main">
-        <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📋</span>작전 회의실</h2>
-        <p class="room-desc" id="meetDesc">로컬 작업실의 작업 현황과 새 지시를 여기서 봐요. 자료 창고에서 시트를 연결하면 실제 시트와 실시간으로 동기화돼요.</p>
-      </div>
-      <div class="room-badge" aria-label="담당 핑크 1호">
-        <img class="badge-art" src="char_pink1.png" alt="">
-        <span class="badge-txt">담당 · 핑크 1호</span>
-      </div>
-    </header>
-
-    <div class="room-cols">
-      <div>
-        <section class="card summary" aria-label="작업 현황">
-          <div class="card-head">
-            <h3 class="card-title">작업 현황</h3>
+      <details class="mt-tasks" id="mtTasks">
+        <summary class="mt-tasks-sum" aria-label="진행 중인 작업 목록 펼치기">
+          <span aria-hidden="true">📋</span>
+          <span>진행 중인 작업 보기 <b id="mtTaskCount">0건</b></span>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+        </summary>
+        <div class="mt-tasks-body">
+          <div class="mt-tasks-head">
+            <h3 class="card-title">작업 목록</h3>
+            <span class="count" id="listCount"></span>
             <button type="button" class="refresh-btn js-refresh">
               <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
               <span>새로고침</span>
             </button>
           </div>
-          <div class="stats">
-            <div class="stat"><span class="stat-num" data-stat="total">0</span><span class="stat-lbl">전체</span></div>
-            <div class="stat"><span class="stat-num" data-stat="wait">0</span><span class="stat-lbl">대기</span></div>
-            <div class="stat"><span class="stat-num" data-stat="doing">0</span><span class="stat-lbl">처리중</span></div>
-            <div class="stat"><span class="stat-num" data-stat="done">0</span><span class="stat-lbl">완료</span></div>
-          </div>
           <p class="sync-line" id="meetSync" data-state="local">⚪ 로컬 모드 · 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
-        </section>
-
-        <section class="card" aria-label="작업 목록">
-          <div class="card-head">
-            <h3 class="card-title">작업 목록</h3>
-            <span class="count" id="listCount"></span>
-          </div>
-          <div class="chips" id="chips" role="group" aria-label="상태 필터">
-            <button type="button" class="chip active" data-filter="전체">전체</button>
-            <button type="button" class="chip" data-filter="대기">대기</button>
-            <button type="button" class="chip" data-filter="처리중">처리중</button>
-            <button type="button" class="chip" data-filter="완료">완료</button>
-            <button type="button" class="chip" data-filter="안내">안내</button>
-          </div>
           <div class="tasks" id="taskList"></div>
-        </section>
-      </div>
+        </div>
+      </details>
+    </div>
 
-      <div>
-        <section class="card compose" aria-label="새 지시 보내기">
-          <h3 class="card-title">새 지시 보내기</h3>
-          <p class="card-sub" id="composeSub">여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 '대기'로 올라가요.</p>
-          <label class="f-label" for="draftTitle">제목</label>
-          <input class="f-input" id="draftTitle" data-draft="title" type="text" placeholder="예: 상세페이지 문구 다듬기" autocomplete="off">
-          <label class="f-label" for="draftBody">내용</label>
-          <textarea class="f-textarea" id="draftBody" data-draft="body" rows="4" placeholder="유미·핑크 2호에게 맡길 지시 내용을 적어 주세요."></textarea>
-          <div class="save-row"><span class="saved" id="savedHint" data-saved-hint aria-live="polite"></span></div>
-          <button type="button" class="key-btn" data-add-task>
-            <span>작업실에 지시 등록</span>
-            <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
-          </button>
-        </section>
+    <header class="mt-stage" aria-label="작전 회의실 — 4인 회의 중">
+      <div class="mt-stage-title">
+        <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📋</span>작전 회의실</h2>
+        <p class="mt-stage-sub" id="meetDesc">핑크 1호 · 핑크 2호 · 유미와 함께 이야기하는 4인 회의방이에요. 멤버를 콕 누르면 그 친구를 불러요.</p>
       </div>
+      <div class="mt-seats" role="group" aria-label="회의실 멤버 4명 — 누르면 콕 지목">
+        <button type="button" class="mt-seat" data-meet-pick="pink1" aria-pressed="false" aria-label="핑크 1호 — 총괄 실행. 누르면 콕 지목">
+          <span class="mt-ava"><img src="stand_pink1.png" alt=""></span>
+          <span class="mt-lamp lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
+          <span class="mt-name">핑크 1호</span>
+          <span class="mt-role">총괄 실행</span>
+        </button>
+        <button type="button" class="mt-seat" data-meet-pick="pink2" aria-pressed="false" aria-label="핑크 2호 — 협업·검토. 누르면 콕 지목">
+          <span class="mt-ava"><img src="stand_pink2.png" alt=""></span>
+          <span class="mt-lamp lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
+          <span class="mt-name">핑크 2호</span>
+          <span class="mt-role">협업 · 검토</span>
+        </button>
+        <button type="button" class="mt-seat" data-meet-pick="yumi" aria-pressed="false" aria-label="유미 — 기획·기록. 누르면 콕 지목">
+          <span class="mt-ava"><img src="stand_yumi.png" alt=""></span>
+          <span class="mt-lamp lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
+          <span class="mt-name">유미</span>
+          <span class="mt-role">기획 · 기록</span>
+        </button>
+        <button type="button" class="mt-seat mt-seat-me" data-meet-pick="boss" aria-pressed="false" aria-label="대장님 — 회의 진행. 누르면 전체 호명">
+          <span class="mt-ava"><img src="stand_boss.png" alt=""></span>
+          <span class="mt-lamp lamp-dot" data-lamp="boss" data-led="on" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">전체</span>
+          <span class="mt-name">대장님</span>
+          <span class="mt-role">회의 진행</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="mt-chat">
+      <div class="mt-log" id="mtLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="회의실 대화 내용"></div>
+      <div class="mt-pick-bar" id="mtPickBar" hidden>
+        <span id="mtPickTxt">🎯 핑크 1호 콕 지목됨 — 다음 한마디는 핑크 1호가 먼저 답해요</span>
+        <button type="button" class="mt-pick-clear" id="mtPickClear">해제</button>
+      </div>
+      <form class="mt-compose" id="mtForm" autocomplete="off">
+        <input class="mt-input" id="mtInput" type="text" placeholder="대장님, 한 줄 치고 보내면 셋이 차례로 답해요 (Enter = 전송)" autocomplete="off" enterkeyhint="send" aria-label="회의실에 할 말·지시 입력">
+        <button type="submit" class="mt-send" id="mtSend" aria-label="보내기">
+          <span>전송</span>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
+        </button>
+      </form>
     </div>
   </section>
-
   <!-- ===================== 📁 자료 창고 ===================== -->
   <section id="view-storage" class="view view-room" hidden>
     <div class="room-top">
@@ -1697,7 +1938,7 @@
       <label class="f-label" for="bossTitleInput">제목</label>
       <input class="f-input" id="bossTitleInput" data-draft="title" type="text" placeholder="예: 상세페이지 문구 다듬기" autocomplete="off">
       <label class="f-label" for="bossBodyInput">내용</label>
-      <textarea class="f-textarea" id="bossBodyInput" data-draft="body" rows="3" placeholder="적어 두면 회의실의 새 지시 칸과 함께 저장돼요."></textarea>
+      <textarea class="f-textarea" id="bossBodyInput" data-draft="body" rows="3" placeholder="적어 두면 이 기기에 저장되고, 아래 버튼으로 작업실에 올라가요."></textarea>
       <div class="save-row"><span class="saved" data-saved-hint aria-live="polite"></span></div>
       <button type="button" class="key-btn" data-add-task>
         <span>작업실에 지시 등록</span>
@@ -1705,7 +1946,7 @@
       </button>
       <button type="button" class="ghost-btn" data-goto-meeting>
         <span aria-hidden="true">📋</span>
-        <span>작전 회의실에서 전체 목록 보기</span>
+        <span>작전 회의실 가기</span>
         <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
       </button>
     </div>
@@ -1905,6 +2146,7 @@
     }
     window.scrollTo(0, 0);
     if (id === 'mansion') measurePets();
+    if (id === 'meeting') showMeetingRoom();
   }
 
   function roomFromHash() {
@@ -2072,6 +2314,15 @@
     }
     var spotMeet = document.querySelector('.spot-meeting');
     if (spotMeet) spotMeet.setAttribute('aria-label', '작전 회의실 들어가기 — 대기 ' + c.wait + '건, 완료 ' + c.done + '건');
+    /* 작업실로 접힌 작은 탭의 건수 (진행 중 = 완료·안내를 뺀 작업) */
+    var mtCnt = $('mtTaskCount');
+    if (mtCnt) {
+      var active = state.tasks.filter(function (t) {
+        var s = String(t.status || '').trim();
+        return s !== '완료' && s !== '안내';
+      }).length;
+      mtCnt.textContent = active + '건';
+    }
     var spotStore = document.querySelector('.spot-storage');
     if (spotStore) {
       var lk = loadLinks();
@@ -2873,8 +3124,8 @@
     }
     var desc = $('meetDesc');
     if (desc) desc.textContent = (url && bridge.connected)
-      ? '실제 구글 시트 ‘핑크유미2’ 작업 현황을 실시간으로 보고, 새 지시는 시트에 바로 올려요.'
-      : '로컬 작업실의 작업 현황과 새 지시를 여기서 봐요. 자료 창고에서 시트를 연결하면 실제 시트와 실시간으로 동기화돼요.';
+      ? '구글 시트 ‘핑크유미2’와 실시간 연결 중이에요. 대화에서 작업으로 확정하면 시트에 바로 올라가요.'
+      : '핑크 1호 · 핑크 2호 · 유미와 함께 이야기하는 4인 회의방이에요. 멤버를 콕 누르면 그 친구를 불러요.';
     var csub = $('composeSub');
     if (csub) csub.textContent = (url && bridge.connected)
       ? '여기 적어 등록하면 실제 구글 시트 ‘핑크유미2’ 다음 행에 상태 ‘대기’로 바로 올라가요.'
@@ -3752,6 +4003,455 @@
     charReturnFocus = null;
   }
 
+  /* ============================================================
+     📋 작전 회의실 — 4인 단톡방 (핑크 1호 · 핑크 2호 · 유미 · 대장님)
+     - 대장님이 한 줄 보내면 셋이 0.4~0.8초 간격으로 차례로 회의하듯 답장
+     - 지시(작업해/진행해/만들어/해줘…)면 답장 아래 [이 내용 작업으로 확정] 칩
+     ============================================================ */
+  var MEET_KEY = 'pinkyumi2_meeting_chat_v1';
+  var MEET_ORDER = ['pink1', 'pink2', 'yumi'];
+  var MEET_PEOPLE = {
+    boss:  { name: '대장님',   role: '회의 진행',   avatar: 'stand_boss.png' },
+    pink1: { name: '핑크 1호', role: '총괄 실행',   avatar: 'stand_pink1.png' },
+    pink2: { name: '핑크 2호', role: '협업 · 검토', avatar: 'stand_pink2.png' },
+    yumi:  { name: '유미',     role: '기획 · 기록', avatar: 'stand_yumi.png' }
+  };
+  var MEET_CATS = [
+    { k: 'exec', re: EXEC_RE },
+    { k: 'thanks', re: /(고마|감사|수고|잘했|최고|멋지|훌륭)/ },
+    { k: 'greet', re: /(안녕|반가|하이|ㅎㅇ|출석|모여|시작하자)/ },
+    { k: 'meeting', re: /(회의|안건|회의록|일정|계획|스케줄)/ },
+    { k: 'review', re: /(확인|검토|체크|봐\s?줘|문제|오류|에러|괜찮)/ },
+    { k: 'idea', re: /(아이디어|구상|기획|제안|생각)/ },
+    { k: 'status', re: /(진행|상황|결과|보고|현황)/ },
+    { k: 'question', re: /(\?|？|어떻게|어때|어떄|뭐|뭘|왜|될까|할까|볼까|좋을까|있을까|없을까|하는\s?게)/ }
+  ];
+  var MEET_BANK = {
+    pink1: {
+      called: [
+        '멍! 불렀어요, 대장님? 저 여기 앞자리에 앉아 있어요!',
+        '멍멍! 저요? 바로 달려왔어요! 뭐 하면 될까요?',
+        '멍! 부르셨으면 언제든지요! 제가 뭘 도와드릴까요?'
+      ],
+      exec: [
+        '멍! 그 건 제가 바로 맡을게요. 작업으로 확정되면 첫 번째로 달려갈게요!',
+        '좋아요, 대장님! 실행은 제가 할게요. 순서 짜서 바로 착수하겠습니다!',
+        '멍! 알겠습니다. 제가 먼저 손대 보고, 막히는 데 있으면 바로 알릴게요!'
+      ],
+      question: [
+        '음, 제 생각엔 바로 해도 됩니다! 대장님 결정만 내려 주세요!',
+        '멍! 제가 확인해 본 바로는 다 준비돼 있어요. 지금 움직여도 돼요!',
+        '그건 제가 앞에서 먼저 뛰어 보고 바로 알려 드릴게요!'
+      ],
+      review: [
+        '멍! 제가 한번 훑어봤어요. 고칠 데는 딱 한 군데예요!',
+        '확인했습니다! 큰 문제 없어요. 세부만 다듬으면 됩니다!',
+        '멍! 체크 끝났어요. 바로 넘어가도 좋아요!'
+      ],
+      meeting: [
+        '좋아요! 그럼 이번 안건은 그거로 잡고, 실행 쪽은 제가 맡을게요!',
+        '멍! 회의 시작이죠. 대장님 말씀 떨어지면 제가 바로 움직일게요!',
+        '안건 확인했습니다! 제가 제일 중요한 것부터 순서대로 하겠습니다!'
+      ],
+      idea: [
+        '멍! 좋은데요! 제가 바로 손에 잡히게 순서를 짜 볼게요!',
+        '오, 그거 재밌겠어요! 실행은 자신 있어요!',
+        '그 생각 좋아요! 제가 첫 단추를 끼워 볼게요!'
+      ],
+      status: [
+        '지금 맡은 건은 다 처리했어요. 다음 거 기다리고 있어요!',
+        '멍! 다들 문제없이 돌아가고 있어요. 걱정 마세요!',
+        '진행 상황은 깔끔해요! 막힌 데 없이 쭉 가고 있습니다!'
+      ],
+      greet: [
+        '멍! 대장님 안녕하세요! 오늘 회의도 신나게 해 볼게요!',
+        '멍멍! 다들 출석했어요! 바로 시작해도 됩니다!'
+      ],
+      thanks: [
+        '에헤헤, 제가 할 일이에요! 언제든 부르세요!',
+        '멍! 대장님이 잘 이끌어 주셔서 된 거예요!'
+      ],
+      general: [
+        '멍! 저는 대장님 말씀 들으면서 실행할 준비 하고 있어요!',
+        '그렇군요! 제가 한마디 보태면, 일단 해 보고 빠르게 고치는 게 좋아요!',
+        '멍멍! 그거 좋은 생각이에요. 같이 해요!',
+        '저는 산책보다 대장님 지시가 더 좋아요! 뭐든 시켜 주세요!',
+        '오케이! 핑크 1호, 잘 들었어요!'
+      ]
+    },
+    pink2: {
+      called: [
+        '멍멍! 부르셨어요, 대장님? 제가 옆자리에 앉아 있어요!',
+        '멍! 여기요! 뭘 검토해 드릴까요?',
+        '멍멍! 불러 주셔서 좋아요! 뭐든 같이 봐 드릴게요!'
+      ],
+      exec: [
+        '멍멍! 알겠습니다. 제가 옆에서 검토하면서 받칠게요. 빠진 부분 없게 챙길게요!',
+        '좋아요, 대장님! 실행 전에 제가 한 번 더 체크하고 붙겠습니다!',
+        '멍! 맡았어요. 1호가 뛰는 동안 제가 뒤에서 확인할게요!'
+      ],
+      question: [
+        '음, 그건 두 가지로 나눠서 보면 좋아요. 하나는 바로 되고, 하나는 확인이 필요해요!',
+        '멍! 제 생각엔 리스크는 작아요. 다만 순서는 정하는 게 좋아요!',
+        '그럼 제가 장단점부터 정리해서 여쭤볼까요?'
+      ],
+      review: [
+        '멍멍! 제가 꼼꼼히 봤어요. 여기 한 군데만 다듬으면 완벽해요!',
+        '검토 끝! 흐름은 좋아요. 세부만 손보면 돼요!',
+        '멍! 큰 흠은 없어요. 다만 하나만 더 확인하면 좋겠어요!'
+      ],
+      meeting: [
+        '좋아요. 안건 순서부터 정할까요? 중요한 것부터 봐요, 멍멍!',
+        '제가 회의 내용 받아 적으면서 보충할게요!',
+        '오늘 안건은 세 개 정도로 좁히는 게 좋겠어요, 멍!'
+      ],
+      idea: [
+        '오, 재밌는 아이디어예요! 저라면 여기에 한 가지 더 얹어 볼게요!',
+        '멍멍! 좋아요. 대신 처음 버전은 가볍게 가는 게 좋겠어요!',
+        '그 발상 좋네요! 제가 빠진 구석이 없는지 챙겨 볼게요!'
+      ],
+      status: [
+        '진행 상황은 안정적이에요. 막히는 건 없다고 봐요, 멍!',
+        '제가 보기엔 지금 속도면 충분해요!',
+        '멍! 확인한 범위에서는 문제없이 돌고 있습니다!'
+      ],
+      greet: [
+        '멍멍! 대장님 안녕하세요! 셋 다 자리 잡고 있어요!',
+        '멍! 반가워요, 대장님. 바로 회의 들어가요!'
+      ],
+      thanks: [
+        '멍! 도움이 됐다니 기뻐요!',
+        '고맙습니다, 대장님! 다음에도 꼼꼼히 볼게요!'
+      ],
+      general: [
+        '멍멍! 저는 그 의견에 동의해요. 다만 하나만 더 짚어 보고 싶어요!',
+        '그렇군요! 제가 옆에서 한 번 더 점검해 드릴게요!',
+        '오, 좋은데요! 제 생각도 거의 같아요!',
+        '멍! 대장님 말씀 들으니 방향이 확실해졌어요!',
+        '좋아요, 그렇게 가시죠! 제가 받쳐 드릴게요!'
+      ]
+    },
+    yumi: {
+      called: [
+        '몽실~ 부르셨어요, 대장님? 여기 꼬마 의자에 앉아 있어요~',
+        '몽글몽글! 네, 대장님. 뭘 정리해 드릴까요~?',
+        '몽실~ 불러 주셔서 기뻐요. 말씀하세요~'
+      ],
+      exec: [
+        '몽실~ 알겠어요, 대장님. 제가 안건으로 적어 두고 차근차근 진행할게요!',
+        '몽글몽글! 그건 작업으로 남겨 둘게요. 기록해 두면 잊지 않아요~',
+        '몽실~ 좋아요. 실행은 1호가, 기록은 제가 맡을게요!'
+      ],
+      question: [
+        '몽실~ 천천히 짚어 보면 좋겠어요. 제가 정리해서 다시 여쭤볼게요~',
+        '그건 기록해 두고 같이 보면 좋을 것 같아요, 몽글몽글!',
+        '몽실~ 제가 아는 데까지는 분명해요. 하나씩 풀어 볼까요?'
+      ],
+      review: [
+        '몽실~ 제가 문서로 정리해 둘게요. 나중에 다시 보기 편하게요!',
+        '확인했어요~ 빠진 건 제가 목록으로 만들어 둘게요!',
+        '몽글몽글! 훑어봤는데 흐름이 깔끔해요~'
+      ],
+      meeting: [
+        '몽글몽글! 회의 시작이네요. 오늘 안건은 제가 적어 둘게요~',
+        '몽실~ 좋아요. 결정된 건 회의록에 남겨 둘게요!',
+        '안건 잘 들었어요~ 순서대로 정리해서 여쭤볼게요!'
+      ],
+      idea: [
+        '몽실~ 그 생각 마음에 들어요. 제가 기획서처럼 정리해 볼게요!',
+        '몽글몽글! 오늘 회의록에 꼭 남겨 둘게요~',
+        '몽실~ 좋은 구상이에요. 제가 차곡차곡 풀어 볼게요!'
+      ],
+      status: [
+        '몽실~ 기록은 차곡차곡 쌓이고 있어요!',
+        '진행 상황 정리해 뒀어요. 필요하면 바로 보여 드릴게요~',
+        '몽글몽글! 지금까지 나온 이야기 다 적어 뒀어요~'
+      ],
+      greet: [
+        '몽실~ 대장님 안녕하세요! 차 마실 준비도 해 둘게요~',
+        '몽글몽글! 다 모였네요. 편하게 시작해요~'
+      ],
+      thanks: [
+        '몽글몽글~ 언제든 말씀해 주세요!',
+        '몽실~ 도움이 됐다니 정말 다행이에요!'
+      ],
+      general: [
+        '몽실~ 그 이야기 재미있네요. 메모해 둘게요~',
+        '몽글몽글! 차근차근 생각해 보면 좋을 것 같아요~',
+        '몽실~ 대장님 말씀이 기록에 딱 맞게 남았어요!',
+        '좋아요~ 그렇게 정리해 둘게요, 몽글몽글!',
+        '몽실~ 오늘 회의 분위기 참 좋네요~'
+      ]
+    }
+  };
+  var meetPick = null;        /* 콕 지목한 멤버 (null이면 전체) */
+  var meetTyping = {};        /* 지금 입력 중인 멤버 */
+  var meetTimers = [];
+  var meetBusyUntil = 0;      /* 앞 메시지 답장이 끝나는 시각 */
+  var meetRot = {};           /* 멤버별 답장 문장 순환 위치 */
+
+  function loadMeet() {
+    try {
+      var raw = localStorage.getItem(MEET_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (m) {
+        return m && typeof m === 'object' && typeof m.type === 'string';
+      }).slice(-200);
+    } catch (e) { return []; }
+  }
+
+  function saveMeet(arr) {
+    try { localStorage.setItem(MEET_KEY, JSON.stringify(arr.slice(-200))); } catch (e) {}
+  }
+
+  /* 첫 입장 때 셋이 모여 앉아 기다리는 인사 메시지 */
+  function meetSeed() {
+    var list = loadMeet();
+    if (list.length) return list;
+    var ts = Date.now();
+    list = [
+      { id: 'seed1', type: 'them', from: 'pink1', text: '멍! 대장님 오셨어요! 셋 다 모여서 기다리고 있었어요.', ts: ts },
+      { id: 'seed2', type: 'them', from: 'pink2', text: '멍멍! 앉으세요, 대장님. 오늘 회의는 뭐부터 볼까요?', ts: ts },
+      { id: 'seed3', type: 'them', from: 'yumi', text: '몽실~ 다과는 제가 준비해 둘게요. 편하게 말씀하세요~', ts: ts }
+    ];
+    saveMeet(list);
+    return list;
+  }
+
+  function meetTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var h = d.getHours();
+    var ap = h < 12 ? '오전' : '오후';
+    h = h % 12; if (h === 0) h = 12;
+    var m = d.getMinutes();
+    return ap + ' ' + h + ':' + (m < 10 ? '0' + m : m);
+  }
+
+  function meetCategory(text) {
+    var t = String(text || '');
+    for (var i = 0; i < MEET_CATS.length; i++) {
+      if (MEET_CATS[i].re.test(t)) return MEET_CATS[i].k;
+    }
+    return 'general';
+  }
+
+  function meetMention(text) {
+    var t = String(text || '');
+    for (var i = 0; i < MEET_ORDER.length; i++) {
+      var w = MEET_ORDER[i];
+      if (CHAR_MENTION[w] && CHAR_MENTION[w].test(t)) return w;
+    }
+    return '';
+  }
+
+  function meetNextLine(who, cat, called) {
+    var bank = MEET_BANK[who];
+    if (!bank) return '';
+    var pool = (cat !== 'general' && bank[cat]) ? bank[cat] : null;
+    if (!pool && called && bank.called) pool = bank.called;
+    if (!pool) pool = bank.general;
+    if (meetRot[who] == null) {
+      var cnt = 0;
+      loadMeet().forEach(function (m) { if (m.type === 'them' && m.from === who) cnt++; });
+      meetRot[who] = cnt;
+    }
+    var n = meetRot[who]++;
+    return pool[n % pool.length];
+  }
+
+  function meetLater(fn, ms) {
+    var id = setTimeout(function () {
+      meetTimers = meetTimers.filter(function (x) { return x !== id; });
+      fn();
+    }, Math.max(0, ms));
+    meetTimers.push(id);
+  }
+
+  function setMeetTyping(who, on) {
+    if (on) meetTyping[who] = true; else delete meetTyping[who];
+    var seat = document.querySelector('[data-meet-pick="' + who + '"]');
+    if (seat) seat.classList.toggle('typing', !!on);
+  }
+
+  function meetMsgNode(m) {
+    var isMe = m.type === 'me';
+    var who = isMe ? 'boss' : (m.from || 'pink1');
+    var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
+    var row = el('div', 'mt-row ' + (isMe ? 'me' : 'them'));
+    if (!isMe) {
+      var ava = el('span', 'mt-ava-sm');
+      var img = document.createElement('img');
+      img.src = cfg.avatar;
+      img.alt = '';
+      ava.appendChild(img);
+      row.appendChild(ava);
+    }
+    var col = el('div', 'mt-col');
+    var meta = el('div', 'mt-meta');
+    meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
+    if (isMe && m.to && MEET_PEOPLE[m.to]) meta.appendChild(el('span', 'mt-to', '→ ' + MEET_PEOPLE[m.to].name));
+    if (m.ts) meta.appendChild(el('span', 'mt-time', meetTime(m.ts)));
+    col.appendChild(meta);
+    col.appendChild(el('div', 'mt-bubble', m.text));
+    row.appendChild(col);
+    return row;
+  }
+
+  function meetActionNode(m) {
+    var wrap = el('div', 'mt-action');
+    if (m.done) {
+      wrap.appendChild(el('span', 'mt-confirm done', '✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : '')));
+    } else {
+      var b = el('button', 'mt-confirm', '📋 이 내용 작업으로 확정');
+      b.type = 'button';
+      b.setAttribute('aria-label', '이 내용 작업으로 확정 — 작업실에 올리기');
+      b.addEventListener('click', function () { confirmMeetAction(m.id); });
+      wrap.appendChild(b);
+    }
+    return wrap;
+  }
+
+  function meetTypingNode(who) {
+    var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
+    var row = el('div', 'mt-row them');
+    var ava = el('span', 'mt-ava-sm');
+    var img = document.createElement('img');
+    img.src = cfg.avatar;
+    img.alt = '';
+    ava.appendChild(img);
+    row.appendChild(ava);
+    var col = el('div', 'mt-col');
+    var meta = el('div', 'mt-meta');
+    meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
+    meta.appendChild(el('span', 'mt-time', '입력 중…'));
+    col.appendChild(meta);
+    var bub = el('div', 'mt-bubble mt-typing-row');
+    bub.appendChild(el('i'));
+    bub.appendChild(el('i'));
+    bub.appendChild(el('i'));
+    col.appendChild(bub);
+    row.appendChild(col);
+    return row;
+  }
+
+  function renderMeetLog() {
+    var log = $('mtLog');
+    if (!log) return;
+    var list = meetSeed();
+    log.textContent = '';
+    list.forEach(function (m) {
+      if (m.type === 'action') log.appendChild(meetActionNode(m));
+      else if (m.type === 'sys') log.appendChild(el('div', 'mt-sys', m.text));
+      else log.appendChild(meetMsgNode(m));
+    });
+    MEET_ORDER.forEach(function (w) {
+      if (meetTyping[w]) log.appendChild(meetTypingNode(w));
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function updateMeetPickUI() {
+    each(document.querySelectorAll('[data-meet-pick]'), function (b) {
+      var on = b.dataset.meetPick === meetPick;
+      b.classList.toggle('picked', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var bar = $('mtPickBar');
+    var txt = $('mtPickTxt');
+    var input = $('mtInput');
+    if (meetPick && MEET_PEOPLE[meetPick]) {
+      var nm = MEET_PEOPLE[meetPick].name;
+      if (bar) bar.hidden = false;
+      if (txt) txt.textContent = '🎯 ' + nm + ' 콕 지목됨 — 다음 한마디는 ' + nm + '가 먼저 답해요';
+      if (input) input.placeholder = nm + '에게 콕 집어 말하기 (Enter = 전송)';
+    } else {
+      if (bar) bar.hidden = true;
+      if (input) input.placeholder = '대장님, 한 줄 치고 보내면 셋이 차례로 답해요 (Enter = 전송)';
+    }
+  }
+
+  function setMeetPick(who) {
+    meetPick = (who && MEET_PEOPLE[who] && who !== 'boss' && who !== meetPick) ? who : null;
+    updateMeetPickUI();
+  }
+
+  function showMeetingRoom() {
+    meetSeed();
+    renderMeetLog();
+    updateMeetPickUI();
+  }
+
+  function sendMeetMessage() {
+    var input = $('mtInput');
+    if (!input) return;
+    var text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    input.value = '';
+    var now = Date.now();
+    var pick = meetPick;
+    var list = meetSeed();
+    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '' });
+    saveMeet(list);
+    setMeetPick(null);            /* 한마디 보내면 지목은 풀린다 */
+
+    var exec = EXEC_RE.test(text);
+    var cat = meetCategory(text);
+    var mention = meetMention(text);
+    var first = pick || mention || '';
+    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
+    var targetName = first ? MEET_PEOPLE[first].name : '전체';
+
+    var at = Math.max(Date.now(), meetBusyUntil) + 450;   /* 첫 대답까지 0.45초 */
+    order.forEach(function (w, i) {
+      var replyAt = at;
+      var isLast = (i === order.length - 1);
+      meetLater(function () {
+        setMeetTyping(w, true);
+        renderMeetLog();
+      }, replyAt - 300);
+      meetLater(function () {
+        var cur = loadMeet();
+        var line = meetNextLine(w, cat, pick === w);
+        cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: w, text: line, ts: Date.now() });
+        if (exec && isLast) {
+          cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: text, target: targetName, done: false });
+        }
+        saveMeet(cur);
+        setMeetTyping(w, false);
+        renderMeetLog();
+      }, replyAt);
+      at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
+    });
+    meetBusyUntil = at;
+    renderMeetLog();
+  }
+
+  /* [이 내용 작업으로 확정] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 '대기'로 등록 */
+  function confirmMeetAction(id) {
+    var list = loadMeet();
+    var act = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id && list[i].type === 'action') { act = list[i]; break; }
+    }
+    if (!act || act.done) return;
+    pushTaskToWorkroom(act.t, { target: act.target || '전체' }, function (t) {
+      var cur = loadMeet();
+      for (var j = cur.length - 1; j >= 0; j--) {
+        if (cur[j].type === 'action' && cur[j].id === id) {
+          cur[j].done = true;
+          if (t && t.no) cur[j].no = t.no;
+          break;
+        }
+      }
+      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + (act.target || '전체') });
+      saveMeet(cur);
+      renderMeetLog();
+    });
+  }
+
   /* ---------- 마당 친구들 (2D 자율 보행) ---------- */
   var yard = null;
   var pets = [];
@@ -4318,6 +5018,24 @@
     var direct = $('charDirect');
     if (direct) direct.addEventListener('click', onDirectClick);
 
+    /* 📋 작전 회의실 — 4인 단톡방 (지목 · 전송) */
+    each(document.querySelectorAll('[data-meet-pick]'), function (b) {
+      b.addEventListener('click', function () { setMeetPick(b.dataset.meetPick); });
+    });
+    var mtPickClear = $('mtPickClear');
+    if (mtPickClear) mtPickClear.addEventListener('click', function () { setMeetPick(null); });
+    var mtForm = $('mtForm');
+    if (mtForm) mtForm.addEventListener('submit', function (e) { e.preventDefault(); sendMeetMessage(); });
+    var mtInput = $('mtInput');
+    if (mtInput) {
+      mtInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          sendMeetMessage();
+        }
+      });
+    }
+
     /* 마당·빠른 연결에서 캐릭터 대화 창 열기 */
     each(document.querySelectorAll('[data-open-char]'), function (b) {
       b.addEventListener('click', function () {
@@ -4540,10 +5258,22 @@
     setInterval(bridgePoll, BRIDGE_POLL_MS);
     syncFromHash();
     lastAutoRefresh = Date.now();
-    /* PWA 서비스 워커 등록 (오프라인 캐시) */
+    /* PWA 서비스 워커 등록 (오프라인 캐시) + 새 버전 즉시 반영 */
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg && typeof reg.update === 'function') reg.update();
+        }).catch(function () {});
+        var reloaded = false;
+        if (navigator.serviceWorker.addEventListener) {
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            /* 이미 쓰고 있던 사용자만: 새 서비스 워커가 자리 잡으면 한 번 새로 열어 새 버전을 보여 준다 */
+            if (!hadController || reloaded || document.hidden) return;
+            reloaded = true;
+            window.location.reload();
+          });
+        }
       });
     }
   }
