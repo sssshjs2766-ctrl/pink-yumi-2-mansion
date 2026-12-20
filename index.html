@@ -5265,14 +5265,13 @@
     var dest = loadBridgeUrl() ? '시트' : '작업실';
     yardChipId = null;
     confirmMeetAction(id);
-    if (yardChipId) return;   /* 그 사이 새 지시가 또 올라오면 그것을 보여 준다 */
     chip.hidden = false;
     chip.classList.add('done');
     chip.disabled = true;
     chip.textContent = '✓ ' + dest + '에 올렸어요';
     setTimeout(function () {
-      if (chip.classList.contains('done')) updateYardTaskChip();
-    }, 1800);
+      if (chip.classList.contains('done')) updateYardTaskChip();   /* 1.6초 확인 후 숨김(또는 다음 지시 칩) */
+    }, 1600);
   }
 
   function setYcHint(msg, isErr) {
