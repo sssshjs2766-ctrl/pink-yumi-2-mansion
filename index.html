@@ -436,7 +436,7 @@
     position: absolute;
     z-index: 26;
     left: calc(var(--u) * 3);
-    right: calc(var(--u) * 17.5);
+    right: calc(var(--u) * 18.8);
     bottom: calc(var(--u) * 4 + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
@@ -546,6 +546,9 @@
     min-width: 0;
   }
   .yc-pop-title .yc-sub { font-size: 11px; font-weight: 600; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 420px) {
+    .yc-pop-title .yc-sub { display: none; }   /* 좁은 화면에서는 제목만 깔끔하게 */
+  }
   .yc-live { font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; margin-left: auto; }
   .yc-live[data-state="on"] { color: #15803D; }
   .yc-live[data-state="stale"] { color: #B45309; }
@@ -1955,7 +1958,7 @@
       <div class="yc-log" id="ycLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="마당 단톡방 대화 내용"></div>
       <form class="yc-form" id="ycForm" autocomplete="off">
         <div class="yc-row">
-          <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해 보세요 (Enter = 💬 대화)" autocomplete="off" enterkeyhint="send" aria-label="마당 단톡방에 할 말·지시 입력">
+          <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해요 (Enter = 💬 대화)" autocomplete="off" enterkeyhint="send" aria-label="마당 단톡방에 할 말·지시 입력">
           <button type="button" class="yc-mic" id="ycMic" aria-pressed="false" aria-label="음성으로 말하기 (한국어)">🎤</button>
         </div>
         <p class="yc-hint" id="ycHint" hidden aria-live="polite"></p>
