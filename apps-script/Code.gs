@@ -899,26 +899,34 @@ function normalizeTurns_(raw) {
 function arrangeGroupTurns_(turns) {
   var arr = (turns || []).slice();
   if (arr.length > 6) arr = arr.slice(0, 6);
-  var out = [];
+  var norm = [];
   for (var i = 0; i < arr.length; i++) {
     var t = arr[i] || {};
     var who = normalizeSpeaker_(t.speaker || t.who);
     var text = String(t.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
     if (!who || !text) continue;
-    if (out.length && out[out.length - 1].speaker === who) {
-      out[out.length - 1] = { speaker: who, text: (out[out.length - 1].text + ' ' + text).slice(0, TURN_TEXT_MAX) };
+    norm.push({ speaker: who, text: text.slice(0, TURN_TEXT_MAX) });
+  }
+  /* 1) 핑크 1호(총괄)를 반드시 첫 발언자로 */
+  var p1 = -1;
+  for (var k = 0; k < norm.length; k++) { if (norm[k].speaker === 'pink1') { p1 = k; break; } }
+  if (p1 > 0) {
+    var first = norm.splice(p1, 1)[0];
+    norm.unshift(first);
+  } else if (p1 < 0 && norm.length) {
+    norm[0] = { speaker: 'pink1', text: norm[0].text };   /* 핑크1이 빠졌으면 첫 발언을 총괄로 보정 */
+  }
+  /* 2) 연속 같은 발언자는 합치고, 똑같은 문장은 건너뛰고, 6턴을 넘기지 않는다 */
+  var out = [];
+  for (var j = 0; j < norm.length; j++) {
+    var it = norm[j];
+    if (out.length && out[out.length - 1].speaker === it.speaker) {
+      out[out.length - 1] = { speaker: it.speaker, text: (out[out.length - 1].text + ' ' + it.text).slice(0, TURN_TEXT_MAX) };
       continue;
     }
-    if (out.length && out[out.length - 1].text === text) continue;
-    out.push({ speaker: who, text: text.slice(0, TURN_TEXT_MAX) });
-  }
-  var p1 = -1;
-  for (var k = 0; k < out.length; k++) { if (out[k].speaker === 'pink1') { p1 = k; break; } }
-  if (p1 > 0) {
-    var first = out.splice(p1, 1)[0];
-    out.unshift(first);
-  } else if (p1 < 0 && out.length) {
-    out[0] = { speaker: 'pink1', text: out[0].text };   /* 핑크1이 빠졌으면 첫 발언을 총괄로 보정 */
+    if (out.length && out[out.length - 1].text === it.text) continue;
+    out.push(it);
+    if (out.length >= 6) break;
   }
   return out;
 }
