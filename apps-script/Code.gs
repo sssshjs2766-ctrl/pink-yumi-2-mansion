@@ -615,8 +615,8 @@ function buildChatPrompt_(text, history, target, direct) {
   lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
   lines.push('');
   lines.push('[지시 감지]');
-  lines.push('- 대장님의 이번 말이 작업·제작·수정·정리·실행을 요청하는 지시이면 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');
-  lines.push('- 질문·잡담·감사·안부처럼 작업 요청이 아니면 shouldCreateTask=false, suggestedTask="" 로 둔다.');
+  lines.push('- 대장님이 "~해줘", "~해라", "~하자", "~진행해"처럼 무언가를 직접 시키면 지시다. 이때 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');
+  lines.push('- "~할까?", "~어때?", "~좋을까?"처럼 묻거나 의견을 구하는 말, 질문·잡담·감사·안부는 지시가 아니다. 이때는 shouldCreateTask=false, suggestedTask="" 로 둔다.');
   if (direct) lines.push('- 지금은 대장님이 [📋 지시] 모드로 보냈으니 작업 등록이 맞다: shouldCreateTask=true 로 한다.');
   lines.push('');
   lines.push('[최근 대화]');
