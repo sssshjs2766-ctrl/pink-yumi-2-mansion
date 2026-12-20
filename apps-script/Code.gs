@@ -73,15 +73,17 @@
  *   (Apps Script 웹앱은 doGet/doPost 만 지원하고 OPTIONS 를 지원하지 않습니다.)
  *
  * ■ 시트 편집 자동화 (Apps Script 편집기 왼쪽 시계 아이콘 [트리거]에서 설치형 트리거 2개 등록)
- *   ① onSheetEdit_  ← 스프레드시트에서 · 수정 시 (설치형 onEdit)
+ *   ① onSheetEdit  ← 스프레드시트에서 · 수정 시 (설치형 onEdit) → 내부에서 onSheetEdit_ 실행
  *        - 대상: '핑크유미2' 탭, 8행부터(1~7행 대시보드·헤더는 절대 건드리지 않음)
  *        - E열(지시내용)을 입력했는데 A열(작업ID)이 비어 있으면 다음 T-0NN 자동 채번,
  *          B열(등록시각) 비어 있으면 지금 시각(yyyy-MM-dd HH:mm), D열(상태) 비어 있으면 '대기' 기록
  *        - D열(상태)을 '진행중'으로 바꾸면 I열(비고) 셀 메모에 'STARTED:<ms>' 기록
  *        - D열(상태)을 '완료'로 바꾸고 H열(완료시각)이 비어 있으면 지금 시각 기록 + STARTED 메모 비움
- *   ② checkTimeouts_ ← 시간 기반 · 분 타이머 · 15분마다
+ *   ② checkTimeouts  ← 시간 기반 · 분 타이머 · 15분마다 → 내부에서 checkTimeouts_ 실행
  *        - 8행부터 D열이 '진행중'이고 I열 셀 메모가 'STARTED:<ms>' 인 행이 30분(TIMEOUT_MINUTES)을
  *          넘기면 D열을 '확인필요'로 바꾸고, I열에 '중단 의심(30분 초과)'를 덧붙이고 셀 메모를 지운다.
+ *   ※ Apps Script 트리거의 [실행할 함수 선택] 목록에는 이름이 밑줄(_)로 끝나지 않는 함수만 보이므로,
+ *      실제 구현(onSheetEdit_·checkTimeouts_)은 그대로 두고 공개 진입점 onSheetEdit·checkTimeouts 를 두었다.
  *   ※ 이메일 자동 발송은 넣지 않았습니다. (메일 권한 추가·유미 전용 메일 미확인으로 보류)
  */
 
@@ -619,6 +621,16 @@ function nextSheetTaskId_(sheet, layout, tz) {
     }
   }
   return padTaskId_(maxNum + 1);
+}
+
+/* Apps Script 트리거 [실행할 함수 선택] 목록에는 이름이 밑줄(_)로 끝나지 않는 함수만 보이므로
+   설치형 트리거가 부를 공개 진입점 2개를 둔다. (실제 구현은 onSheetEdit_ · checkTimeouts_) */
+function onSheetEdit(e) {
+  return onSheetEdit_(e);
+}
+
+function checkTimeouts() {
+  return checkTimeouts_();
 }
 
 /* ========================================================================== */
