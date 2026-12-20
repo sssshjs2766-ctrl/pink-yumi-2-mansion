@@ -982,6 +982,27 @@
   .direct-hint.warn { color: #C2410C; font-weight: 700; }
   @media (prefers-color-scheme: dark) { .direct-hint.warn { color: #FDBA74; } }
   .direct-box .key-btn { margin-top: 0; }
+  /* 💬 말하기(대화) · 📋 작업실에 지시 2버튼 */
+  .char-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .char-actions .key-btn, .char-actions .ghost-btn {
+    margin-top: 0; min-height: 50px; padding: 0 10px; font-size: 14px; letter-spacing: -0.02em;
+  }
+  .char-actions .ghost-btn { background: var(--card); border: 1.5px solid var(--fill-2); }
+  .char-actions .ghost-btn .glyph { width: 16px; height: 16px; }
+  /* 대화 로그: 화자 이름·작업실 퀵 버튼 */
+  .msg-who { display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--quiet); }
+  .msg-txt { display: block; }
+  .msg-action { align-self: flex-start; max-width: 94%; margin-top: 2px; }
+  .quick-task-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; padding: 0 14px; border-radius: 999px;
+    border: 1.5px solid var(--key); background: var(--card); color: var(--text);
+    font-family: inherit; font-size: 13.5px; font-weight: 800; line-height: 1.25;
+    cursor: pointer; transition: transform 120ms ease-out; -webkit-tap-highlight-color: transparent;
+  }
+  .quick-task-btn:active { transform: scale(.96); }
+  .quick-task-btn.done { border-color: transparent; background: #DCFCE7; color: #166534; cursor: default; }
+  @media (prefers-color-scheme: dark) { .quick-task-btn.done { background: rgba(34, 197, 94, .2); color: #86EFAC; } }
 
   /* ---------- 머리 위 상태 전구 (실제 확인 가능한 상태만) ---------- */
   .lamp {
@@ -1698,9 +1719,9 @@
     <div class="char-head">
       <span class="char-avatar"><img id="charAvatar" src="stand_boss.png" alt=""></span>
       <div class="char-id">
-        <h2 class="char-name" id="charName">📢 전체에게 말하기 / 지시하기</h2>
+        <h2 class="char-name" id="charName">📢 전체에게 말하기</h2>
         <p class="char-role" id="charRole">핑크 1호 · 핑크 2호 · 유미에게 한 번에</p>
-        <span class="char-target" id="charTarget">전달 대상 · 전체</span>
+        <span class="char-target" id="charTarget">대화 상대 · 전체</span>
       </div>
       <button type="button" class="sheet-close" data-char-close aria-label="대화·지시 창 닫기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
@@ -1709,14 +1730,21 @@
 
     <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="대화 내용"></div>
 
-    <input class="f-input chat-input" id="chatInput" type="text" placeholder="할 말이나 지시를 적어 주세요" autocomplete="off" enterkeyhint="send" aria-label="할 말·지시 입력">
+    <input class="f-input chat-input" id="chatInput" type="text" placeholder="할 말을 적어 주세요 (Enter = 말하기)" autocomplete="off" enterkeyhint="send" aria-label="할 말·지시 입력">
 
     <div class="direct-box">
-      <p class="direct-hint" id="directHint">적은 내용은 바로 저장돼요. 버튼을 누르면 채팅으로 지시가 전달돼요.</p>
-      <button type="button" class="key-btn" id="charDirect">
-        <span>작업실에 등록 및 전달</span>
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
-      </button>
+      <p class="direct-hint" id="directHint">💬 말하기(대화)는 작업실에 올리지 않고 바로 이야기해요. 📋 작업실에 지시는 진짜 일을 작업실(시트)에 등록해요.</p>
+      <div class="char-actions">
+        <button type="button" class="key-btn" id="charTalk">
+          <span aria-hidden="true">💬</span>
+          <span>말하기(대화)</span>
+        </button>
+        <button type="button" class="ghost-btn" id="charDirect">
+          <span aria-hidden="true">📋</span>
+          <span>작업실에 지시</span>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
+        </button>
+      </div>
     </div>
 
     <div class="quick-box" role="group" aria-label="3인 직통 연결">
@@ -1783,11 +1811,15 @@
   var BRIDGE_POLL_MS = 120000;                          /* 화면이 떠 있을 때만 2분마다 조용히 새로고침 */
   var CODE_URL = 'apps-script/Code.gs';
   var ALL_PETS = ['pink1', 'pink2', 'yumi'];
-  var EXEC_LINE = '네! 작업실에 등록할게요!';
+  var EXEC_LINE = '네, 바로 작업실에서 진행할게요!';
+  var TALK_HINT_DEFAULT = '💬 말하기(대화)는 작업실에 올리지 않고 바로 이야기해요. 📋 작업실에 지시는 진짜 일을 작업실(시트)에 등록해요.';
+  /* 대화 중 '작업해/진행해/처리해/만들어/해줘' 같은 실행 요청 감지 → [이 내용 작업실로 올리기] 퀵 버튼 */
+  var EXEC_RE = /(작업해|진행해|처리해|만들어|해\s?줘|해\s?주세요|실행해|수정해|고쳐|등록해|올려\s?줘|올려\s?주세요)/;
   var RELAY_BOSS_MS = 3600;        /* 대장님 말풍선 유지 (약 3.5~4초) */
   var RELAY_REPLY_START_MS = 500;  /* 첫 대답까지 지연 */
   var RELAY_REPLY_STEP_MS = 500;   /* 대답 간격: 0.5 · 1.0 · 1.5초 */
   var RELAY_REPLY_MS = 3200;       /* 대답 말풍선 유지 */
+  var RELAY_SUMMON_MAX_WAIT = 1400; /* 다가와 멈추기 기다리는 최대 시간 */
   var WALK_FRAME_MS = 160;   /* 걷기 프레임 전환(140~180ms) */
   var ROOM_IDS = ['meeting', 'storage', 'members'];
   var STATUS_CLASS = { '대기': 'wait', '처리중': 'doing', '완료': 'done', '안내': 'info', '보류': 'hold' };
@@ -3112,11 +3144,10 @@
   }
 
   /* ---------- 4인 캐릭터 대화·지시 시트 ---------- */
-  var DIRECT_HINT_DEFAULT = '적은 내용은 바로 저장돼요. 버튼을 누르면 작업실에 \'대기\'로 등록하고 캐릭터에게 전달해요.';
   var CHAR = {
     boss: {
-      name: '전체', sheetTitle: '📢 전체에게 말하기 / 지시하기', role: '핑크 1호 · 핑크 2호 · 유미에게 한 번에', target: '전체', avatar: 'stand_boss.png',
-      placeholder: '전체에게 전할 말이나 지시를 적어 주세요',
+      name: '전체', sheetTitle: '📢 전체에게 말하기', role: '핑크 1호 · 핑크 2호 · 유미에게 한 번에', target: '전체', avatar: 'stand_boss.png',
+      placeholder: '전체에게 할 말을 적어 주세요 (Enter = 말하기)',
       stand: 'stand_boss.png',
       frames: ['walk_boss_1.png', 'walk_boss_2.png', 'walk_boss_3.png', 'walk_boss_4.png'],
       greet: '어, 무슨 일이야? 편하게 말해.',
@@ -3134,64 +3165,84 @@
     },
     pink1: {
       name: '핑크 1호', role: '피클 · 총괄 실행', target: '핑크 1호', avatar: 'stand_pink1.png',
-      placeholder: '핑크 1호에게 할 말·지시를 적어 주세요',
+      placeholder: '핑크 1호에게 할 말을 적어 주세요',
       stand: 'stand_pink1.png',
       frames: ['walk_pink1_1.png', 'walk_pink1_2.png', 'walk_pink1_3.png', 'walk_pink1_4.png'],
       greet: '멍! 대장님, 무슨 일이세요?',
+      chime: '멍! 저도 옆에서 들었어요!',
       replies: [
-        '네 대장님! 작업실 바로 확인해 볼게요!',
-        '멍! 대기 작업부터 살펴볼게요!',
-        '작전 회의실에서 정리해서 보고드릴게요!',
-        '맡겨 주세요! 바로 처리할게요!',
-        '작업실에 새 지시가 올라오면 제일 먼저 확인해요!'
+        '멍! 저 여기 있어요, 대장님!',
+        '오늘도 마당이 평화로워요! 멍!',
+        '그렇군요! 제 생각은 이래요, 대장님!',
+        '헤헤, 대장님 말씀이 맞아요!',
+        '저는 산책하다가 대장님 부르시면 바로 달려와요!'
       ],
       rules: [
-        { re: /(안녕|반가|하이|ㅎㅇ)/, line: '멍! 대장님 안녕하세요! 오늘도 열심히 달릴게요!' },
+        { re: /(안녕|반가|하이|ㅎㅇ)/, line: '멍! 대장님 안녕하세요! 오늘 기분은 어떠세요?' },
         { re: /(고마|감사|수고)/, line: '에헤헤, 제가 할 일이에요! 언제든 불러 주세요!' },
-        { re: /(실행|해줘|해 줘|부탁|바로|지시|시작)/, line: '멍! 네 대장님, 바로 실행할게요!' },
-        { re: /(시트|확인|체크|회의|목록)/, line: '작업실 바로 열어서 대기 작업부터 확인할게요!' }
+        { re: /(시트|확인|체크|회의|목록)/, line: '작업실 목록이라면 제가 한번 살펴봤어요! 같이 볼까요?' },
+        { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '멍! 저는 대장님랑 같이 마당 산책하면 좋겠어요!' }
+      ],
+      execReplies: [
+        '멍! 그건 작업실에서 진행할 일이에요! 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요!',
+        '멍! 그거 진짜 일이네요. 작업실로 올려 주시면 바로 달려갈게요!'
       ]
     },
     pink2: {
       name: '핑크 2호', role: '세컨드 피클 (협업·검토)', target: '핑크 2호', avatar: 'stand_pink2.png',
-      placeholder: '핑크 2호에게 할 말·지시를 적어 주세요',
+      placeholder: '핑크 2호에게 할 말을 적어 주세요',
       stand: 'stand_pink2.png',
       frames: ['walk_pink2_1.png', 'walk_pink2_2.png', 'walk_pink2_3.png', 'walk_pink2_4.png'],
       greet: '멍! 부르셨어요, 대장님?',
+      chime: '멍멍! 저도 여기 있어요!',
       replies: [
-        '멍! 핑크 2호 대기 중이에요!',
-        '멍멍! 그 건 제가 바로 검토해 볼게요!',
-        '3인 멤버방에서 같이 정리해요!',
-        '협업 준비 완료! 편하게 말해 주세요!',
-        '결과는 깔끔하게 정리해서 보고할게요!'
+        '멍! 부르셨어요, 대장님?',
+        '멍멍! 제 생각엔 이게 좋을 것 같아요!',
+        '그럼 제가 한번 정리해서 말씀드려 볼게요!',
+        '오, 좋은데요! 저도 동의해요!',
+        '대장님 말씀 들으니까 아이디어가 떠올라요!'
       ],
       rules: [
         { re: /(안녕|반가|하이|ㅎㅇ)/, line: '멍멍! 대장님 안녕하세요! 같이 힘내요!' },
         { re: /(고마|감사|수고)/, line: '멍! 도움이 됐다니 기뻐요!' },
-        { re: /(실행|해줘|해 줘|부탁|바로|지시|시작)/, line: '멍멍! 제가 바로 실행하고 결과 보고할게요!' },
-        { re: /(검토|확인|봐줘|체크|시트)/, line: '멍! 꼼꼼히 검토해서 알려드릴게요!' }
+        { re: /(검토|확인|봐줘|체크|시트)/, line: '멍! 제가 한번 꼼꼼히 봐 드릴까요?' },
+        { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '멍! 제 생각엔 그게 제일 좋아 보여요!' }
+      ],
+      execReplies: [
+        '멍멍! 그건 작업실에 올려서 진행할 일이에요! 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요!',
+        '멍! 작업실로 올려 주시면 제가 꼼꼼히 검토할게요!'
       ]
     },
     yumi: {
       name: '유미', role: '다락방 운영자 (기획·기록)', target: '유미', avatar: 'stand_yumi.png',
-      placeholder: '유미에게 할 말·지시를 적어 주세요',
+      placeholder: '유미에게 할 말을 적어 주세요',
       stand: 'stand_yumi.png',
       frames: ['walk_yumi_1.png', 'walk_yumi_2.png', 'walk_yumi_3.png', 'walk_yumi_4.png'],
       greet: '몽실~ 부르셨어요, 대장님?',
+      chime: '몽실~ 저도 같이 들을게요~',
       replies: [
-        '몽실~ 안건 정리할까요?',
-        '몽글몽글! 기록은 제가 맡을게요~',
-        '자료 창고에 차곡차곡 정리해 둘게요!',
-        '기획은 차근차근, 제가 도와드릴게요~',
-        '천천히 둘러보세요, 대장님~'
+        '몽실~ 안녕하세요, 대장님!',
+        '몽글몽글! 그 이야기 재미있네요~',
+        '기록해 둘 만한 이야기네요, 몽실~',
+        '차근차근 생각해 보면 좋을 것 같아요~',
+        '대장님, 오늘 하루는 어떠셨어요~?'
       ],
       rules: [
-        { re: /(안녕|반가|하이|ㅎㅇ)/, line: '몽실~ 대장님 안녕하세요!' },
+        { re: /(안녕|반가|하이|ㅎㅇ)/, line: '몽실~ 대장님 안녕하세요! 오늘 하루는 어떠세요?' },
         { re: /(고마|감사|수고)/, line: '몽글몽글~ 언제든 말씀해 주세요!' },
-        { re: /(실행|해줘|해 줘|부탁|바로|지시|시작)/, line: '몽실~ 네, 차근차근 실행해서 정리해 둘게요!' },
-        { re: /(기록|정리|문서|안건|회의)/, line: '몽글몽글! 기록은 제가 차곡차곡 정리할게요~' }
+        { re: /(기록|정리|문서|안건|회의)/, line: '몽글몽글! 기록은 제가 차곡차곡 정리해 둘게요~' },
+        { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '몽실~ 천천히 생각해도 괜찮아요, 대장님~' }
+      ],
+      execReplies: [
+        '몽실~ 그건 작업실에 올려서 진행해야 해요! 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요~',
+        '몽글몽글! 작업실로 올려 주시면 차근차근 진행할게요~'
       ]
     }
+  };
+  var CHAR_MENTION = {
+    pink1: /(핑크\s?1\s?호|핑크1|1호)/,
+    pink2: /(핑크\s?2\s?호|핑크2|2호)/,
+    yumi: /유미/
   };
 
   function loadChat(who) {
@@ -3200,36 +3251,89 @@
       if (!raw) return [];
       var arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return [];
-      return arr.filter(function (m) { return m && typeof m.t === 'string' && (m.f === 'me' || m.f === 'you'); });
+      return arr.filter(function (m) {
+        return m && typeof m.t === 'string' && (m.f === 'me' || m.f === 'you' || m.f === 'action');
+      }).map(function (m) {
+        var o = { f: m.f, t: m.t };
+        if (typeof m.who === 'string' && m.who) o.who = m.who;
+        if (m.f === 'action') { o.done = !!m.done; if (m.no) o.no = String(m.no); }
+        return o;
+      });
     } catch (e) { return []; }
   }
 
   function saveChat(who, arr) {
-    try { localStorage.setItem(CHAT_PREFIX + who, JSON.stringify(arr.slice(-80))); } catch (e) {}
+    try { localStorage.setItem(CHAT_PREFIX + who, JSON.stringify(arr.slice(-120))); } catch (e) {}
   }
 
   function replyFor(who, text) {
     var cfg = CHAR[who];
     if (!cfg) return '';
     var t = String(text || '');
-    for (var i = 0; i < cfg.rules.length; i++) {
-      if (cfg.rules[i].re.test(t)) return cfg.rules[i].line;
+    var rules = cfg.rules || [];
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i].re.test(t)) return rules[i].line;
     }
     var stored = loadChat(who);
     var themCount = stored.filter(function (m) { return m.f === 'you'; }).length;
-    var idx = Math.max(0, themCount - (stored.length ? 1 : 0));
-    return cfg.replies[idx % cfg.replies.length];
+    var replies = cfg.replies || [cfg.greet];
+    return replies[themCount % replies.length];
+  }
+
+  /* 대화 모드 답장: 실행 요청이면 '작업실로 올리기' 안내, 아니면 성격·맥락에 맞는 대화 */
+  function talkReplyFor(who, text, exec) {
+    var cfg = CHAR[who];
+    if (!cfg) return '';
+    if (exec) {
+      var ex = cfg.execReplies || [];
+      if (ex.length) {
+        var stored = loadChat(who);
+        var n = stored.filter(function (m) { return m.f === 'you'; }).length;
+        return ex[n % ex.length];
+      }
+    }
+    return replyFor(who, text);
+  }
+
+  function mentionedFriend(meWho, text) {
+    var t = String(text || '');
+    for (var i = 0; i < ALL_PETS.length; i++) {
+      var w = ALL_PETS[i];
+      if (w === meWho) continue;
+      if (CHAR_MENTION[w] && CHAR_MENTION[w].test(t)) return w;
+    }
+    return '';
+  }
+
+  function actionNode(m) {
+    var wrap = el('div', 'msg-action');
+    if (m.done) {
+      wrap.appendChild(el('span', 'quick-task-btn done', '✓ 작업실에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : '')));
+    } else {
+      var b = el('button', 'quick-task-btn', '📋 이 내용 작업실로 올리기');
+      b.type = 'button';
+      b.addEventListener('click', function () { promoteAction(m.t); });
+      wrap.appendChild(b);
+    }
+    return wrap;
   }
 
   function renderChat() {
     var log = $('chatLog');
     var cfg = CHAR[charWho];
     if (!log || !cfg) return;
-    var list = loadChat(charWho);
+    var who = charWho;
+    var list = loadChat(who);
     log.textContent = '';
-    if (!list.length) list = [{ f: 'you', t: cfg.greet }];
+    if (!list.length) list = [{ f: 'you', t: cfg.greet, who: who }];
     list.forEach(function (m) {
-      log.appendChild(el('div', 'msg ' + (m.f === 'me' ? 'me' : 'them'), m.t));
+      if (m.f === 'action') { log.appendChild(actionNode(m)); return; }
+      var node = el('div', 'msg ' + (m.f === 'me' ? 'me' : 'them'));
+      if (m.f === 'you' && m.who && m.who !== who && CHAR[m.who]) {
+        node.appendChild(el('span', 'msg-who', CHAR[m.who].name));
+      }
+      node.appendChild(el('span', 'msg-txt', m.t));
+      log.appendChild(node);
     });
     log.scrollTop = log.scrollHeight;
   }
@@ -3288,33 +3392,146 @@
     }, holdMs, gen);
   }
 
-  /* 대장님 말풍선을 먼저 띄우고, replies([[who, text], ...])를 0.5초 간격으로 순서대로 띄운다 */
-  function relaySpeech(text, replies) {
+  /* ---------- 대화할 때 대장님 곁으로 다가오기 (부름받은 강아지) ---------- */
+  function summonSpotFree(self, x, y, gap) {
+    for (var i = 0; i < pets.length; i++) {
+      var o = pets[i];
+      if (o === self || o.who === 'boss') continue;
+      var ox = o.x, oy = o.y;
+      if (o.companion && o.hasTarget && typeof o.tx === 'number') { ox = o.tx; oy = o.ty; }
+      if (distU(x, y, ox, oy) < gap) return false;
+    }
+    return true;
+  }
+
+  function summonPetToBoss(p, ts) {
+    if (!p || p.who === 'boss' || p.dragging) return false;
+    var b = petByWho('boss');
+    if (!b || typeof b.x !== 'number' || typeof b.y !== 'number') return false;
+    var base = ts || lastFrameTs || 0;
+    var firstSide = p.x >= b.x ? 1 : -1;
+    var spot = null;
+    for (var k = 0; k < 12 && !spot; k++) {
+      var side = (k % 2 === 0) ? firstSide : -firstSide;
+      var off = 10.0 + Math.random() * 2.5;          /* 대장님과 10~12.5u */
+      var dy = (Math.random() * 2 - 1) * 1.8;
+      var cp = clampToYardGroup(b.x + side * off, b.y + dy, p.group);
+      var db = distU(cp.x, cp.y, b.x, b.y);
+      if (db < 8.5 || db > 15.0) continue;
+      if (!summonSpotFree(p, cp.x, cp.y, 8.0)) continue;
+      spot = { x: cp.x, y: cp.y, side: side, off: Math.abs(cp.x - b.x), dy: cp.y - b.y };
+    }
+    if (!spot) return false;   /* 다른 구역(오른쪽 아래 잔디)이라 못 오면 제자리에서 대답 */
+    p.summoned = true;
+    p.summonArrived = false;
+    p.companion = true;
+    p.approachSide = spot.side;
+    p.approachOff = spot.off;
+    p.approachDy = spot.dy;
+    p.tx = spot.x; p.ty = spot.y; p.hasTarget = true;
+    p.route = null; p.routeIdx = 0;
+    p.walkDeadline = base + 3600;
+    p.companionUntil = base + 3600;
+    p.targetSpeed = p.baseSpeed * 2.6;
+    p.restUntil = 0;
+    p.faceBossAfter = false;
+    return true;
+  }
+
+  /* 대장님이 부르거나 말할 때: 강아지들이 대장님 쪽을 바라보며 한두 걸음 다가오는 가벼운 반응 */
+  function stepTowardBoss(p, amount) {
+    if (!p || p.who === 'boss' || p.dragging || p.talk || p.held) return;
+    if (p.companion && p.summoned) return;             /* 이미 다가오는 중이면 그대로 */
+    var b = petByWho('boss');
+    if (!b || typeof b.x !== 'number' || typeof b.y !== 'number') return;
+    var d = distU(p.x, p.y, b.x, b.y);
+    if (d < 10.5 || d < 0.5) return;                   /* 이미 곁에 있으면 그대로 */
+    var want = Math.max(9.5, d - (amount || 7));
+    var tx = b.x + (p.x - b.x) / d * want;
+    var ty = b.y + (p.y - b.y) / d * want;
+    var c = clampToYardGroup(tx, ty, p.group);
+    if (distU(c.x, c.y, p.x, p.y) < 0.6) return;
+    p.companion = false;
+    p.tx = c.x; p.ty = c.y; p.hasTarget = true;
+    p.route = null; p.routeIdx = 0;
+    p.walkDeadline = (lastFrameTs || 0) + 4000;
+    p.targetSpeed = p.baseSpeed * 1.3;
+    p.restUntil = 0;
+    p.faceBossAfter = true;
+  }
+
+  function dogsHeedBoss(amount) {
+    ALL_PETS.forEach(function (w) { stepTowardBoss(petByWho(w), amount); });
+  }
+
+  /* 대장님 말풍선 → (부름받은 강아지가 다가와 멈추면) replies([[who, text], ...])를 0.5초 간격으로 띄운다 */
+  function relaySpeech(text, replies, opts) {
+    opts = opts || {};
     if (currentView !== 'mansion') return;
     clearRelay();
     var gen = relayGen;
+    var t0 = Date.now();
     showBubble('boss', text, RELAY_BOSS_MS, gen);
-    replies.forEach(function (r, i) {
-      relayLater(function () {
-        showBubble(r[0], r[1], RELAY_REPLY_MS, gen);
-      }, RELAY_REPLY_START_MS + i * RELAY_REPLY_STEP_MS, gen);
-    });
+
+    var summoned = [];
+    if (opts.summon && opts.summon.length) {
+      opts.summon.forEach(function (w) {
+        var p = petByWho(w);
+        if (p && summonPetToBoss(p, t0)) summoned.push(p);
+      });
+    }
+    if (!summoned.length) dogsHeedBoss(7);
+
+    var fired = false;
+    function allArrived() {
+      for (var i = 0; i < summoned.length; i++) {
+        if (!summoned[i].summonArrived) return false;
+      }
+      return true;
+    }
+    function fire() {
+      if (fired) return;
+      fired = true;
+      replies.forEach(function (r, i) {
+        relayLater(function () {
+          showBubble(r[0], r[1], RELAY_REPLY_MS, gen);
+          if (typeof opts.onReply === 'function') opts.onReply(i, r);
+        }, i * RELAY_REPLY_STEP_MS, gen);
+      });
+      if (typeof opts.afterReplies === 'function') {
+        relayLater(function () { opts.afterReplies(); }, Math.max(0, replies.length - 1) * RELAY_REPLY_STEP_MS + 350, gen);
+      }
+    }
+    function waitLoop() {
+      if (gen !== relayGen) return;
+      if (allArrived() || Date.now() - t0 >= RELAY_SUMMON_MAX_WAIT) { fire(); return; }
+      relayLater(waitLoop, 70, gen);
+    }
+    waitLoop();
   }
 
-  function appendChat(who, text, reply) {
+  function appendChat(who, text, reply, replyWho) {
     var cfg = CHAR[who];
     if (!cfg) return;
     var list = loadChat(who);
-    if (!list.length) list.push({ f: 'you', t: cfg.greet });
+    if (!list.length) list.push({ f: 'you', t: cfg.greet, who: who });
     list.push({ f: 'me', t: text });
-    list.push({ f: 'you', t: reply });
+    list.push({ f: 'you', t: reply, who: replyWho || (who === 'boss' ? '' : who) });
     saveChat(who, list);
   }
 
-  /* ---------- 지시 저장·전달 (단일 '전달 및 실행' 버튼) ----------
-     `#charDirect` 버튼은 탭 즉시 로컬 작업실에 등록하고 말풍선·채팅만 남긴다.
-     입력할 때마다(oninput) 대상·내용을 localStorage에 미리 저장해 두고,
-     탭하는 순간 마당 말풍선과 로컬 채팅 기록만 남긴 뒤 링크 기본 동작을 그대로 통과시킨다. */
+  function appendChatReply(who, reply, replyWho) {
+    var cfg = CHAR[who];
+    if (!cfg) return;
+    var list = loadChat(who);
+    if (!list.length) list.push({ f: 'you', t: cfg.greet, who: who });
+    list.push({ f: 'you', t: reply, who: replyWho || '' });
+    saveChat(who, list);
+  }
+
+  /* ---------- 지시 저장·전달 ----------
+     `#charTalk` = 💬 말하기(대화): 작업실에 올리지 않고 채팅·말풍선 대화만.
+     `#charDirect` = 📋 작업실에 지시: 진짜 일을 작업실(브릿지 시 시트 '대기' 행)에 등록. */
   function saveDirect(target, msg) {
     try {
       localStorage.setItem(DIRECT_TARGET_KEY, target);
@@ -3322,47 +3539,163 @@
     } catch (err) {}
   }
 
-  function onDirectClick(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    var cfg = CHAR[charWho];
-    var input = $('chatInput');
+  function warnHint(msg) {
     var h = $('directHint');
-    var text = input ? input.value.trim() : '';
-    if (!cfg || !text) {
-      if (cfg && h) { h.classList.add('warn'); h.textContent = '전달할 지시 내용을 먼저 위 입력창에 적어 주세요.'; }
-      if (input) input.focus();
-      return;
-    }
-    var who = charWho;
-    saveDirect(cfg.target, text);
+    var input = $('chatInput');
+    if (h) { h.classList.add('warn'); h.textContent = msg; }
+    if (input) input.focus();
+  }
 
-    /* 이 기기 작업실에 '대기'로 먼저 올리고(브릿지 모드면 '시트 등록 중…'), 구글 시트에도 보낸다 */
+  function resetHint() {
+    var h = $('directHint');
+    if (h) { h.classList.remove('warn'); h.textContent = TALK_HINT_DEFAULT; }
+  }
+
+  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · [이 내용 작업실로 올리기] 공용 */
+  function pushTaskToWorkroom(text, cfg, updateChatAfter) {
     var useBridge = !!loadBridgeUrl();
     var t = addTask(text, cfg.target, { pending: useBridge });
-
-    /* 마당 말풍선 릴레이 + 로컬 채팅 기록 */
-    var replies;
-    if (who === 'boss') {
-      appendChat('boss', text, EXEC_LINE);
-      replies = ALL_PETS.map(function (w) {
-        appendChat(w, text, EXEC_LINE);
-        return [w, EXEC_LINE];
-      });
-    } else {
-      appendChat(who, text, EXEC_LINE);
-      replies = [[who, EXEC_LINE]];
-    }
-    if (input) input.value = '';
-    if (h) { h.classList.remove('warn'); h.textContent = DIRECT_HINT_DEFAULT; }
-    directDraftWho = null;
-    closeChar(false);
-    relaySpeech(text, replies);
+    if (typeof updateChatAfter === 'function') updateChatAfter(t);
     if (useBridge) {
       setNotice('구글 시트에 올리는 중… (대상 ' + cfg.target + ')');
       sendBridgeAdd({ action: 'add', content: text, target: cfg.target, note: '' }, t ? t.id : null);
     } else if (t) {
       setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요 · 대상 ' + cfg.target);
     }
+    return t;
+  }
+
+  /* 💬 말하기(대화): 작업실 등록 없이 실시간 대화만 (모달 채팅창 + 마당 말풍선) */
+  function onTalkClick(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var cfg = CHAR[charWho];
+    var input = $('chatInput');
+    var text = input ? input.value.trim() : '';
+    if (!cfg || !text) {
+      if (cfg) warnHint('할 말을 먼저 위 입력창에 적어 주세요.');
+      return;
+    }
+    var who = charWho;
+    var exec = EXEC_RE.test(text);
+    var replies = [];
+    var summon = [];
+
+    var list = loadChat(who);
+    list.push({ f: 'me', t: text });
+    saveChat(who, list);
+
+    if (who === 'boss') {
+      /* 대장님 모달(전체) → 핑크 1호 · 핑크 2호 · 유미 3명이 각자 대답 */
+      var lines = ALL_PETS.map(function (w) { return [w, talkReplyFor(w, text, exec)]; });
+      lines.forEach(function (r) {
+        appendChat(r[0], text, r[1], r[0]);   /* 각 캐릭터 개별 대화 기록에도 남김 */
+        replies.push(r);
+        summon.push(r[0]);
+      });
+    } else {
+      var line = talkReplyFor(who, text, exec);
+      replies.push([who, line]);
+      summon.push(who);
+      var friend = mentionedFriend(who, text);
+      if (!friend && !exec && Math.random() < 0.3) {
+        var pool = ALL_PETS.filter(function (w) { return w !== who; });
+        friend = pool[Math.floor(Math.random() * pool.length)];
+      }
+      if (friend) {
+        replies.push([friend, CHAR[friend].chime || talkReplyFor(friend, text, false)]);
+        summon.push(friend);
+      }
+    }
+
+    if (input) input.value = '';
+    directDraftWho = null;
+    saveDirect(cfg.target, '');
+    resetHint();
+
+    var chatKey = who;
+    relaySpeech(text, replies, {
+      summon: summon,
+      onReply: function (i, r) {
+        var cur = loadChat(chatKey);
+        cur.push({ f: 'you', t: r[1], who: r[0] });
+        if (exec && i === replies.length - 1) cur.push({ f: 'action', t: text, who: chatKey, done: false });
+        saveChat(chatKey, cur);
+        if (charOpen && charWho === chatKey) renderChat();
+      }
+    });
+    renderChat();
+  }
+
+  /* 대화 중 [이 내용 작업실로 올리기] 원터치 → 작업실(시트)에 등록 */
+  function promoteAction(text) {
+    var cfg = CHAR[charWho];
+    if (!cfg || !text) return;
+    var who = charWho;
+    var replies, summon;
+    if (who === 'boss') {
+      ALL_PETS.forEach(function (w) { appendChatReply(w, EXEC_LINE, w); });
+      replies = ALL_PETS.map(function (w) { return [w, EXEC_LINE]; });
+      summon = ALL_PETS.slice();
+    } else {
+      replies = [[who, EXEC_LINE]];
+      summon = [who];
+    }
+    pushTaskToWorkroom(text, cfg, function (t) {
+      var list = loadChat(who);
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].f === 'action' && !list[i].done && list[i].t === text) {
+          list[i].done = true;
+          if (t && t.no) list[i].no = t.no;
+          break;
+        }
+      }
+      if (who === 'boss') {
+        ALL_PETS.forEach(function (w) { list.push({ f: 'you', t: EXEC_LINE, who: w }); });
+      } else {
+        list.push({ f: 'you', t: EXEC_LINE, who: who });
+      }
+      saveChat(who, list);
+      if (charOpen && charWho === who) renderChat();
+    });
+    closeChar(false);
+    relaySpeech(text, replies, { summon: summon });
+  }
+
+  /* 📋 작업실에 지시: 진짜 일을 작업실(브릿지 시 구글 시트 '대기')에 등록 */
+  function onDirectClick(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var cfg = CHAR[charWho];
+    var input = $('chatInput');
+    var text = input ? input.value.trim() : '';
+    if (!cfg || !text) {
+      if (cfg) warnHint('작업실에 지시할 내용을 먼저 위 입력창에 적어 주세요.');
+      return;
+    }
+    var who = charWho;
+    saveDirect(cfg.target, text);
+
+    var replies, summon;
+    if (who === 'boss') {
+      var list = loadChat('boss');
+      list.push({ f: 'me', t: text });
+      ALL_PETS.forEach(function (w) {
+        list.push({ f: 'you', t: EXEC_LINE, who: w });
+        appendChat(w, text, EXEC_LINE, w);
+      });
+      saveChat('boss', list);
+      replies = ALL_PETS.map(function (w) { return [w, EXEC_LINE]; });
+      summon = ALL_PETS.slice();
+    } else {
+      appendChat(who, text, EXEC_LINE, who);
+      replies = [[who, EXEC_LINE]];
+      summon = [who];
+    }
+    if (input) input.value = '';
+    resetHint();
+    directDraftWho = null;
+    closeChar(false);
+    pushTaskToWorkroom(text, cfg, null);
+    relaySpeech(text, replies, { summon: summon });
   }
 
   function openChar(who, pet) {
@@ -3375,15 +3708,14 @@
     var av = $('charAvatar'); if (av) av.src = cfg.avatar;
     var nm = $('charName'); if (nm) nm.textContent = cfg.sheetTitle || cfg.name;
     var rl = $('charRole'); if (rl) rl.textContent = cfg.role;
-    var tg = $('charTarget'); if (tg) tg.textContent = '전달 대상 · ' + cfg.target;
+    var tg = $('charTarget'); if (tg) tg.textContent = '대화 상대 · ' + cfg.target;
     var input = $('chatInput');
     if (input) {
       input.placeholder = cfg.placeholder;
       if (directDraftWho !== who) input.value = '';   /* 다른 캐릭터에게 적어 둔 글은 섞이지 않게 */
     }
     directDraftWho = who;
-    var h = $('directHint');
-    if (h) { h.classList.remove('warn'); h.textContent = DIRECT_HINT_DEFAULT; }
+    resetHint();
     renderChat();
     bd.hidden = false;
     charOpen = true;
@@ -3397,6 +3729,8 @@
       if (pet.hopTimer) clearTimeout(pet.hopTimer);
       pet.hopTimer = setTimeout(function () { pet.el.classList.remove('hop'); }, 440);
     }
+    /* 대장님이 캐릭터를 부르면: 강아지 3마리가 대장님 쪽을 바라보며 한두 걸음 다가온다 */
+    if (currentView === 'mansion') dogsHeedBoss(7);
   }
 
   function closeChar(restoreFocus) {
@@ -3751,11 +4085,24 @@
         if (p.companion) {                                       /* 대장님 쪽을 바라보고 곁에 선다 */
           var b = petByWho('boss');
           if (b && typeof b.x === 'number') { p.dir = b.x >= p.x ? 1 : -1; flip(p); }
+          if (p.summoned) {                                      /* 부름받아 다가와 멈춤: 곁에 좀 더 머문다 */
+            p.summoned = false;
+            p.summonArrived = true;
+            p.restUntil = ts + 4200 + Math.random() * 1600;
+          } else {
+            p.restUntil = ts + 1500 + Math.random() * 2500;      /* 1.5~4초 휴식 */
+          }
+        } else {
+          if (p.faceBossAfter) {                                 /* 다가온 뒤 대장님 쪽을 바라본다 */
+            p.faceBossAfter = false;
+            var bb = petByWho('boss');
+            if (bb && typeof bb.x === 'number') { p.dir = bb.x >= p.x ? 1 : -1; flip(p); }
+          }
+          p.restUntil = ts + 1500 + Math.random() * 2500;          /* 1.5~4초 휴식 */
         }
         p.companion = false;
         setPetState(p, false);
         placePet(p, uPx);
-        p.restUntil = ts + 1500 + Math.random() * 2500;          /* 1.5~4초 휴식 */
         if (Math.random() < 0.45) p.lookAtTs = ts + 600 + Math.random() * Math.max(400, p.restUntil - ts - 1100);
         continue;
       }
@@ -3873,6 +4220,7 @@
         tx: null, ty: null, hasTarget: false, companion: false, placed: false,
         group: 0, route: null, routeIdx: 0, walkDeadline: 0,
         restUntil: 0, lookAtTs: 0, started: false, lastCompanionTs: 0,
+        summoned: false, summonArrived: false, faceBossAfter: false,
         state: '', frame: -1, frameNext: 0, img: img, hopTimer: 0,
         held: false, dragging: false, ptrDown: false, ptrId: null, ptrMoved: false,
         ptrSX: 0, ptrSY: 0, ptrStartX: 0, ptrStartY: 0, suppressClick: false, suppressTimer: 0
@@ -3942,25 +4290,25 @@
     }
     var chatInput = $('chatInput');
     if (chatInput) {
-      /* 타이핑할 때마다 즉시 대상·내용을 저장 → '작업실에 등록 및 전달' 탭 즉시 반영 */
+      /* 타이핑할 때마다 즉시 대상·내용을 저장 → Enter/버튼 탭 즉시 반영 */
       chatInput.addEventListener('input', function () {
         directDraftWho = charWho;
         var cfg = CHAR[charWho];
         if (cfg) saveDirect(cfg.target, chatInput.value.trim());
         var h = $('directHint');
-        if (h && h.classList.contains('warn')) {
-          h.classList.remove('warn');
-          h.textContent = DIRECT_HINT_DEFAULT;
-        }
+        if (h && h.classList.contains('warn')) resetHint();
       });
       chatInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.isComposing) {
           e.preventDefault();
-          var link = $('charDirect');
-          if (link && typeof link.click === 'function') link.click();
+          /* Enter = 💬 말하기(대화) — 작업실에는 올리지 않는다 */
+          var talk = $('charTalk');
+          if (talk && typeof talk.click === 'function') talk.click();
         }
       });
     }
+    var talkBtn = $('charTalk');
+    if (talkBtn) talkBtn.addEventListener('click', onTalkClick);
     var direct = $('charDirect');
     if (direct) direct.addEventListener('click', onDirectClick);
 
