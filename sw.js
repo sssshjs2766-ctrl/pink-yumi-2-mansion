@@ -1,9 +1,9 @@
-/* 핑크유미2 저택 PWA 서비스 워커 (v7)
+/* 핑크유미2 저택 PWA 서비스 워커 (v8)
    - 앱 셸(HTML·manifest·이미지)을 캐시해서 오프라인에서도 열린다.
    - HTML·manifest·sw는 네트워크 우선(업데이트 즉시 반영), 이미지는 캐시 우선.
    - 새 버전 배포 시: install에서 self.skipWaiting() → activate에서 clients.claim()
      으로 기다리지 않고 바로 새 서비스 워커로 교체한다. */
-const CACHE = 'pinkyumi2-mansion-v7';
+const CACHE = 'pinkyumi2-mansion-v8';
 const ASSETS = [
   './',
   './index.html',

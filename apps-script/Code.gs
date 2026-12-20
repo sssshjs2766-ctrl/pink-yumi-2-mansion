@@ -28,6 +28,8 @@
  * ■ API
  *   GET  …/exec                 → { ok, ts, sheet, tasks[], root, rootFiles[], folders[], warnings[] }
  *   GET  …/exec?action=ping     → 위와 같음 + pong:true (연결 테스트용)
+ *   GET  …/exec?action=chat&text=할 말&target=pink1&history=[json]&direct=false
+ *      → 무료 Gemini AI 3인(핑크 1호·핑크 2호·유미) 실시간 대화 응답
  *   GET  …/exec?callback=fn     → JSONP 응답 (브라우저 fetch 가 막힐 때 대비)
  *   POST …/exec  (본문 JSON 또는 form)
  *      { "action": "add", "content": "지시 내용", "target": "담당 대상", "note": "비고" }
@@ -35,6 +37,12 @@
  *          지시 내용='[웹앱-YYYYMMDD-NN] 지시 내용', 비고='담당 대상 · 비고' 로 추가
  *      { "action": "update", "no": "3", "status": "처리중", "report": "보고 내용" }
  *        → 해당 번호 행의 상태·보고를 수정하고 '보고 시각'을 현재 시각으로 기록
+ *      { "action": "chat", "text": "할 말", "history": [{ "who": "...", "text": "..." }], "target": "", "direct": false }
+ *        → { ok, model, ts, replies:[{ who:'pink1'|'pink2'|'yumi', text }], shouldCreateTask, suggestedTask }
+ *          · 무료 Gemini API 키는 코드가 아니라 Apps Script [프로젝트 설정 → 스크립트 속성]의
+ *            GEMINI_API_KEY 에 저장합니다. (이 파일·저장소에는 키가 들어 있지 않습니다.)
+ *          · 앞 모델(gemini-3.5-flash-lite)이 실패하면 gemini-3.1-flash-lite → gemini-flash-lite-latest
+ *            순서로 자동 재시도합니다. (무료 등급에서 빠르게 답하는 flash-lite 계열)
  *
  *   브라우저 POST 는 CORS 사전요청(OPTIONS)을 피하려고 Content-Type 을 text/plain 으로 보냅니다.
  *   (Apps Script 웹앱은 doGet/doPost 만 지원하고 OPTIONS 를 지원하지 않습니다.)
@@ -57,6 +65,10 @@ var CONFIG = {
 function doGet(e) {
   var params = (e && e.parameter) || {};
   var cb = params.callback ? String(params.callback).replace(/[^\w$.]/g, '') : '';
+  if (params.action === 'chat') {                 /* AI 대화는 시트·드라이브를 읽지 않고 바로 답한다 */
+    try { return output_(handleChatAction_(params), cb); }
+    catch (errChat) { return output_({ ok: false, error: errorMessage_(errChat) }, cb); }
+  }
   try {
     var ss = getSpreadsheet_();
     var sheet = getTaskSheet_(ss);
@@ -99,6 +111,7 @@ function doPost(e) {
   try {
     var body = parsePostBody_(e);
     var action = String(body.action || 'add');
+    if (action === 'chat') return output_(handleChatAction_(body));   /* AI 대화는 잠금 없이 처리 */
 
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
@@ -522,4 +535,201 @@ function errorMessage_(err) {
   if (!err) return '알 수 없는 오류';
   if (typeof err === 'string') return err;
   return err.message ? String(err.message) : String(err);
+}
+
+/* ========================================================================== */
+/* action=chat : 무료 Gemini AI 3인(핑크 1호 · 핑크 2호 · 유미) 실시간 대화      */
+/*   - API 키는 스크립트 속성 GEMINI_API_KEY 에서 읽는다. (코드·저장소에 키 없음)  */
+/* ========================================================================== */
+
+var GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];   // 앞 모델이 실패하면 다음 모델로 자동 재시도
+var CHAT_HISTORY_MAX = 12;      // 모델에 넘기는 최근 대화 수
+var CHAT_TEXT_MAX = 800;        // 대장님 한마디 최대 길이
+
+function handleChatAction_(body) {
+  body = body || {};
+  var text = trim_(body.text || body.q || body.message || '').replace(/\s+/g, ' ');
+  if (!text) return { ok: false, error: '할 말(text)이 비어 있어요.' };
+  text = text.slice(0, CHAT_TEXT_MAX);
+
+  var apiKey = '';
+  try { apiKey = trim_(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || ''); } catch (errProp) {}
+  if (!apiKey) return { ok: false, error: 'GEMINI_API_KEY 스크립트 속성이 없어요. [프로젝트 설정 → 스크립트 속성]에 추가해 주세요.' };
+
+  var history = readChatHistory_(body.history);
+  var target = String(body.target || '').trim();
+  if (target !== 'pink1' && target !== 'pink2' && target !== 'yumi') target = '';
+  var direct = (body.direct === true || body.direct === 'true' || body.direct === '1');
+  var prompt = buildChatPrompt_(text, history, target, direct);
+
+  var lastErr = '';
+  for (var i = 0; i < GEMINI_MODELS.length; i++) {
+    var model = GEMINI_MODELS[i];
+    try {
+      var res = callGemini_(model, apiKey, prompt, target);
+      if (res && res.ok) return res;
+      lastErr = (res && res.error) ? res.error : (model + ' 호출 실패');
+    } catch (errCall) {
+      lastErr = errorMessage_(errCall);
+    }
+  }
+  return { ok: false, error: '무료 Gemini 응답을 받지 못했어요: ' + lastErr };
+}
+
+/* 최근 대화(history) — 배열 또는 JSON 문자열 둘 다 받는다. */
+function readChatHistory_(raw) {
+  var arr = [];
+  if (typeof raw === 'string' && raw) {
+    try { arr = JSON.parse(raw); } catch (e) { arr = []; }
+  } else if (Object.prototype.toString.call(raw) === '[object Array]') {
+    arr = raw;
+  }
+  if (!arr || typeof arr.length !== 'number') return [];
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var it = arr[i] || {};
+    var who = trim_(it.who).slice(0, 20) || '대장님';
+    var txt = trim_(it.text).replace(/\s+/g, ' ').slice(0, 400);
+    if (!txt) continue;
+    out.push({ who: who, text: txt });
+  }
+  if (out.length > CHAT_HISTORY_MAX) out = out.slice(out.length - CHAT_HISTORY_MAX);
+  return out;
+}
+
+function buildChatPrompt_(text, history, target, direct) {
+  var lines = [];
+  lines.push('너는 현정섭 대장님의 협업실 "핑크유미2"에 함께 있는 세 사람, 핑크 1호·핑크 2호·유미다.');
+  lines.push('세 사람은 실제 사람이 동료처럼 대화하듯 한국어로 자연스럽게 답한다. 동물 소리(멍멍·야옹 등)나 웃음 소리, 과한 이모지·과한 감탄사는 쓰지 않는다.');
+  lines.push('');
+  lines.push('[세 사람의 역할과 말투]');
+  lines.push('- pink1 (핑크 1호 · 총괄 실행): 앞장서서 바로 실행하고 결과를 책임진다. 결정이 빠르고, 무엇을 언제 어떻게 할지 구체적으로 말한다.');
+  lines.push('- pink2 (핑크 2호 · 협업·검토): 꼼꼼하게 검토하며 빠진 부분·위험·주의할 점을 짚는다. 실행을 옆에서 받쳐 준다.');
+  lines.push('- yumi (유미 · 기획·기록): 차분하게 정리하고 기획·기록·문서화를 맡는다. 다음에 적어 둘 것·할 일을 정리해 준다.');
+  lines.push('');
+  lines.push('[답하기 규칙]');
+  lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 각자 1~2문장씩 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다.)');
+  lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할에 맞는 서로 다른 관점을 보탠다.');
+  lines.push('- 대장님이 특정 사람을 부르거나 지목하면(예: "유미야", "1호야") 그 사람이 가장 먼저·가장 자세히 답하고 나머지 둘은 짧게 보탠다.');
+  lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
+  lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
+  lines.push('');
+  lines.push('[지시 감지]');
+  lines.push('- 대장님의 이번 말이 작업·제작·수정·정리·실행을 요청하는 지시이면 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');
+  lines.push('- 질문·잡담·감사·안부처럼 작업 요청이 아니면 shouldCreateTask=false, suggestedTask="" 로 둔다.');
+  if (direct) lines.push('- 지금은 대장님이 [📋 지시] 모드로 보냈으니 작업 등록이 맞다: shouldCreateTask=true 로 한다.');
+  lines.push('');
+  lines.push('[최근 대화]');
+  if (history.length) {
+    for (var i = 0; i < history.length; i++) lines.push(history[i].who + ': ' + history[i].text);
+  } else {
+    lines.push('(없음)');
+  }
+  lines.push('');
+  lines.push('[대장님의 이번 말]');
+  lines.push(text);
+  if (target) lines.push('(지금 ' + target + '에게 콕 집어 말함 — ' + target + '가 먼저 답한다)');
+  lines.push('');
+  lines.push('반드시 아래 JSON 형식으로만 답한다. replies에는 pink1·pink2·yumi 세 사람 모두가 각자 1~2문장씩 들어간다.');
+  lines.push('{"replies":[{"who":"pink1","text":"..."},{"who":"pink2","text":"..."},{"who":"yumi","text":"..."}],"shouldCreateTask":false,"suggestedTask":""}');
+  return lines.join('\n');
+}
+
+function callGemini_(model, apiKey, prompt, target) {
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+  var genConfig = {
+    temperature: 0.9,
+    maxOutputTokens: 1200,
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: 'OBJECT',
+      properties: {
+        replies: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              who: { type: 'STRING' },
+              text: { type: 'STRING' }
+            },
+            required: ['who', 'text']
+          }
+        },
+        shouldCreateTask: { type: 'BOOLEAN' },
+        suggestedTask: { type: 'STRING' }
+      },
+      required: ['replies', 'shouldCreateTask', 'suggestedTask']
+    }
+  };
+  if (model.indexOf('gemini-2.5') === 0) genConfig.thinkingConfig = { thinkingBudget: 0 };  /* 2.5 Flash는 생각 끄고 빠르게 */
+  var payload = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: genConfig
+  };
+  var res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  var raw = res.getContentText();
+  if (code < 200 || code >= 300) {
+    var msg = raw;
+    try { var ej = JSON.parse(raw); if (ej && ej.error && ej.error.message) msg = ej.error.message; } catch (e1) {}
+    return { ok: false, error: 'HTTP ' + code + ' · ' + String(msg).slice(0, 180) };
+  }
+  var data = null;
+  try { data = JSON.parse(raw); } catch (e2) { return { ok: false, error: 'Gemini 응답 JSON 해석 실패' }; }
+  var cand = (data && data.candidates && data.candidates[0]) ? data.candidates[0] : null;
+  var outText = '';
+  if (cand && cand.content && cand.content.parts) {
+    for (var p = 0; p < cand.content.parts.length; p++) {
+      if (cand.content.parts[p] && cand.content.parts[p].text) outText += cand.content.parts[p].text;
+    }
+  }
+  outText = String(outText || '').trim();
+  if (!outText) {
+    var fr = (cand && cand.finishReason) ? (' (' + cand.finishReason + ')') : '';
+    return { ok: false, error: 'Gemini 빈 응답' + fr };
+  }
+  var parsed = null;
+  try { parsed = JSON.parse(outText); } catch (e3) { parsed = null; }
+  if (!parsed || typeof parsed !== 'object') {
+    /* JSON 이 아니면 일반 문장이라도 맨 앞 사람 대답으로 살린다 */
+    return {
+      ok: true, model: model, ts: new Date().toISOString(),
+      replies: [{ who: target || 'pink1', text: outText.slice(0, 280) }],
+      shouldCreateTask: false, suggestedTask: ''
+    };
+  }
+  var replyMap = {};
+  var arr = (Object.prototype.toString.call(parsed.replies) === '[object Array]') ? parsed.replies : [];
+  for (var r = 0; r < arr.length; r++) {
+    var it = arr[r] || {};
+    var rawWho = String(it.who || '').toLowerCase();
+    var w = '';
+    if (rawWho === 'pink1' || rawWho === 'pink2' || rawWho === 'yumi') w = rawWho;
+    else if (rawWho.indexOf('1') >= 0 || rawWho.indexOf('핑크 1') >= 0 || rawWho.indexOf('핑크1') >= 0) w = 'pink1';
+    else if (rawWho.indexOf('2') >= 0 || rawWho.indexOf('핑크 2') >= 0 || rawWho.indexOf('핑크2') >= 0) w = 'pink2';
+    else if (/유미|yumi/.test(rawWho)) w = 'yumi';
+    if (!w) continue;
+    var t = String(it.text || '').replace(/\s+/g, ' ').trim();
+    if (t) replyMap[w] = t.slice(0, 400);
+  }
+  var order = ['pink1', 'pink2', 'yumi'];
+  if (target && replyMap[target]) order = [target].concat(order.filter(function (x) { return x !== target; }));
+  var replies = [];
+  for (var k = 0; k < order.length; k++) {
+    if (replyMap[order[k]]) replies.push({ who: order[k], text: replyMap[order[k]] });
+  }
+  if (!replies.length) return { ok: false, error: 'Gemini 응답에 세 사람 대답이 없어요.' };
+  return {
+    ok: true,
+    model: model,
+    ts: new Date().toISOString(),
+    replies: replies,
+    shouldCreateTask: !!parsed.shouldCreateTask,
+    suggestedTask: String(parsed.suggestedTask || '').replace(/\s+/g, ' ').trim().slice(0, 300)
+  };
 }

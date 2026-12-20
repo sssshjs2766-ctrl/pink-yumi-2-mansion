@@ -4756,31 +4756,103 @@
     updateMeetPickUI();
   }
 
-  /* 대화 한 마디 전송: 회의실(fromYard=false)과 마당 단톡방(fromYard=true)이 함께 쓴다.
-     - 3인이 0.42~0.78초 간격으로 차례로 답장하고, 답장 전 "OO 입력 중…" 표시
-     - 지시성 문장(EXEC_RE)이면 마지막 답장 바로 아래 [작업 확정/시트로 바로 보내기] 칩
-     - direct=true(📋 지시 토글)면 대화로 쌓지 않고 바로 시트(로컬이면 작업실)에 ‘대기’ 행으로 올린다 */
-  function meetSend(text, opts) {
-    opts = opts || {};
-    var fromYard = !!opts.yard;
-    var direct = !!opts.direct;
-    var now = Date.now();
-    var pick = fromYard ? null : meetPick;
-    var list = meetSeed();
-    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '', direct: direct || undefined });
-    saveMeet(list);
-    if (!fromYard) setMeetPick(null);      /* 한마디 보내면 지목은 풀린다 */
+  /* ---------- 브릿지 AI 대화 (무료 Gemini) — 브릿지 연결 시 진짜 3인 대답 ---------- */
+  var meetAiSeq = 0;   /* AI 대화 요청 번호 — 새 메시지를 보내면 이전에 늦게 온 응답은 버린다 */
 
-    var exec = direct || EXEC_RE.test(text);
-    var cat = meetCategory(text);
-    var mention = meetMention(text);
-    var first = pick || mention || '';
-    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
-    var targetName = first ? MEET_PEOPLE[first].name : '전체';
+  /* 최근 대화(대장님·3인)를 Gemini 에 넘길 history 로 만든다 */
+  function meetAiHistory() {
+    var list = loadMeet();
+    var out = [];
+    for (var i = list.length - 1; i >= 0 && out.length < 10; i--) {
+      var m = list[i];
+      if (m.type !== 'me' && m.type !== 'them') continue;
+      var who = m.type === 'me' ? '대장님' : ((MEET_PEOPLE[m.from] && MEET_PEOPLE[m.from].name) || '');
+      var t = String(m.text || '').replace(/\s+/g, ' ').trim();
+      if (!who || !t) continue;
+      out.unshift({ who: who, text: t });
+    }
+    return out;
+  }
 
-    if (fromYard) yardRelayStart(text);
+  /* Apps Script 브릿지의 action=chat 호출 (POST text/plain — CORS 사전요청 회피) */
+  function bridgeChat(baseUrl, payload) {
+    var base = baseUrl || loadBridgeUrl();
+    if (!base) return Promise.reject(makeErr_('no-bridge', 'no-bridge'));
+    return bridgeFetchJson(base, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload || {})
+    }, 30000).then(function (data) {
+      if (!data || data.ok !== true) throw makeErr_('server', (data && data.error) || 'AI 응답 오류');
+      return data;
+    });
+  }
+
+  /* 브릿지 AI 응답 받기: 응답 전까지 셋 다 "OO 입력 중..." 표시 → 답장을 차례로 말풍선·단톡방에
+     띄우고, 지시(shouldCreateTask 또는 EXEC_RE)면 마지막 답장 아래 [시트로 바로 보내기] 칩.
+     실패(오류·타임아웃)하면 안내를 살짝 띄우고 MEET_BANK 고정 문장으로 자연스럽게 넘어간다. */
+  function meetAskAi(baseUrl, text, o) {
+    var seq = ++meetAiSeq;
+    MEET_ORDER.forEach(function (w) { setMeetTyping(w, true); });
     renderMeetLog();
 
+    bridgeChat(baseUrl, {
+      action: 'chat',
+      text: text,
+      history: o.history,
+      target: o.first || '',
+      direct: false
+    }).then(function (data) {
+      if (seq !== meetAiSeq) return;          /* 그 사이 새 메시지가 나갔으면 이 응답은 무시 */
+      MEET_ORDER.forEach(function (w) { setMeetTyping(w, false); });
+
+      var replies = (data.replies || []).filter(function (r) {
+        return r && r.text && MEET_ORDER.indexOf(r.who) >= 0;
+      });
+      if (!replies.length) throw makeErr_('server', 'AI 응답에 대답이 없어요');
+
+      var needChip = !!data.shouldCreateTask || o.exec;
+      var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text;
+
+      var at = Math.max(Date.now(), meetBusyUntil) + 250;
+      replies.forEach(function (r, i) {
+        var replyAt = at;
+        var isLast = (i === replies.length - 1);
+        meetLater(function () {
+          setMeetTyping(r.who, true);
+          renderMeetLog();
+        }, Math.max(0, replyAt - 320));
+        meetLater(function () {
+          var cur = loadMeet();
+          cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: r.who, text: r.text, ts: Date.now(), ai: true });
+          if (needChip && isLast) {
+            cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: taskText, target: o.targetName, done: false });
+          }
+          saveMeet(cur);
+          setMeetTyping(r.who, false);
+          renderMeetLog();
+          if (o.fromYard) yardRelayReply(r.who, r.text, yardRelayGen);
+        }, replyAt);
+        at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
+      });
+      meetBusyUntil = at;
+    }).catch(function (err) {
+      if (seq !== meetAiSeq) return;
+      MEET_ORDER.forEach(function (w) { setMeetTyping(w, false); });
+      var why = bridgeErrorText(err);
+      var msg = 'AI 응답을 못 받아 기본 대답으로 답했어요. (' + why + ')';
+      setNotice(msg);
+      if (o.fromYard) setYcHint(msg, true);
+      meetScheduleBank(text, o.order, { fromYard: o.fromYard, direct: false, exec: o.exec, cat: o.cat, pick: o.pick, targetName: o.targetName });
+    });
+  }
+
+  /* 고정 문장(MEET_BANK) 대답 — 브릿지 미연결(로컬) 또는 AI 오류 시 대체 경로.
+     direct=true(📋 지시)면 EXEC_LINE 으로 답하고 시트 등록은 호출부에서 처리한다. */
+  function meetScheduleBank(text, order, o) {
+    var fromYard = o.fromYard, direct = o.direct, exec = o.exec, cat = o.cat, pick = o.pick, targetName = o.targetName;
     var at = Math.max(Date.now(), meetBusyUntil) + 450;   /* 첫 대답까지 0.45초 */
     order.forEach(function (w, i) {
       var replyAt = at;
@@ -4804,8 +4876,40 @@
       at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
     });
     meetBusyUntil = at;
+  }
 
+  /* 대화 한 마디 전송: 회의실(fromYard=false)과 마당 단톡방(fromYard=true)이 함께 쓴다.
+     - 브릿지가 연결돼 있으면 Gemini AI(action=chat)가 맥락에 맞춰 3인이 차례로 답장
+     - 브릿지 미연결(로컬)이거나 AI 오류면 MEET_BANK 고정 문장으로 대체
+     - 3인이 0.42~0.78초 간격으로 차례로 답장하고, 답장 전 "OO 입력 중…" 표시
+     - 지시성 문장(EXEC_RE) 또는 AI 의 shouldCreateTask 면 마지막 답장 아래 [작업 확정/시트로 바로 보내기] 칩
+     - direct=true(📋 지시 토글)면 대화로 쌓지 않고 바로 시트(로컬이면 작업실)에 ‘대기’ 행으로 올린다 */
+  function meetSend(text, opts) {
+    opts = opts || {};
+    var fromYard = !!opts.yard;
+    var direct = !!opts.direct;
+    var now = Date.now();
+    var pick = fromYard ? null : meetPick;
+    var history = meetAiHistory();          /* 이번 말을 넣기 전의 최근 대화 */
+    var list = meetSeed();
+    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '', direct: direct || undefined });
+    saveMeet(list);
+    if (!fromYard) setMeetPick(null);      /* 한마디 보내면 지목은 풀린다 */
+
+    var exec = direct || EXEC_RE.test(text);
+    var cat = meetCategory(text);
+    var mention = meetMention(text);
+    var first = pick || mention || '';
+    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
+    var targetName = first ? MEET_PEOPLE[first].name : '전체';
+
+    if (fromYard) yardRelayStart(text);
+    renderMeetLog();
+
+    var bridgeUrl = loadBridgeUrl();
     if (direct) {
+      meetAiSeq++;                           /* 대기 중이던 AI 응답은 버린다 */
+      meetScheduleBank(text, order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: pick, targetName: targetName });
       pushTaskToWorkroom(text, { target: targetName }, function (t) {
         var cur = loadMeet();
         var dest = loadBridgeUrl() ? '시트' : '작업실';
@@ -4813,6 +4917,12 @@
         saveMeet(cur);
         renderMeetLog();
       });
+    } else if (bridgeUrl) {
+      /* 브릿지 연결됨 → 진짜 Gemini AI 3인 대답 (실패 시 자동으로 MEET_BANK 대체) */
+      meetAskAi(bridgeUrl, text, { fromYard: fromYard, first: first, order: order, exec: exec, cat: cat, pick: pick, targetName: targetName, history: history });
+    } else {
+      meetAiSeq++;
+      meetScheduleBank(text, order, { fromYard: fromYard, direct: false, exec: exec, cat: cat, pick: pick, targetName: targetName });
     }
     renderMeetLog();
   }
