@@ -26,17 +26,24 @@
  *     자동으로 못 찾거나 폴더가 여러 개면 CONFIG.DRIVE_FOLDER_ID 에 폴더 ID를 넣어 주세요.
  *
  * ■ API
+ *   ■ 시트 9열 규격 ('핑크유미2' 탭, 7행 헤더 · 8행부터 데이터)
+ *     A 작업ID | B 등록시각 | C 담당자 | D 상태 | E 지시내용 | F 결과요약
+ *     G 결과링크 | H 완료시각 | I 비고      (상태: 대기·진행중·완료·확인필요 / 담당자: 핑크1·핑크2·유미·전체)
  *   GET  …/exec                 → { ok, ts, sheet, tasks[], root, rootFiles[], folders[], warnings[] }
+ *        tasks[] = [{ id, createdAt, assignee, status, task, summary, link, completedAt, note, row }]
  *   GET  …/exec?action=ping     → 위와 같음 + pong:true (연결 테스트용)
  *   GET  …/exec?action=chat&text=할 말&target=pink1&history=[json]&direct=false
  *      → 무료 Gemini AI 3인(핑크 1호·핑크 2호·유미) 실시간 대화 응답
+ *        · 시트의 최근 완료 10건([최근 완료된 실제 작업 기억]) + 현재 대기·진행중·확인필요 목록을
+ *          프롬프트에 함께 넣어 실제 진행 상황을 이어서 대답한다.
  *   GET  …/exec?callback=fn     → JSONP 응답 (브라우저 fetch 가 막힐 때 대비)
  *   POST …/exec  (본문 JSON 또는 form)
  *      { "action": "add", "content": "지시 내용", "target": "담당 대상", "note": "비고" }
- *        → '핑크유미2' 시트 다음 빈 행에 번호=다음 번호, 상태='대기',
- *          지시 내용='[웹앱-YYYYMMDD-NN] 지시 내용', 비고='담당 대상 · 비고' 로 추가
- *      { "action": "update", "no": "3", "status": "처리중", "report": "보고 내용" }
- *        → 해당 번호 행의 상태·보고를 수정하고 '보고 시각'을 현재 시각으로 기록
+ *        → 다음 빈 행에 작업ID='T-014' 식 자동 채번, 등록시각=지금, 담당자=정규화(핑크1·핑크2·유미·전체),
+ *          상태='대기', 지시내용='[웹앱-YYYYMMDD-NN] 지시 내용' 로 추가 → { ok, taskId, task, code, ts }
+ *      { "action": "update", "id": "T-013", "status": "진행중", "summary": "보고 내용" }
+ *        → 해당 작업ID(또는 row) 행의 상태·결과요약·결과링크·담당자·비고를 수정.
+ *          상태를 '완료'로 바꾸면 완료시각을 현재 시각으로 기록
  *      { "action": "chat", "text": "할 말", "history": [{ "who": "...", "text": "..." }], "target": "", "direct": false }
  *        → { ok, model, ts, replies:[{ who:'pink1'|'pink2'|'yumi', text }], shouldCreateTask, suggestedTask }
  *          · 무료 Gemini API 키는 코드가 아니라 Apps Script [프로젝트 설정 → 스크립트 속성]의
@@ -54,10 +61,12 @@
  *          · Gemini가 먼저 이 지시가 AI 텍스트 생성만으로 끝나는 작업(instant)인지,
  *            실제 외부 도구가 필요한 작업(handoff)인지 판별합니다.
  *          · instant: 완성본 한국어 마크다운 문서를 만들어 드라이브 '03_최종·산출물' 폴더에
- *            'YYYY-MM-DD_제목.md' 로 저장하고, 시트에 상태 '완료'·보고 '[AI 즉석 완료] 요약 · 링크'
- *            행을 자동 기록 → { ok, mode:'instant', taskNum, title, summary, driveUrl, ... }
+ *            'YYYY-MM-DD_제목.md' 로 저장하고, 시트에 상태 '완료'·결과요약 '[AI 즉석 완료] 요약'·
+ *            결과링크=드라이브 URL·완료시각 행을 자동 기록 → { ok, mode:'instant', taskId, title, summary, driveUrl, ... }
  *          · handoff: 기존처럼 시트에 상태 '대기' 행으로 등록해 핑크 1호·유미에게 넘김
- *            → { ok, mode:'handoff', taskNum, ... }
+ *            → { ok, mode:'handoff', taskId, ... }
+ *          · 두 경우 모두 시트의 최근 완료된 실제 작업 기억([최근 완료된 실제 작업 기억])과 현재 진행 중 목록을
+ *            Gemini 프롬프트에 함께 넣는다.
  *          · dryRun=true 이면 시트·드라이브에 아무것도 쓰지 않고 판별·생성 결과만 돌려줍니다. (검증용)
  *
  *   브라우저 POST 는 CORS 사전요청(OPTIONS)을 피하려고 Content-Type 을 text/plain 으로 보냅니다.
@@ -65,7 +74,7 @@
  */
 
 var CONFIG = {
-  SHEET_NAME: '핑크유미2',        // 작업 탭 이름 (헤더 '번호'·'상태' 행을 자동으로 찾습니다)
+  SHEET_NAME: '핑크유미2',        // 작업 탭 이름 (7행 헤더 '작업ID'·'상태' 행을 자동으로 찾습니다)
   SPREADSHEET_ID: '',             // 비워두면 이 스크립트가 붙어 있는(컨테이너) 스프레드시트 사용
   DRIVE_FOLDER_ID: '',            // 비워두면 드라이브에서 '핑크유미2' 폴더 자동 탐색
   DRIVE_FOLDER_NAME: '핑크유미2', // 자동 탐색할 드라이브 폴더 이름
@@ -196,14 +205,14 @@ function getTaskSheet_(ss) {
 }
 
 /**
- * 헤더 행('번호'·'상태'가 함께 있는 행)을 자동으로 찾아 열 위치를 돌려준다.
- * 실제 시트: 위쪽에 제목·안내 행들이 있고, 7행쯤에
- *   번호 | 상태 | 지시 내용 (유미/대장님) | 보고 (핑크1호·핑크2호) | 보고 시각 | 비고
+ * 7행 헤더(작업ID·상태...)를 찾아 열 위치를 돌려준다.
+ * '핑크유미2' 탭 9열 규격:
+ *   A 작업ID | B 등록시각 | C 담당자 | D 상태 | E 지시내용 | F 결과요약 | G 결과링크 | H 완료시각 | I 비고
  * 헤더가 있는 행에서부터 열 이름을 찾으므로 헤더 순서가 바뀌어도 동작한다.
  */
 function readLayout_(sheet) {
   var lastRow = Math.max(sheet.getLastRow(), 1);
-  var lastCol = Math.max(sheet.getLastColumn(), 6);
+  var lastCol = Math.max(sheet.getLastColumn(), 9);
   var scan = Math.min(lastRow, 40);
   var values = sheet.getRange(1, 1, scan, lastCol).getValues();
 
@@ -211,14 +220,14 @@ function readLayout_(sheet) {
   var header = null;
   for (var i = 0; i < values.length; i++) {
     var cells = values[i].map(trim_);
-    if (cells.indexOf('번호') >= 0 && cells.indexOf('상태') >= 0) {
-      headerRow = i + 1;   // 1부터 세는 행 번호
+    if (cells.indexOf('작업ID') >= 0 && cells.indexOf('상태') >= 0) {
+      headerRow = i + 1;   // 1부터 세는 행 번호 (지금 시트는 7행)
       header = cells;
       break;
     }
   }
   if (headerRow < 0 || !header) {
-    throw new Error("'" + CONFIG.SHEET_NAME + "' 탭에서 '번호'·'상태' 헤더 행을 찾지 못했어요.");
+    throw new Error("'" + CONFIG.SHEET_NAME + "' 탭에서 '작업ID'·'상태' 헤더 행(7행)을 찾지 못했어요.");
   }
 
   function findCol(pred, fallback) {
@@ -227,22 +236,62 @@ function readLayout_(sheet) {
     }
     return fallback;
   }
+  function noSp(s) { return String(s || '').replace(/\s+/g, ''); }
 
   var cols = {
-    no:      findCol(function (h) { return h === '번호' || h.indexOf('번호') === 0; }, 0),
-    status:  findCol(function (h) { return h === '상태' || h.indexOf('상태') === 0; }, 1),
-    content: findCol(function (h) { return h.indexOf('지시') === 0; }, 2),
-    report:  findCol(function (h) { return h.indexOf('보고') === 0 && h.indexOf('시각') < 0 && h.indexOf('시간') < 0; }, 3),
-    time:    findCol(function (h) { return h.indexOf('시각') >= 0 || h.indexOf('시간') >= 0; }, 4),
-    note:    findCol(function (h) { return h.indexOf('비고') === 0 || h.indexOf('메모') === 0; }, 5)
+    id:          findCol(function (h) { return noSp(h).toUpperCase() === '작업ID' || noSp(h).toLowerCase() === '작업id'; }, 0),   // A
+    createdAt:   findCol(function (h) { return noSp(h).indexOf('등록시각') === 0; }, 1),   // B
+    assignee:    findCol(function (h) { return noSp(h).indexOf('담당자') === 0; }, 2),    // C
+    status:      findCol(function (h) { return noSp(h) === '상태'; }, 3),                 // D
+    task:        findCol(function (h) { return noSp(h).indexOf('지시내용') === 0; }, 4),   // E
+    summary:     findCol(function (h) { return noSp(h).indexOf('결과요약') === 0; }, 5),   // F
+    link:        findCol(function (h) { return noSp(h).indexOf('결과링크') === 0; }, 6),   // G
+    completedAt: findCol(function (h) { return noSp(h).indexOf('완료시각') === 0; }, 7),   // H
+    note:        findCol(function (h) { return noSp(h).indexOf('비고') === 0 || noSp(h).indexOf('메모') === 0; }, 8)   // I
   };
 
   return {
     headerRow: headerRow,
     cols: cols,
-    lastCol: Math.max(lastCol, 6),
-    width: Math.max(lastCol, 6, cols.no + 1, cols.status + 1, cols.content + 1, cols.report + 1, cols.time + 1, cols.note + 1)
+    lastCol: Math.max(lastCol, 9),
+    width: Math.max(lastCol, 9,
+      cols.id + 1, cols.createdAt + 1, cols.assignee + 1, cols.status + 1, cols.task + 1,
+      cols.summary + 1, cols.link + 1, cols.completedAt + 1, cols.note + 1)
   };
+}
+
+/** 상태값을 4가지(대기·진행중·완료·확인필요)로 통일한다. (예전 값 처리중→진행중, 안내→완료) */
+function normalizeStatus_(s) {
+  var v = trim_(s);
+  if (!v) return '대기';
+  if (v === '처리중') return '진행중';
+  if (v === '안내' || v === '보류') return '완료';
+  if (v === '대기' || v === '진행중' || v === '완료' || v === '확인필요') return v;
+  return v;
+}
+
+/** 담당자를 4가지(핑크1·핑크2·유미·전체)로 정규화한다. */
+function normalizeAssignee_(s) {
+  var v = trim_(s);
+  if (!v) return '전체';
+  if (/유미|yumi/i.test(v)) return '유미';
+  if (/핑크\s*2|pink\s*2|pink2|2\s*호/i.test(v)) return '핑크2';
+  if (/핑크\s*1|pink\s*1|pink1|1\s*호/i.test(v)) return '핑크1';
+  return '전체';
+}
+
+/** 'T-001' 식 작업ID 만들기 */
+function padTaskId_(n) {
+  var num = parseInt(n, 10) || 0;
+  if (num < 10) return 'T-00' + num;
+  if (num < 100) return 'T-0' + num;
+  return 'T-' + num;
+}
+
+/** 작업ID(또는 번호)에서 숫자만 뽑는다. */
+function idNumber_(id) {
+  var m = String(id || '').match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
 }
 
 function readTasks_(sheet, layout, tz) {
@@ -257,22 +306,28 @@ function readTasks_(sheet, layout, tz) {
 
   for (var i = 0; i < values.length; i++) {
     var row = values[i];
-    var no = cellText_(row[c.no], tz);
+    var id = trim_(cellText_(row[c.id], tz));
+    var createdAt = trim_(cellText_(row[c.createdAt], tz));
+    var assignee = trim_(cellText_(row[c.assignee], tz));
     var status = trim_(cellText_(row[c.status], tz));
-    var content = trim_(cellText_(row[c.content], tz));
-    var report = trim_(cellText_(row[c.report], tz));
-    var time = trim_(cellText_(row[c.time], tz));
+    var task = trim_(cellText_(row[c.task], tz));
+    var summary = trim_(cellText_(row[c.summary], tz));
+    var link = trim_(cellText_(row[c.link], tz));
+    var completedAt = trim_(cellText_(row[c.completedAt], tz));
     var note = trim_(cellText_(row[c.note], tz));
 
-    if (!no && !status && !content && !report && !time && !note) continue;  // 빈 행
-    if (!no && !content) continue;                                          // 작업 행이 아님
+    if (!id && !createdAt && !assignee && !status && !task && !summary && !link && !completedAt && !note) continue;  // 빈 행
+    if (!id && !task) continue;                                                                                      // 작업 행이 아님
 
     tasks.push({
-      no: no,
-      status: status || '대기',
-      content: content,
-      report: report,
-      reported_at: time,
+      id: id,
+      createdAt: createdAt,
+      assignee: assignee,
+      status: normalizeStatus_(status),
+      task: task,
+      summary: summary,
+      link: link,
+      completedAt: completedAt,
       note: note,
       row: layout.headerRow + 1 + i
     });
@@ -283,7 +338,7 @@ function readTasks_(sheet, layout, tz) {
 function addTask_(ss, sheet, layout, body) {
   var content = trim_(body.content);
   if (!content) return { ok: false, error: '지시 내용이 비어 있어요.' };
-  var target = trim_(body.target);
+  var assignee = normalizeAssignee_(typeof body.assignee === 'string' && trim_(body.assignee) ? body.assignee : body.target);
   var noteIn = trim_(body.note);
 
   var tz = getTimeZone_(ss);
@@ -299,7 +354,7 @@ function addTask_(ss, sheet, layout, body) {
   var rows = count > 0 ? sheet.getRange(startRow, 1, count, width).getValues() : [];
 
   var prefix = '[' + CONFIG.WEBAPP_CODE + '-' + today + '-';
-  var maxNo = 0;
+  var maxId = 0;
   var seqToday = 0;
   var firstEmptyRow = 0;
 
@@ -314,12 +369,9 @@ function addTask_(ss, sheet, layout, body) {
     }
     if (allEmpty && !firstEmptyRow) firstEmptyRow = startRow + i;
 
-    var noDigits = cellsTxt[c.no] ? cellsTxt[c.no].replace(/[^0-9]/g, '') : '';
-    if (noDigits) {
-      var num = parseInt(noDigits, 10);
-      if (!isNaN(num) && num > maxNo) maxNo = num;
-    }
-    if (cellsTxt[c.content] && cellsTxt[c.content].indexOf(prefix) >= 0) seqToday++;
+    var num = idNumber_(cellsTxt[c.id]);
+    if (num > maxId) maxId = num;
+    if (cellsTxt[c.task] && cellsTxt[c.task].indexOf(prefix) >= 0) seqToday++;
   }
 
   var targetRow = firstEmptyRow || (startRow + rows.length);
@@ -329,22 +381,24 @@ function addTask_(ss, sheet, layout, body) {
 
   var seq = ('0' + (seqToday + 1)).slice(-2);
   var code = '[' + CONFIG.WEBAPP_CODE + '-' + today + '-' + seq + ']';
-  var nextNo = String(maxNo + 1);
+  var nextId = padTaskId_(maxId + 1);
   var contentOut = code + ' ' + content;
 
   var noteParts = [];
-  if (target) noteParts.push('담당 대상 · ' + target);
   if (noteIn) noteParts.push(noteIn);
   noteParts.push('웹앱 등록');
   var noteOut = noteParts.join(' · ');
 
   var out = [];
   for (var k = 0; k < width; k++) out.push('');
-  out[c.no] = nextNo;
+  out[c.id] = nextId;
+  out[c.createdAt] = stamp;
+  out[c.assignee] = assignee;
   out[c.status] = '대기';
-  out[c.content] = contentOut;
-  out[c.report] = '';
-  out[c.time] = '';
+  out[c.task] = contentOut;
+  out[c.summary] = '';
+  out[c.link] = '';
+  out[c.completedAt] = '';
   out[c.note] = noteOut;
 
   sheet.getRange(targetRow, 1, 1, width).setValues([out]);
@@ -353,12 +407,16 @@ function addTask_(ss, sheet, layout, body) {
     ok: true,
     ts: stamp,
     code: code,
+    taskId: nextId,
     task: {
-      no: nextNo,
+      id: nextId,
+      createdAt: stamp,
+      assignee: assignee,
       status: '대기',
-      content: contentOut,
-      report: '',
-      reported_at: '',
+      task: contentOut,
+      summary: '',
+      link: '',
+      completedAt: '',
       note: noteOut,
       row: targetRow
     }
@@ -366,7 +424,7 @@ function addTask_(ss, sheet, layout, body) {
 }
 
 function updateTask_(ss, sheet, layout, body) {
-  var no = trim_(body.no);
+  var wantId = trim_(body.id || body.taskId || body.no);
   var wantRow = parseInt(body.row, 10);
   var tz = getTimeZone_(ss);
   var c = layout.cols;
@@ -375,31 +433,45 @@ function updateTask_(ss, sheet, layout, body) {
 
   var target = null;
   for (var i = 0; i < tasks.length; i++) {
-    if (no && String(tasks[i].no) === no) { target = tasks[i]; break; }
+    if (wantId && String(tasks[i].id) === wantId) { target = tasks[i]; break; }
   }
   if (!target && wantRow > layout.headerRow) {
     for (var j = 0; j < tasks.length; j++) {
       if (tasks[j].row === wantRow) { target = tasks[j]; break; }
     }
   }
-  if (!target) return { ok: false, error: '시트에서 ' + (no || wantRow || '?') + '번 작업을 찾지 못했어요.' };
+  if (!target) return { ok: false, error: '시트에서 ' + (wantId || wantRow || '?') + ' 작업을 찾지 못했어요.' };
 
   var rowNum = target.row;
   var cur = sheet.getRange(rowNum, 1, 1, width).getValues()[0];
   var changed = [];
+  var stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
 
   if (typeof body.status === 'string' && trim_(body.status)) {
-    cur[c.status] = trim_(body.status);
+    var newStatus = normalizeStatus_(body.status);
+    var oldStatus = normalizeStatus_(cellText_(cur[c.status], tz));
+    cur[c.status] = newStatus;
     changed.push('상태');
+    if (newStatus === '완료' && oldStatus !== '완료') cur[c.completedAt] = stamp;
   }
-  if (typeof body.report === 'string') {
-    cur[c.report] = body.report;
-    changed.push('보고');
+  if (typeof body.summary === 'string' || typeof body.report === 'string') {
+    cur[c.summary] = (typeof body.summary === 'string') ? body.summary : body.report;
+    changed.push('결과요약');
   }
-  if (!changed.length) return { ok: false, error: '수정할 내용(status 또는 report)이 없어요.' };
+  if (typeof body.link === 'string') {
+    cur[c.link] = trim_(body.link);
+    changed.push('결과링크');
+  }
+  if (typeof body.assignee === 'string' || typeof body.target === 'string') {
+    cur[c.assignee] = normalizeAssignee_((typeof body.assignee === 'string') ? body.assignee : body.target);
+    changed.push('담당자');
+  }
+  if (typeof body.note === 'string') {
+    cur[c.note] = body.note;
+    changed.push('비고');
+  }
+  if (!changed.length) return { ok: false, error: '수정할 내용(status·summary·link·assignee·note)이 없어요.' };
 
-  var stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
-  cur[c.time] = stamp;
   sheet.getRange(rowNum, 1, 1, width).setValues([cur]);
 
   return {
@@ -407,11 +479,14 @@ function updateTask_(ss, sheet, layout, body) {
     ts: stamp,
     changed: changed,
     task: {
-      no: target.no,
-      status: trim_(cellText_(cur[c.status], tz)) || '대기',
-      content: trim_(cellText_(cur[c.content], tz)),
-      report: trim_(cellText_(cur[c.report], tz)),
-      reported_at: trim_(cellText_(cur[c.time], tz)),
+      id: trim_(cellText_(cur[c.id], tz)),
+      createdAt: trim_(cellText_(cur[c.createdAt], tz)),
+      assignee: trim_(cellText_(cur[c.assignee], tz)),
+      status: normalizeStatus_(cellText_(cur[c.status], tz)),
+      task: trim_(cellText_(cur[c.task], tz)),
+      summary: trim_(cellText_(cur[c.summary], tz)),
+      link: trim_(cellText_(cur[c.link], tz)),
+      completedAt: trim_(cellText_(cur[c.completedAt], tz)),
       note: trim_(cellText_(cur[c.note], tz)),
       row: rowNum
     }
@@ -556,6 +631,98 @@ function errorMessage_(err) {
 }
 
 /* ========================================================================== */
+/* 시트 기억 — 최근 완료 10건 + 현재 대기·진행중·확인필요 → Gemini 프롬프트    */
+/* ========================================================================== */
+
+var MEMORY_DONE_MAX = 10;          /* 최근 완료된 실제 작업 기억 최대 건수 */
+var MEMORY_TASK_CHARS = 220;       /* 프롬프트에 넣을 지시내용 길이 제한 */
+var MEMORY_SUMMARY_CHARS = 360;    /* 프롬프트에 넣을 결과요약 길이 제한 */
+
+function clipText_(s, max) {
+  var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (t.length > max) t = t.slice(0, Math.max(0, max - 1)) + '…';
+  return t;
+}
+
+/* 시트에서 '완료' 최근 최대 10건(최신 완료순)과 '대기·진행중·확인필요' 목록을 읽는다. */
+function readSheetMemory_() {
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = getTaskSheet_(ss);
+    var layout = readLayout_(sheet);
+    var tz = getTimeZone_(ss);
+    var tasks = readTasks_(sheet, layout, tz);
+    var done = [];
+    var active = [];
+    for (var i = 0; i < tasks.length; i++) {
+      var t = tasks[i];
+      if (t.status === '완료') done.push(t);
+      else if (t.status === '대기' || t.status === '진행중' || t.status === '확인필요') active.push(t);
+    }
+    done.sort(function (a, b) {
+      var ka = a.completedAt || a.createdAt || '';
+      var kb = b.completedAt || b.createdAt || '';
+      if (ka !== kb) return ka < kb ? 1 : -1;   /* 최신 완료가 먼저 */
+      return idNumber_(b.id) - idNumber_(a.id);
+    });
+    if (done.length > MEMORY_DONE_MAX) done = done.slice(0, MEMORY_DONE_MAX);
+    active.sort(function (a, b) {
+      var oa = { '진행중': 0, '확인필요': 1, '대기': 2 };
+      var ob = { '진행중': 0, '확인필요': 1, '대기': 2 };
+      var da = (oa[a.status] != null ? oa[a.status] : 9), db = (ob[b.status] != null ? ob[b.status] : 9);
+      if (da !== db) return da - db;
+      return idNumber_(b.id) - idNumber_(a.id);
+    });
+    return { completed: done, active: active, ok: true };
+  } catch (err) {
+    return { completed: [], active: [], ok: false };
+  }
+}
+
+/* Gemini 프롬프트에 넣을 [최근 완료된 실제 작업 기억] + [현재 진행 중인 작업] 블록 */
+function buildMemoryBlock_(mem) {
+  if (!mem || !mem.ok) return '';
+  var lines = [];
+  lines.push('[최근 완료된 실제 작업 기억]  (구글 시트 \'' + CONFIG.SHEET_NAME + '\' 탭 기준 · 최신 완료순 최대 ' + MEMORY_DONE_MAX + '건)');
+  if (mem.completed.length) {
+    for (var i = 0; i < mem.completed.length; i++) {
+      var t = mem.completed[i];
+      var line = '- ' + (t.id || '?') + ' | 담당 ' + (t.assignee || '-') + ' | 완료 ' + (t.completedAt || t.createdAt || '-')
+        + ' | 지시: ' + clipText_(t.task, MEMORY_TASK_CHARS)
+        + ' | 결과요약: ' + clipText_(t.summary, MEMORY_SUMMARY_CHARS);
+      if (t.link) line += ' | 링크: ' + clipText_(t.link, 200);
+      lines.push(line);
+    }
+  } else {
+    lines.push('(아직 완료된 작업이 없어요)');
+  }
+  lines.push('');
+  lines.push('[현재 진행 중인 작업 (대기·진행중·확인필요)]');
+  if (mem.active.length) {
+    for (var j = 0; j < mem.active.length; j++) {
+      var a = mem.active[j];
+      var la = '- ' + (a.id || '?') + ' | 담당 ' + (a.assignee || '-') + ' | 상태 ' + a.status + ' | 등록 ' + (a.createdAt || '-')
+        + ' | 지시: ' + clipText_(a.task, MEMORY_TASK_CHARS);
+      if (a.summary) la += ' | 최근 보고·의견: ' + clipText_(a.summary, MEMORY_SUMMARY_CHARS);
+      lines.push(la);
+    }
+  } else {
+    lines.push('(대기·진행중·확인필요 상태인 작업이 없어요)');
+  }
+  return lines.join('\n');
+}
+
+function buildMemoryRules_() {
+  return [
+    '[실제 작업 기억 사용 규칙]',
+    '- 위 [최근 완료된 실제 작업 기억]과 [현재 진행 중인 작업]은 지금 구글 시트에 실제로 있는 기록이다. 대장님이 최근 작업·진행 상황·완료 여부를 물으면 이 기록에 있는 작업ID(T-###)·담당자·시각·내용만 근거로 구체적으로 답한다.',
+    '- "방금 고쳤어?", "어디까지 했어?", "그거 어떻게 됐어?" 같은 질문에는 해당 작업ID·담당자·완료 또는 진행 상태·결과요약을 바로 짚어서 답한다.',
+    '- 기록에 없는 작업이나 사실은 지어내지 말고, 확인이 필요하면 짧게 물어본다.',
+    '- 대장님이 "N번" 같은 번호로 물으면 위 목록에서 내용이 맞는 작업을 찾아 "N번(T-0NN)"처럼 작업ID와 함께 답한다.'
+  ].join('\n');
+}
+
+/* ========================================================================== */
 /* action=instant : 3초 즉석 처리 (2단 고속 구조)                              */
 /*   1) Gemini(gemini-3.5-flash-lite → gemini-3.1-flash-lite)가 지시를 판별        */
 /*      - instant : 문서·기획·글쓰기·요약·체크리스트·아이디어·대본 등             */
@@ -583,9 +750,12 @@ function handleInstantAction_(body) {
   var apiKey = '';
   try { apiKey = trim_(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || ''); } catch (errProp) {}
 
+  /* 0) 시트 기억(최근 완료 10건 + 현재 진행 중 목록)을 프롬프트에 넣기 위해 먼저 읽는다 */
+  var memoryText = buildMemoryBlock_(readSheetMemory_());
+
   /* 1) 판별 — 키가 없거나 AI 판별이 실패하면 지시를 잃지 않게 handoff(시트 대기)로 넘긴다 */
   var cls = null;
-  if (apiKey) cls = classifyInstantTask_(apiKey, text);
+  if (apiKey) cls = classifyInstantTask_(apiKey, text, memoryText);
   if (!cls || !cls.ok || cls.type !== 'instant') {
     var handoff = registerHandoff_(text, target, noteIn, dryRun);
     if (cls && cls.ok) {
@@ -598,7 +768,7 @@ function handleInstantAction_(body) {
   }
 
   /* 2) instant → 완성본 문서 생성 */
-  var doc = generateInstantDoc_(apiKey, text, cls.title);
+  var doc = generateInstantDoc_(apiKey, text, cls.title, memoryText);
   if (!doc || !doc.ok) {
     var handoff2 = registerHandoff_(text, target, noteIn, dryRun);
     handoff2.fallback = doc && doc.error ? String(doc.error).slice(0, 120) : 'AI 즉석 생성 실패';
@@ -630,7 +800,7 @@ function handleInstantAction_(body) {
     return {
       ok: true,
       mode: 'instant',
-      taskNum: rowOut.no,
+      taskId: rowOut.id,
       title: doc.title,
       summary: doc.summary,
       driveUrl: file.url,
@@ -638,7 +808,7 @@ function handleInstantAction_(body) {
       folderName: file.folderName,
       code: rowOut.code,
       row: rowOut.row,
-      ts: rowOut.reported_at,
+      ts: rowOut.completedAt,
       model: doc.model,
       task: rowOut.task
     };
@@ -661,7 +831,7 @@ function registerHandoff_(text, target, noteIn, dryRun) {
     return {
       ok: true,
       mode: 'handoff',
-      taskNum: added.task.no,
+      taskId: added.taskId,
       code: added.code,
       ts: added.ts,
       task: added.task
@@ -672,7 +842,7 @@ function registerHandoff_(text, target, noteIn, dryRun) {
 }
 
 /* Gemini 판별: 이 지시가 instant(텍스트 생성만) 인지 handoff(외부 도구 필요) 인지. */
-function classifyInstantTask_(apiKey, text) {
+function classifyInstantTask_(apiKey, text, memoryText) {
   var schema = {
     type: 'OBJECT',
     properties: {
@@ -696,6 +866,12 @@ function classifyInstantTask_(apiKey, text) {
   lines.push('- title은 지시 내용을 알기 쉬운 한국어 제목(20자 이내, 파일 이름에 못 쓰는 특수문자 없이)으로 적는다.');
   lines.push('- reason은 판단 이유를 한국어 1문장으로 적는다.');
   lines.push('');
+  if (memoryText) {
+    lines.push(memoryText);
+    lines.push('');
+    lines.push(buildMemoryRules_());
+    lines.push('');
+  }
   lines.push('[대장님 지시]');
   lines.push(text);
   lines.push('');
@@ -717,7 +893,7 @@ function classifyInstantTask_(apiKey, text) {
 }
 
 /* instant 판별된 지시 → 완성본 한국어 마크다운 문서 생성 */
-function generateInstantDoc_(apiKey, text, clsTitle) {
+function generateInstantDoc_(apiKey, text, clsTitle, memoryText) {
   var schema = {
     type: 'OBJECT',
     properties: {
@@ -739,6 +915,13 @@ function generateInstantDoc_(apiKey, text, clsTitle) {
   lines.push('- 대장님을 부를 때는 "대장님"이라 하고, 친근한 해요체로 쓴다.');
   lines.push('- 분량은 지시에 맞게: 간단한 지시는 짧게, 기획서·대본은 충분히 자세히.');
   lines.push('');
+  if (memoryText) {
+    lines.push(memoryText);
+    lines.push('');
+    lines.push(buildMemoryRules_());
+    lines.push('위 [최근 완료된 실제 작업 기억]과 [현재 진행 중인 작업]을 참고해, 이어서 하는 일이면 맥락에 맞게 쓰고 기록에 없는 사실은 지어내지 않는다.');
+    lines.push('');
+  }
   lines.push('[대장님 지시]');
   lines.push(text);
   lines.push('');
@@ -842,7 +1025,7 @@ function saveInstantDoc_(title, content, tz) {
   return { name: fileName, url: file.getUrl(), id: file.getId(), folderName: dest.getName(), folderId: dest.getId() };
 }
 
-/* 다음 빈 행·다음 번호·오늘 순번([웹앱-YYYYMMDD-NN])을 addTask_ 와 같은 규칙으로 찾는다. */
+/* 다음 빈 행·다음 작업ID(T-0NN)·오늘 순번([웹앱-YYYYMMDD-NN])을 addTask_ 와 같은 규칙으로 찾는다. */
 function nextTaskSlot_(sheet, layout, tz, now) {
   var startRow = layout.headerRow + 1;
   var lastRow = sheet.getLastRow();
@@ -852,7 +1035,7 @@ function nextTaskSlot_(sheet, layout, tz, now) {
   var rows = count > 0 ? sheet.getRange(startRow, 1, count, width).getValues() : [];
   var today = Utilities.formatDate(now, tz, 'yyyyMMdd');
   var prefix = '[' + CONFIG.WEBAPP_CODE + '-' + today + '-';
-  var maxNo = 0;
+  var maxId = 0;
   var seqToday = 0;
   var firstEmptyRow = 0;
 
@@ -863,12 +1046,9 @@ function nextTaskSlot_(sheet, layout, tz, now) {
       if (trim_(cellText_(r[j], tz))) { allEmpty = false; break; }
     }
     if (allEmpty && !firstEmptyRow) firstEmptyRow = startRow + i;
-    var noDigits = trim_(cellText_(r[c.no], tz)).replace(/[^0-9]/g, '');
-    if (noDigits) {
-      var num = parseInt(noDigits, 10);
-      if (!isNaN(num) && num > maxNo) maxNo = num;
-    }
-    var ct = trim_(cellText_(r[c.content], tz));
+    var num = idNumber_(trim_(cellText_(r[c.id], tz)));
+    if (num > maxId) maxId = num;
+    var ct = trim_(cellText_(r[c.task], tz));
     if (ct && ct.indexOf(prefix) >= 0) seqToday++;
   }
 
@@ -879,49 +1059,54 @@ function nextTaskSlot_(sheet, layout, tz, now) {
   var seq = ('0' + (seqToday + 1)).slice(-2);
   return {
     targetRow: targetRow,
-    nextNo: String(maxNo + 1),
+    nextId: padTaskId_(maxId + 1),
     today: today,
     code: '[' + CONFIG.WEBAPP_CODE + '-' + today + '-' + seq + ']'
   };
 }
 
-/* 즉석 완료 행 기록: 상태 '완료', 보고 '[AI 즉석 완료] 요약 · 드라이브 링크', 보고 시각 현재 시각. */
+/* 즉석 완료 행 기록: 상태 '완료', 결과요약 '[AI 즉석 완료] 요약', 결과링크=드라이브 URL, 완료시각=현재 시각. */
 function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now) {
   var width = layout.width;
   var c = layout.cols;
   var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
+  var assignee = normalizeAssignee_(target);
   var contentOut = slot.code + ' ' + text;
   var summary = String(doc.summary || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-  var reportOut = '[AI 즉석 완료] ' + (summary ? summary + ' · ' : '') + file.url;
+  var summaryOut = '[AI 즉석 완료] ' + (summary || ((doc.title || '문서') + ' 완성'));
   var noteParts = [];
-  noteParts.push('담당');
-  if (target) noteParts.push('대상 · ' + target);
   noteParts.push('저택2 AI 즉석 처리');
   if (noteIn) noteParts.push(noteIn);
   var noteOut = noteParts.join(' · ');
 
   var out = [];
   for (var k = 0; k < width; k++) out.push('');
-  out[c.no] = slot.nextNo;
+  out[c.id] = slot.nextId;
+  out[c.createdAt] = stamp;
+  out[c.assignee] = assignee;
   out[c.status] = '완료';
-  out[c.content] = contentOut;
-  out[c.report] = reportOut;
-  out[c.time] = stamp;
+  out[c.task] = contentOut;
+  out[c.summary] = summaryOut;
+  out[c.link] = file.url;
+  out[c.completedAt] = stamp;
   out[c.note] = noteOut;
   sheet.getRange(slot.targetRow, 1, 1, width).setValues([out]);
 
   return {
     ok: true,
-    no: slot.nextNo,
+    id: slot.nextId,
     code: slot.code,
     row: slot.targetRow,
-    reported_at: stamp,
+    completedAt: stamp,
     task: {
-      no: slot.nextNo,
+      id: slot.nextId,
+      createdAt: stamp,
+      assignee: assignee,
       status: '완료',
-      content: contentOut,
-      report: reportOut,
-      reported_at: stamp,
+      task: contentOut,
+      summary: summaryOut,
+      link: file.url,
+      completedAt: stamp,
       note: noteOut,
       row: slot.targetRow
     }
@@ -1024,7 +1209,9 @@ function handleChatAction_(body) {
   var target = String(body.target || '').trim();
   if (target !== 'pink1' && target !== 'pink2' && target !== 'yumi') target = '';
   var direct = (body.direct === true || body.direct === 'true' || body.direct === '1');
-  var prompt = buildChatPrompt_(text, history, target, direct, !!img);
+  /* 시트의 최근 완료 10건 + 현재 대기·진행중·확인필요 목록을 프롬프트에 넣는다 */
+  var memoryText = buildMemoryBlock_(readSheetMemory_());
+  var prompt = buildChatPrompt_(text, history, target, direct, !!img, memoryText);
 
   var lastErr = '';
   for (var i = 0; i < GEMINI_MODELS.length; i++) {
@@ -1083,19 +1270,20 @@ function readChatHistory_(raw) {
   return out;
 }
 
-function buildChatPrompt_(text, history, target, direct, hasImage) {
+function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
   var lines = [];
   lines.push('너는 현정섭 대장님의 협업실 "핑크유미2"에 함께 있는 세 사람, 핑크 1호·핑크 2호·유미다.');
-  lines.push('세 사람은 실제 사람이 동료처럼 대화하듯 한국어로 자연스럽게 답한다. 동물 소리(멍멍·야옹 등)나 웃음 소리, 과한 이모지·과한 감탄사는 쓰지 않는다.');
+  lines.push('세 사람은 실제 사람이 동료처럼 대화하듯 한국어로 자연스럽게 답한다. 동물 소리(멍멍·야옹 등)나 웃음 소리, 로봇 같은 인공 말투, 과한 이모지·과한 감탄사는 쓰지 않는다.');
   lines.push('');
-  lines.push('[세 사람의 역할과 말투]');
-  lines.push('- pink1 (핑크 1호 · 총괄 실행): 앞장서서 바로 실행하고 결과를 책임진다. 결정이 빠르고, 무엇을 언제 어떻게 할지 구체적으로 말한다.');
-  lines.push('- pink2 (핑크 2호 · 협업·검토): 꼼꼼하게 검토하며 빠진 부분·위험·주의할 점을 짚는다. 실행을 옆에서 받쳐 준다.');
-  lines.push('- yumi (유미 · 기획·기록): 차분하게 정리하고 기획·기록·문서화를 맡는다. 다음에 적어 둘 것·할 일을 정리해 준다.');
+  lines.push('[세 사람의 역할과 성격·말투]');
+  lines.push('- pink1 (핑크 1호 · 실무 반장 / 총괄 실행): 밝고 당차고 추진력이 있다. 군더더기 없이 핵심부터 딱딱 짚고, 무엇을 언제 어떻게 할지 바로 말한다. 앞장서서 실행하고 결과를 책임진다.');
+  lines.push('- pink2 (핑크 2호 · 협업·검토 파트너): 차분하고 꼼꼼하다. 조사·초안·더블체크를 챙기며 빠진 부분·위험·주의할 점을 짚어 실행을 옆에서 받쳐 준다.');
+  lines.push('- yumi (유미 · 총괄실장 / 기획·기록): 정돈되고 세심하다. 기록·일정·전체 흐름을 정리하고 다음에 적어 둘 것·할 일을 차분히 짚어 준다.');
+  lines.push('- 세 사람 모두 실제 사람 팀원의 자연스러운 말투로 말한다. 동물 흉내·인공적인 로봇 말투·상투적인 AI 말투는 쓰지 않는다.');
   lines.push('');
   lines.push('[답하기 규칙]');
   lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 각자 1~2문장씩 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다.)');
-  lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할에 맞는 서로 다른 관점을 보탠다.');
+  lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할과 성격에 맞는 서로 다른 관점을 보탠다.');
   lines.push('- 대장님이 특정 사람을 부르거나 지목하면(예: "유미야", "1호야") 그 사람이 가장 먼저·가장 자세히 답하고 나머지 둘은 짧게 보탠다.');
   lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
   lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
@@ -1110,6 +1298,12 @@ function buildChatPrompt_(text, history, target, direct, hasImage) {
     lines.push('- 대장님이 방금 사진 한 장을 함께 보냈다. 사진에 실제로 보이는 것(사물·사람·구도·색·글자 등)만 근거로 삼아 세 사람이 각자 역할에 맞게 1~2문장으로 코멘트하거나 다음에 할 일을 짧게 안내한다.');
     lines.push('- 사진에 없는 내용은 지어내지 말고, 잘 안 보이면 짧게 확인하자고 말한다.');
     lines.push('- 사진에 대해 고치거나 만들어 달라는 말이 없으면 shouldCreateTask=false, suggestedTask="" 로 둔다.');
+  }
+  if (memoryText) {
+    lines.push('');
+    lines.push(memoryText);
+    lines.push('');
+    lines.push(buildMemoryRules_());
   }
   lines.push('');
   lines.push('[최근 대화]');

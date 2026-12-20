@@ -33,6 +33,7 @@
     --done-bg: #D6F5E0; --done-fg: #12603A;
     --info-bg: #ECEEF2; --info-fg: #4D545E;
     --hold-bg: #F1E3EA; --hold-fg: #7B3B57;
+    --need-bg: #FFE0D1; --need-fg: #B23A00;
 
     --notice-bg: #3A2A16; --notice-fg: #FFE9C9;
   }
@@ -53,6 +54,7 @@
       --done-bg: rgb(60 190 120 / .2); --done-fg: #8FE3B0;
       --info-bg: rgb(255 255 255 / .09); --info-fg: #C6CBD4;
       --hold-bg: rgb(210 120 170 / .2); --hold-fg: #F0B4D0;
+      --need-bg: rgb(255 130 80 / .24); --need-fg: #FFB48F;
 
       --notice-bg: #3B2E1C; --notice-fg: #FFE9C9;
     }
@@ -992,7 +994,21 @@
   .tag-done { background: var(--done-bg); color: var(--done-fg); }
   .tag-info { background: var(--info-bg); color: var(--info-fg); }
   .tag-hold { background: var(--hold-bg); color: var(--hold-fg); }
+  .tag-need { background: var(--need-bg); color: var(--need-fg); }
   .task-no { flex: none; font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .task-who {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: var(--fill-2);
+    color: var(--quiet);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
   .task-time {
     margin-left: auto;
     display: inline-flex;
@@ -1241,7 +1257,7 @@
   .sheet-close .glyph { width: 20px; height: 20px; }
   .sheet-sub { margin: 4px 0 0; font-size: 13px; color: var(--quiet); }
 
-  .boss-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
+  .boss-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
   .boss-stat {
     display: flex;
     flex-direction: column;
@@ -1257,6 +1273,7 @@
   .boss-stat .bs-wait { color: var(--wait-fg); }
   .boss-stat .bs-doing { color: var(--doing-fg); }
   .boss-stat .bs-done { color: var(--done-fg); }
+  .boss-stat .bs-need { color: var(--need-fg); }
 
   .boss-block { margin-top: 18px; }
   .boss-block h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
@@ -2078,7 +2095,7 @@
         <div class="hud-items">
           <span class="hud-item hud-total"><b data-stat="total">0</b><i>전체</i></span>
           <span class="hud-item hud-wait"><b data-stat="wait">0</b><i>대기</i></span>
-          <span class="hud-item hud-doing"><b data-stat="doing">0</b><i>처리중</i></span>
+          <span class="hud-item hud-doing"><b data-stat="doing">0</b><i>진행중</i></span>
           <span class="hud-item hud-done"><b data-stat="done">0</b><i>완료</i></span>
         </div>
         <div class="hud-right">
@@ -2438,7 +2455,7 @@
             </li>
             <li class="rule-item">
               <span class="rule-k">상태 흐름</span>
-              <span class="rule-v">대기 → 처리중 → 완료</span>
+              <span class="rule-v">대기 → 진행중 → 완료 · 확인필요</span>
             </li>
             <li class="rule-item">
               <span class="rule-k">절대 금지 5가지</span>
@@ -2475,8 +2492,9 @@
     <div class="boss-stats" aria-label="작업 요약">
       <div class="boss-stat"><b data-stat="total">0</b><span>전체</span></div>
       <div class="boss-stat"><b class="bs-wait" data-stat="wait">0</b><span>대기</span></div>
-      <div class="boss-stat"><b class="bs-doing" data-stat="doing">0</b><span>처리중</span></div>
+      <div class="boss-stat"><b class="bs-doing" data-stat="doing">0</b><span>진행중</span></div>
       <div class="boss-stat"><b class="bs-done" data-stat="done">0</b><span>완료</span></div>
+      <div class="boss-stat"><b class="bs-need" data-stat="need">0</b><span>확인필요</span></div>
     </div>
 
     <div class="boss-block">
@@ -2617,7 +2635,7 @@
   var RELAY_SUMMON_MAX_WAIT = 1400; /* 다가와 멈추기 기다리는 최대 시간 */
   var WALK_FRAME_MS = 160;   /* 걷기 프레임 전환(140~180ms) */
   var ROOM_IDS = ['meeting', 'storage', 'members'];
-  var STATUS_CLASS = { '대기': 'wait', '처리중': 'doing', '완료': 'done', '안내': 'info', '보류': 'hold' };
+  var STATUS_CLASS = { '대기': 'wait', '진행중': 'doing', '완료': 'done', '확인필요': 'need', '처리중': 'doing', '안내': 'info', '보류': 'hold' };
   var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
 
   var state = { tasks: [], filter: '전체', ok: true, loaded: false, source: 'local' };
@@ -2722,15 +2740,38 @@
   }
 
   /* ---------- 데이터 ---------- */
+  /* 9열 데이터 필드: id(작업ID) · createdAt · assignee · status · task · summary · link · completedAt · note
+     (v12 이하 로컬저장·브리지 캐시의 예전 필드 no/content/report/reported_at 도 안전하게 변환한다) */
+  function normAssignee_(s) {
+    var v = String(s || '').trim();
+    if (!v) return '전체';
+    if (/유미|yumi/i.test(v)) return '유미';
+    if (/핑크\s*2|pink\s*2|pink2|2\s*호/i.test(v)) return '핑크2';
+    if (/핑크\s*1|pink\s*1|pink1|1\s*호/i.test(v)) return '핑크1';
+    return '전체';
+  }
+
+  function taskNumOf_(t) {
+    var m = String((t && t.id) || '').match(/^T-(\d+)$/i);
+    return m ? parseInt(m[1], 10) : NaN;
+  }
+
   function normalizeTask(t, i) {
     t = t || {};
+    var legacy = (t.task === undefined && (t.content !== undefined || t.report !== undefined));
+    var legacyNo = (t.no != null && String(t.no).trim()) ? String(t.no).trim() : '';
+    var legacyId = /^\d+$/.test(legacyNo) ? ('T-' + ('00' + legacyNo).slice(-3)) : legacyNo;
+    var rawId = (t.id != null && String(t.id).trim()) ? String(t.id).trim() : '';
+    var id = (legacy && legacyId) ? legacyId : (rawId || legacyId || ('local-' + i));
     return {
-      id: (t.id != null && String(t.id)) ? String(t.id) : ('local-' + i),
-      no: t.no != null ? String(t.no) : '',
+      id: id,
+      createdAt: t.createdAt != null ? String(t.createdAt) : '',
+      assignee: t.assignee != null ? String(t.assignee) : '',
       status: t.status != null ? String(t.status).trim() || '대기' : '대기',
-      content: t.content != null ? String(t.content) : '',
-      report: t.report != null ? String(t.report) : '',
-      reported_at: t.reported_at != null ? String(t.reported_at) : '',
+      task: t.task != null ? String(t.task) : (t.content != null ? String(t.content) : ''),
+      summary: t.summary != null ? String(t.summary) : (t.report != null ? String(t.report) : ''),
+      link: t.link != null ? String(t.link) : '',
+      completedAt: t.completedAt != null ? String(t.completedAt) : (t.reported_at != null ? String(t.reported_at) : ''),
       note: t.note != null ? String(t.note) : '',
       row: t.row != null ? Number(t.row) || 0 : 0,
       source: t.source != null ? String(t.source) : 'local',
@@ -2780,13 +2821,14 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
-  function nextNo() {
+  function nextTaskId() {
     var m = 0;
     state.tasks.forEach(function (t) {
-      var n = parseInt(String(t.no || '').replace(/[^\d]/g, ''), 10);
+      var n = parseInt(String(t.id || '').replace(/[^\d]/g, ''), 10);
       if (!isNaN(n) && n > m) m = n;
     });
-    return String(m + 1);
+    var next = m + 1;
+    return 'T-' + (next < 10 ? '00' + next : (next < 100 ? '0' + next : next));
   }
 
   function addTask(text, target, opts) {
@@ -2795,13 +2837,15 @@
     opts = opts || {};
     var inBridge = !!loadBridgeUrl();
     var t = {
-      id: (opts.pending ? 'pending-' : 't') + Date.now() + Math.floor(Math.random() * 1000),
-      no: nextNo(),
+      id: nextTaskId(),
+      createdAt: nowStamp(),
+      assignee: normAssignee_(target),
       status: '대기',
-      content: body,
-      report: '',
-      reported_at: nowStamp(),
-      note: target ? ('대상 · ' + target) : '',
+      task: body,
+      summary: '',
+      link: '',
+      completedAt: '',
+      note: '',
       row: 0,
       source: inBridge ? 'bridge-local' : 'local',
       pending: !!opts.pending
@@ -2837,10 +2881,9 @@
 
   function sortedTasks() {
     return state.tasks.slice().sort(function (a, b) {
-      var na = parseInt(String(a.no || '').replace(/[^\d]/g, ''), 10);
-      var nb = parseInt(String(b.no || '').replace(/[^\d]/g, ''), 10);
+      var na = taskNumOf_(a), nb = taskNumOf_(b);
       var aNum = !isNaN(na), bNum = !isNaN(nb);
-      if (aNum && bNum && na !== nb) return nb - na;   /* 최신 번호가 위로 */
+      if (aNum && bNum && na !== nb) return nb - na;   /* 최신 작업ID(T-0NN)가 위로 */
       if (aNum && !bNum) return -1;
       if (!aNum && bNum) return 1;
       return 0;
@@ -2858,8 +2901,9 @@
     var c = {
       total: state.tasks.length,
       wait: countBy('대기'),
-      doing: countBy('처리중'),
-      done: countBy('완료')
+      doing: countBy('진행중'),
+      done: countBy('완료'),
+      need: countBy('확인필요')
     };
     each(document.querySelectorAll('[data-stat]'), function (n) {
       n.textContent = String(c[n.dataset.stat] || 0);
@@ -2910,6 +2954,13 @@
     return b;
   }
 
+  /* 카드에 보여 줄 시각: 완료됐으면 완료시각, 아니면 등록시각 */
+  function taskTimeText_(t) {
+    var done = String(t.completedAt || '').trim();
+    if (done) return done;
+    return String(t.createdAt || '').trim();
+  }
+
   function taskNode(t) {
     var status = String(t.status || '').trim() || '기타';
     var key = t.id;
@@ -2922,64 +2973,72 @@
 
     var top = el('span', 'task-top');
     top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
-    if (t.no) top.appendChild(el('span', 'task-no', /^\d+$/.test(t.no) ? t.no + '번' : t.no));
+    if (t.id) top.appendChild(el('span', 'task-no', String(t.id)));
+    if (t.assignee) top.appendChild(el('span', 'task-who', String(t.assignee)));
     if (t.pending) top.appendChild(el('span', 'task-no task-pending', '시트 등록 중…'));
-    if (t.reported_at) {
+    var timeVal = taskTimeText_(t);
+    if (timeVal) {
       var time = el('span', 'task-time');
       time.appendChild(icon('clock'));
-      time.appendChild(el('span', '', fmtTime(t.reported_at)));
+      time.appendChild(el('span', '', fmtTime(timeVal)));
       top.appendChild(time);
     }
     top.appendChild(icon('chevron-down', 'chev'));
     head.appendChild(top);
 
-    var contentText = String(t.content || '').trim() || '내용이 비어 있어요.';
-    head.appendChild(el('span', 'task-content', contentText));
+    var taskText = String(t.task || '').trim() || '내용이 비어 있어요.';
+    head.appendChild(el('span', 'task-content', taskText));
 
-    var reportText = String(t.report || '').trim();
-    var peek = el('span', 'task-peek' + (reportText ? '' : ' none'));
-    peek.appendChild(el('span', 'peek-label', '보고'));
-    peek.appendChild(document.createTextNode(reportText ? reportText : '아직 없음'));
+    var summaryText = String(t.summary || '').trim();
+    var peek = el('span', 'task-peek' + (summaryText ? '' : ' none'));
+    peek.appendChild(el('span', 'peek-label', '결과요약'));
+    peek.appendChild(document.createTextNode(summaryText ? summaryText : '아직 없음'));
     head.appendChild(peek);
 
     var body = el('div', 'task-body');
     if (!open) body.hidden = true;
-    body.appendChild(block('지시 내용', contentText, false));
+    body.appendChild(block('지시 내용', taskText, false));
+    var infoParts = [];
+    if (t.assignee) infoParts.push('담당자 ' + t.assignee);
+    if (t.createdAt) infoParts.push('등록 ' + fmtTime(t.createdAt));
+    if (t.completedAt) infoParts.push('완료 ' + fmtTime(t.completedAt));
+    if (infoParts.length) body.appendChild(block('진행 정보', infoParts.join(' · '), false));
+    body.appendChild(block('결과 요약', summaryText || '아직 없음', !summaryText));
     var noteText = String(t.note || '').trim();
     if (noteText) body.appendChild(block('비고', noteText, false));
 
-    /* 보고·메모 (입력하면 바로 이 기기에 저장, 브릿지 모드면 구글 시트에도 저장) */
+    /* 결과 요약 편집 (입력하면 바로 이 기기에 저장, 브릿지 모드면 구글 시트 F열에도 저장) */
     var repWrap = el('div', 'blk');
     var repLab = el('div', 'blk-label blk-label-row');
-    repLab.appendChild(document.createTextNode('보고·메모'));
+    repLab.appendChild(document.createTextNode('결과 요약·메모'));
     var repHint = el('span', 'blk-note');
     repLab.appendChild(repHint);
     repWrap.appendChild(repLab);
     var repEdit = el('textarea', 'report-edit');
     repEdit.rows = 2;
-    repEdit.placeholder = '보고나 메모를 여기에 적어 두세요';
-    repEdit.setAttribute('aria-label', '보고·메모');
-    repEdit.value = reportText;
+    repEdit.placeholder = '결과 요약이나 메모를 여기에 적어 두세요';
+    repEdit.setAttribute('aria-label', '결과 요약·메모');
+    repEdit.value = summaryText;
     repEdit.addEventListener('input', function () {
-      updateTask(t.id, { report: repEdit.value });
+      updateTask(t.id, { summary: repEdit.value });
       if (loadBridgeUrl() && t.source === 'sheet' && !t.pending) {
         repHint.textContent = '입력 중…';
         repHint.classList.remove('err');
         bridgeQuietUntil = Date.now() + 6000;
         clearTimeout(repEdit._t);
         repEdit._t = setTimeout(function () {
-          sendBridgeUpdate(t, { report: repEdit.value }, repHint);
+          sendBridgeUpdate(t, { summary: repEdit.value }, repHint);
         }, 900);
       }
     });
     repWrap.appendChild(repEdit);
     body.appendChild(repWrap);
 
-    /* 상태 바꾸기 (대기 → 처리중 → 완료) — 브릿지 모드면 시트에도 바로 저장 */
+    /* 상태 바꾸기 (대기 → 진행중 → 완료, 확인필요) — 브릿지 모드면 시트 D열에도 바로 저장 */
     var stWrap = el('div', 'blk');
     stWrap.appendChild(el('div', 'blk-label', '상태 바꾸기'));
     var stRow = el('div', 'status-row');
-    ['대기', '처리중', '완료', '보류', '안내'].forEach(function (s) {
+    ['대기', '진행중', '완료', '확인필요'].forEach(function (s) {
       var b = el('button', 'mini-btn' + (status === s ? ' on' : ''), s);
       b.type = 'button';
       b.setAttribute('aria-pressed', status === s ? 'true' : 'false');
@@ -3018,14 +3077,14 @@
     });
 
     art.appendChild(head);
-    /* 보고에 드라이브 등 https 주소가 있으면(예: [AI 즉석 완료] 결과물) 바로 열 수 있는 링크 줄 */
-    var resultUrl = extractHttps_(reportText);
+    /* 결과링크(G열) — 없으면 결과요약 안의 https 주소를 찾아 바로 열 수 있는 버튼으로 보여 준다 */
+    var resultUrl = safeHttps(t.link) ? String(t.link).trim() : extractHttps_(summaryText);
     if (resultUrl) {
       var resultA = el('a', 'task-result-link');
       resultA.href = resultUrl;
       resultA.target = '_blank';
       resultA.rel = 'noopener noreferrer';
-      resultA.textContent = /^https:\/\/(drive|docs)\.google\.com\//i.test(resultUrl) ? '📄 드라이브 결과물 열기 ↗' : '🔗 링크 열기 ↗';
+      resultA.textContent = /^https:\/\/(drive|docs)\.google\.com\//i.test(resultUrl) ? '📄 결과링크 · 드라이브 결과물 열기 ↗' : '🔗 결과링크 열기 ↗';
       art.appendChild(resultA);
     }
     art.appendChild(body);
@@ -3135,15 +3194,17 @@
       var top = el('div', 'boss-task-top');
       var status = String(t.status || '').trim() || '기타';
       top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
-      if (t.no) top.appendChild(el('span', 'task-no', /^\d+$/.test(t.no) ? t.no + '번' : t.no));
-      if (t.reported_at) {
+      if (t.id) top.appendChild(el('span', 'task-no', String(t.id)));
+      if (t.assignee) top.appendChild(el('span', 'task-who', String(t.assignee)));
+      var timeVal = taskTimeText_(t);
+      if (timeVal) {
         var time = el('span', 'task-time');
         time.appendChild(icon('clock'));
-        time.appendChild(el('span', '', fmtTime(t.reported_at)));
+        time.appendChild(el('span', '', fmtTime(timeVal)));
         top.appendChild(time);
       }
       row.appendChild(top);
-      row.appendChild(el('div', 'boss-task-content', String(t.content || '').trim() || '내용이 비어 있어요.'));
+      row.appendChild(el('div', 'boss-task-content', String(t.task || '').trim() || '내용이 비어 있어요.'));
       box.appendChild(row);
     });
   }
@@ -3200,21 +3261,22 @@
     try { localStorage.setItem(YUMI_AI_KEY, String(t)); } catch (e) {}
     updateYumiStatus();
   }
-  /* 시트에서 유미가 직접 남긴 것으로 확인되는 보고 중 가장 최근 것 */
+  /* 시트에서 유미가 직접 남긴 것으로 확인되는 보고(결과요약) 중 가장 최근 것 */
   function latestYumiSheetReport() {
     var best = null;
     (state.tasks || []).forEach(function (t) {
-      var rep = String(t.report || '').trim();
+      var rep = String(t.summary || '').trim();
       if (!rep) return;
       if (/^(핑크\s*[12]호|\[?\s*핑크\s*[12]호)/.test(rep)) return;   /* 핑크가 대신 쓴 보고는 제외 */
       var byYumi = /^(\[)?\s*유미(\]|\s|·|:|,|-|완료|확인|보고|회신|등록|답장|작성)/.test(rep)
         || /(^|[\s\[(·-])유미\s*(확인|보고|회신|완료|등록|답장|작성)/.test(rep)
         || /유미가\s*(확인|보고|회신|완료|등록|답장|작성)/.test(rep);
       if (!byYumi) return;
-      var ms = parseStampMs(t.reported_at);
+      var when = t.completedAt || t.createdAt || '';
+      var ms = parseStampMs(when);
       if (!ms) return;
       if (!best || ms > best.ms) {
-        best = { ms: ms, no: t.no, content: t.content, report: rep, reported_at: t.reported_at };
+        best = { ms: ms, id: t.id, task: t.task, summary: rep, when: when };
       }
     });
     return best;
@@ -3243,7 +3305,7 @@
       };
     }
     var detail = [];
-    if (sheet) detail.push('최근 유미 보고 ' + fmtTime(sheet.reported_at) + (sheet.no ? ' (' + sheet.no + '번)' : ''));
+    if (sheet) detail.push('최근 유미 보고 ' + fmtTime(sheet.when) + (sheet.id ? ' (' + sheet.id + ')' : ''));
     if (aiAt && bridge.connected) detail.push('최근 AI 응답 ' + hmOfMs(aiAt));
 
     if (!bridge.connected && bridge.stale) {
@@ -3262,7 +3324,7 @@
       return { led: 'on', state: 'on', log: '유미 · 시트 실시간 연동 (최근 ' + hmOfMs(sheet.ms) + ')', detail: detail.join(' · ') };
     }
     if (sheet) {
-      return { led: 'relay', state: 'idle', log: '유미 · 시트 연결됨 (최근 활동 ' + fmtTime(sheet.reported_at) + ')', detail: detail.join(' · ') };
+      return { led: 'relay', state: 'idle', log: '유미 · 시트 연결됨 (최근 활동 ' + fmtTime(sheet.when) + ')', detail: detail.join(' · ') };
     }
     return {
       led: 'relay', state: 'idle',
@@ -3538,7 +3600,7 @@
     if (!needle) return null;
     for (var i = (tasks || []).length - 1; i >= 0; i--) {
       var t = tasks[i];
-      if (String(t.content || '').indexOf(needle) >= 0) return t;
+      if (String(t.task || '').indexOf(needle) >= 0) return t;
     }
     return null;
   }
@@ -3559,7 +3621,7 @@
       return bridgeGet(baseUrl).then(function (data) {
         if (data && data.ok) {
           var hit = findWebappTask_(data.tasks, payload.content);
-          if (hit) return { ok: true, task: hit, code: firstCode_(hit.content), recovered: true };
+          if (hit) return { ok: true, task: hit, code: firstCode_(hit.task), recovered: true };
         }
         throw err;
       }).catch(function () {
@@ -3568,7 +3630,7 @@
         return waitMs(4500).then(function () {
           return bridgeGet(baseUrl).then(function (data2) {
             var hit2 = (data2 && data2.ok) ? findWebappTask_(data2.tasks, payload.content) : null;
-            if (hit2) return { ok: true, task: hit2, code: firstCode_(hit2.content), recovered: true };
+            if (hit2) return { ok: true, task: hit2, code: firstCode_(hit2.task), recovered: true };
             throw err;
           });
         });
@@ -3587,25 +3649,27 @@
     if (!res) return false;
     if (res.mode === 'instant') return true;
     var t = res.task || {};
-    return String(t.status || '') === '완료' && String(t.report || '').indexOf('[AI 즉석 완료]') >= 0;
+    return String(t.status || '') === '완료' && String(t.summary || '').indexOf('[AI 즉석 완료]') >= 0;
   }
 
-  /* 즉석 완료 결과를 이 화면의 임시 작업(진행 중) 칸에 바로 반영 — 상태 '완료' + 드라이브 링크 */
+  /* 즉석 완료 결과를 이 화면의 임시 작업(진행 중) 칸에 바로 반영 — 상태 '완료' + 결과링크 */
   function applyInstantToLocalTask_(localId, res) {
     if (!localId) return;
     var task = res && res.task;
-    var driveUrl = (res && res.driveUrl) || extractHttps_(task && task.report) || '';
-    var report = (task && task.report) || ('[AI 즉석 완료] ' + ((res && res.summary) || '') + (driveUrl ? ' · ' + driveUrl : ''));
+    var driveUrl = (res && res.driveUrl) || ((task && safeHttps(task.link)) ? String(task.link).trim() : '') || extractHttps_(task && task.summary) || '';
+    var summary = (task && task.summary) || ('[AI 즉석 완료] ' + ((res && res.summary) || ''));
     for (var i = 0; i < state.tasks.length; i++) {
       if (state.tasks[i].id === localId) {
         var t = state.tasks[i];
         t.pending = false;
         t.status = '완료';
-        if (res && res.taskNum) t.no = String(res.taskNum);
-        t.report = report;
-        t.reported_at = (res && res.ts) || nowStamp();
+        if (res && res.taskId) t.id = String(res.taskId);
+        t.summary = summary;
+        t.link = driveUrl;
+        t.completedAt = (res && res.ts) || nowStamp();
         if (task && task.note) t.note = task.note;
-        if (res && res.code && String(t.content).indexOf(res.code) !== 0) t.content = res.code + ' ' + t.content;
+        if (task && task.assignee) t.assignee = task.assignee;
+        if (res && res.code && String(t.task).indexOf(res.code) !== 0) t.task = res.code + ' ' + t.task;
         break;
       }
     }
@@ -3634,7 +3698,7 @@
     for (var i = cur.length - 1; i >= 0; i--) {
       if (cur[i].type === 'action' && cur[i].actLocalId === localId) {
         cur[i].instant = true;
-        if (res && res.taskNum) cur[i].no = String(res.taskNum);
+        if (res && res.taskId) cur[i].no = String(res.taskId);
         saveMeet(cur);
         break;
       }
@@ -3650,8 +3714,9 @@
       pendingPosts--;
       res = res || {};
       var task = res.task || null;
-      var code = res.code || firstCode_(task && task.content);
-      var noTxt = res.taskNum ? (res.taskNum + '번') : ((task && task.no) ? (task.no + '번') : '새 행');
+      var code = res.code || firstCode_(task && task.task);
+      var newId = res.taskId || (task && task.id) || '';
+      var noTxt = newId || '새 작업';
       if (isInstantResult_(res)) {
         /* ⚡ 1단계 즉석 완료 — 저택에서 바로 완성해 드라이브에 저장 */
         var title = res.title || '';
@@ -3691,9 +3756,9 @@
   function sendBridgeUpdate(task, patch, hintEl) {
     var base = loadBridgeUrl();
     if (!base || !task || task.pending || task.source !== 'sheet') return Promise.resolve(false);
-    var payload = { action: 'update', no: String(task.no || ''), row: task.row || 0 };
+    var payload = { action: 'update', id: String(task.id || ''), row: task.row || 0 };
     if (patch.status !== undefined) payload.status = patch.status;
-    if (patch.report !== undefined) payload.report = patch.report;
+    if (patch.summary !== undefined) payload.summary = patch.summary;
     if (hintEl) { hintEl.textContent = '시트에 저장 중…'; hintEl.classList.remove('err'); }
     return bridgePost(base, payload).then(function (res) {
       var rt = res && res.task;
@@ -3701,8 +3766,10 @@
         for (var i = 0; i < state.tasks.length; i++) {
           if (state.tasks[i].id === task.id) {
             state.tasks[i].status = rt.status || state.tasks[i].status;
-            state.tasks[i].report = rt.report != null ? rt.report : state.tasks[i].report;
-            state.tasks[i].reported_at = rt.reported_at != null ? rt.reported_at : state.tasks[i].reported_at;
+            state.tasks[i].summary = rt.summary != null ? rt.summary : state.tasks[i].summary;
+            state.tasks[i].link = rt.link != null ? rt.link : state.tasks[i].link;
+            state.tasks[i].completedAt = rt.completedAt != null ? rt.completedAt : state.tasks[i].completedAt;
+            state.tasks[i].assignee = rt.assignee != null ? rt.assignee : state.tasks[i].assignee;
             break;
           }
         }
@@ -3716,7 +3783,7 @@
           if (hintEl.textContent === '시트에 저장됨 ✓') hintEl.textContent = '';
         }, 2200);
       }
-      if (patch.status !== undefined) setNotice('구글 시트 ' + task.no + '번 상태를 ‘' + patch.status + '’(으)로 바꿨어요.');
+      if (patch.status !== undefined) setNotice('구글 시트 ' + task.id + ' 상태를 ‘' + patch.status + '’(으)로 바꿨어요.');
       return true;
     }).catch(function (err) {
       if (hintEl) {
@@ -3744,7 +3811,7 @@
 
   function taskSig(list) {
     return (list || []).map(function (t) {
-      return [t.id, t.no, t.status, t.content, t.report, t.reported_at, t.note, t.pending ? '1' : '0', t.source].join('\u0001');
+      return [t.id, t.createdAt, t.assignee, t.status, t.task, t.summary, t.link, t.completedAt, t.note, t.pending ? '1' : '0', t.source].join('\u0001');
     }).join('\u0002');
   }
 
@@ -3754,7 +3821,7 @@
     var prevSig = taskSig(state.tasks);
     var tasks = rawTasks.map(function (t, i) {
       var n = normalizeTask(t, i);
-      n.id = t.id ? String(t.id) : ('sheet-' + (t.row != null ? t.row : (t.no != null ? t.no : i)));
+      n.id = n.id || ('sheet-' + (t.row != null ? t.row : i));
       n.row = t.row != null ? (Number(t.row) || 0) : 0;
       n.source = 'sheet';
       n.pending = false;
@@ -3792,7 +3859,7 @@
         folders: bridge.folders,
         warnings: bridge.warnings,
         tasks: tasks.map(function (t) {
-          return { no: t.no, status: t.status, content: t.content, report: t.report, reported_at: t.reported_at, note: t.note, row: t.row };
+          return { id: t.id, createdAt: t.createdAt, assignee: t.assignee, status: t.status, task: t.task, summary: t.summary, link: t.link, completedAt: t.completedAt, note: t.note, row: t.row };
         })
       });
     }
@@ -4372,7 +4439,7 @@
   function actionNode(m) {
     var wrap = el('div', 'msg-action');
     if (m.done) {
-      wrap.appendChild(el('span', 'quick-task-btn done', '✓ 작업실에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : '')));
+      wrap.appendChild(el('span', 'quick-task-btn done', '✓ 작업실에 올렸어요' + (m.no ? ' · ' + m.no + ' 대기' : '')));
     } else {
       var b = el('button', 'quick-task-btn', '📋 이 내용 작업실로 올리기');
       b.type = 'button';
@@ -4809,7 +4876,7 @@
       setNotice('저택에서 처리 중… (대상 ' + cfg.target + ')');
       sendBridgeAdd({ action: 'instant', content: text, target: cfg.target, note: '' }, t ? t.id : null);
     } else if (t) {
-      setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요 · 대상 ' + cfg.target);
+      setNotice('작업실에 ' + t.id + '(대기)으로 등록했어요 · 담당 ' + t.assignee);
     }
     return t;
   }
@@ -4900,7 +4967,7 @@
       for (var i = list.length - 1; i >= 0; i--) {
         if (list[i].f === 'action' && !list[i].done && list[i].t === text) {
           list[i].done = true;
-          if (t && t.no) list[i].no = t.no;
+          if (t && t.id) list[i].no = t.id;
           break;
         }
       }
@@ -5334,10 +5401,10 @@
     var wrap = el('div', 'mt-action');
     if (m.done) {
       var doneTxt = m.instant
-        ? ('✓ 저택에서 즉시 완료' + (m.no ? ' · ' + m.no + '번' : ''))
+        ? ('✓ 저택에서 즉시 완료' + (m.no ? ' · ' + m.no : ''))
         : (compact
-          ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : ''))
-          : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : '')));
+          ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + ' 대기' : ''))
+          : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + ' 대기' : '')));
       wrap.appendChild(el('span', 'mt-confirm done', doneTxt));
     } else {
       var b = el('button', 'mt-confirm', compact ? '📋 시트로 바로 보내기 (실행)' : '📋 이 내용 작업으로 확정');
@@ -5590,7 +5657,7 @@
         var bridgeOn = !!loadBridgeUrl();
         var sysTxt = bridgeOn
           ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + targetName)
-          : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName);
+          : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : targetName));
         cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
         saveMeet(cur);
         renderMeetLog();
@@ -5744,7 +5811,7 @@
           var bridgeOn = !!loadBridgeUrl();
           var sysTxt = bridgeOn
             ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + targetName)
-            : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName);
+            : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : targetName));
           cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
           saveMeet(cur);
           renderMeetLog();
@@ -6059,7 +6126,7 @@
       for (var j = cur.length - 1; j >= 0; j--) {
         if (cur[j].type === 'action' && cur[j].id === id) {
           cur[j].done = true;
-          if (t && t.no) cur[j].no = t.no;
+          if (t && t.id) cur[j].no = t.id;
           cur[j].actLocalId = t ? t.id : '';
           break;
         }
@@ -6067,7 +6134,7 @@
       var bridgeOn = !!loadBridgeUrl();
       var sysTxt = bridgeOn
         ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + actTarget)
-        : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + actTarget);
+        : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : actTarget));
       cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
       saveMeet(cur);
       renderMeetLog();
@@ -6905,7 +6972,7 @@
       setNotice('구글 시트에 올리는 중…');
       sendBridgeAdd({ action: 'add', content: content, target: '', note: '' }, t ? t.id : null);
     } else if (t) {
-      setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요.');
+      setNotice('작업실에 ' + t.id + '(대기)으로 등록했어요.');
     }
   }
 
