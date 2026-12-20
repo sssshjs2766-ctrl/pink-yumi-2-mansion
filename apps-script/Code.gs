@@ -43,6 +43,12 @@
  *            GEMINI_API_KEY 에 저장합니다. (이 파일·저장소에는 키가 들어 있지 않습니다.)
  *          · 앞 모델(gemini-3.5-flash-lite)이 실패하면 gemini-3.1-flash-lite → gemini-flash-lite-latest
  *            순서로 자동 재시도합니다. (무료 등급에서 빠르게 답하는 flash-lite 계열)
+ *      { "action": "upload", "data": "<base64 사진>", "mime": "image/jpeg", "name": "사진.jpg", "dryRun": false }
+ *        → 사진을 드라이브 '02_진행·시안' 폴더에 'YYYY-MM-DD_HH-mm-ss_이름.jpg' 로 저장
+ *          → { ok, driveUrl, fileName, folderName, mime, size, ts }  (공유 설정은 건드리지 않음)
+ *          · dryRun=true 이면 파일을 만들지 않고 파일 이름·크기만 돌려줍니다.
+ *      { "action": "chat", ... , "image": { "data": "<base64 사진>", "mime": "image/jpeg" } }
+ *        → 대화에 사진을 함께 붙이면 Gemini가 사진을 보고 세 사람이 코멘트합니다. (글 text는 비어도 됨)
  *      { "action": "instant", "content": "지시 내용", "target": "담당 대상", "dryRun": false }
  *        → 3초 즉석 처리(2단 고속 구조)
  *          · Gemini가 먼저 이 지시가 AI 텍스트 생성만으로 끝나는 작업(instant)인지,
@@ -122,6 +128,7 @@ function doPost(e) {
     var body = parsePostBody_(e);
     var action = String(body.action || 'add');
     if (action === 'chat') return output_(handleChatAction_(body));   /* AI 대화는 잠금 없이 처리 */
+    if (action === 'upload') return output_(handleUploadAction_(body));   /* 사진은 드라이브에만 저장 — 시트 잠금 불필요 */
     if (action === 'instant') return output_(handleInstantAction_(body));   /* 즉석 처리는 AI 호출 뒤 쓰기에서만 잠금 */
 
     var lock = LockService.getScriptLock();
@@ -922,6 +929,78 @@ function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file,
 }
 
 /* ========================================================================== */
+/* action=upload : 사진(base64) → 드라이브 '02_진행·시안' 폴더에 저장            */
+/*   - 프론트에서 최대 1280px JPEG(0.82)로 줄여 보낸다.                          */
+/*   - 공유 설정은 건드리지 않고 file.getUrl()만 돌려준다.                        */
+/* ========================================================================== */
+
+var UPLOAD_MAX_BYTES = 6 * 1024 * 1024;      /* 디코딩 후 최대 6MB */
+var UPLOAD_FOLDER_NAME = '02_진행·시안';
+var UPLOAD_MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+function handleUploadAction_(body) {
+  body = body || {};
+  var raw = String(body.data || '');
+  var dm = raw.match(/^data:([^;,]+);base64,/i);
+  if (dm) raw = raw.slice(dm[0].length);
+  raw = raw.replace(/\s+/g, '');
+  if (!raw) return { ok: false, error: '사진 데이터(data)가 비어 있어요.' };
+  if (!/^[A-Za-z0-9+/=]+$/.test(raw)) return { ok: false, error: '사진 데이터가 base64 형식이 아니에요.' };
+
+  var mime = String(body.mime || (dm && dm[1]) || 'image/jpeg').toLowerCase();
+  if (mime === 'image/jpg') mime = 'image/jpeg';
+  var ext = UPLOAD_MIME_EXT[mime];
+  if (!ext) return { ok: false, error: '이미지(jpeg·png·webp·gif)만 올릴 수 있어요.' };
+
+  var bytes;
+  try { bytes = Utilities.base64Decode(raw); } catch (errDec) { bytes = null; }
+  if (!bytes || !bytes.length) return { ok: false, error: '사진을 디코딩하지 못했어요.' };
+  if (bytes.length > UPLOAD_MAX_BYTES) return { ok: false, error: '사진이 너무 커요 (최대 6MB).' };
+
+  var ss = null;
+  try { ss = getSpreadsheet_(); } catch (errSs) {}
+  var tz = ss ? getTimeZone_(ss) : ((function () { try { return Session.getScriptTimeZone() || 'Asia/Seoul'; } catch (e) { return 'Asia/Seoul'; } })());
+  var now = new Date();
+  var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm:ss');
+  var fstamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd_HH-mm-ss');
+  var baseName = cleanDocTitle_(body.name || '') || '사진';
+  baseName = trim_(baseName.replace(/\.[A-Za-z0-9]{2,5}$/g, '')) || '사진';
+  if (baseName.length > 24) baseName = trim_(baseName.slice(0, 24));
+  var fileName = fstamp + '_' + baseName + '.' + ext;
+  var dry = (body.dryRun === true || body.dryRun === 'true' || body.dryRun === '1' || body.dryRun === 1);
+
+  if (dry) {
+    return { ok: true, dryRun: true, fileName: fileName, folderName: UPLOAD_FOLDER_NAME, mime: mime, size: bytes.length, ts: stamp };
+  }
+
+  var root = findRootFolder_();
+  if (!root) return { ok: false, error: "드라이브에서 '" + CONFIG.DRIVE_FOLDER_NAME + "' 폴더를 찾지 못했어요. CONFIG.DRIVE_FOLDER_ID를 확인해 주세요." };
+  var dest = root;
+  var it = root.getFolders();
+  var guard = 0;
+  while (it.hasNext() && guard < 100) {
+    guard++;
+    var f = it.next();
+    try { if (f.isTrashed && f.isTrashed()) continue; } catch (errT) {}
+    var nm = trim_(f.getName());
+    if (nm === UPLOAD_FOLDER_NAME || nm.indexOf('02_') === 0) { dest = f; break; }
+  }
+
+  var blob = Utilities.newBlob(bytes, mime, fileName);
+  var file = dest.createFile(blob);
+  return {
+    ok: true,
+    driveUrl: file.getUrl(),
+    fileId: file.getId(),
+    fileName: file.getName(),
+    folderName: dest.getName(),
+    mime: mime,
+    size: bytes.length,
+    ts: stamp
+  };
+}
+
+/* ========================================================================== */
 /* action=chat : 무료 Gemini AI 3인(핑크 1호 · 핑크 2호 · 유미) 실시간 대화      */
 /*   - API 키는 스크립트 속성 GEMINI_API_KEY 에서 읽는다. (코드·저장소에 키 없음)  */
 /* ========================================================================== */
@@ -933,8 +1012,9 @@ var CHAT_TEXT_MAX = 800;        // 대장님 한마디 최대 길이
 function handleChatAction_(body) {
   body = body || {};
   var text = trim_(body.text || body.q || body.message || '').replace(/\s+/g, ' ');
-  if (!text) return { ok: false, error: '할 말(text)이 비어 있어요.' };
-  text = text.slice(0, CHAT_TEXT_MAX);
+  var img = normalizeChatImage_(body.image);
+  if (!text && !img) return { ok: false, error: '할 말(text)이 비어 있어요.' };
+  text = (text || '사진을 보냈어요').slice(0, CHAT_TEXT_MAX);
 
   var apiKey = '';
   try { apiKey = trim_(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || ''); } catch (errProp) {}
@@ -944,13 +1024,13 @@ function handleChatAction_(body) {
   var target = String(body.target || '').trim();
   if (target !== 'pink1' && target !== 'pink2' && target !== 'yumi') target = '';
   var direct = (body.direct === true || body.direct === 'true' || body.direct === '1');
-  var prompt = buildChatPrompt_(text, history, target, direct);
+  var prompt = buildChatPrompt_(text, history, target, direct, !!img);
 
   var lastErr = '';
   for (var i = 0; i < GEMINI_MODELS.length; i++) {
     var model = GEMINI_MODELS[i];
     try {
-      var res = callGemini_(model, apiKey, prompt, target);
+      var res = callGemini_(model, apiKey, prompt, target, img);
       if (res && res.ok) return res;
       lastErr = (res && res.error) ? res.error : (model + ' 호출 실패');
     } catch (errCall) {
@@ -958,6 +1038,28 @@ function handleChatAction_(body) {
     }
   }
   return { ok: false, error: '무료 Gemini 응답을 받지 못했어요: ' + lastErr };
+}
+
+/* 대화에 붙인 사진(image) — { data, mime } 또는 data URL 문자열을 받는다. 최대 약 6MB(base64 9백만 자). */
+var CHAT_IMAGE_MAX_CHARS = 9000000;
+function normalizeChatImage_(raw) {
+  var data = '';
+  var mime = 'image/jpeg';
+  if (raw && typeof raw === 'object') {
+    data = String(raw.data || '');
+    mime = String(raw.mime || raw.mimeType || mime).toLowerCase();
+  } else if (typeof raw === 'string') {
+    data = raw;
+  }
+  var m = data.match(/^data:([^;,]+);base64,/i);
+  if (m) { mime = m[1].toLowerCase(); data = data.slice(m[0].length); }
+  data = data.replace(/\s+/g, '');
+  if (!data) return null;
+  if (!/^[A-Za-z0-9+/=]+$/.test(data)) return null;
+  if (data.length > CHAT_IMAGE_MAX_CHARS) return null;
+  if (mime === 'image/jpg') mime = 'image/jpeg';
+  if (mime !== 'image/jpeg' && mime !== 'image/png' && mime !== 'image/webp' && mime !== 'image/gif') mime = 'image/jpeg';
+  return { data: data, mime: mime };
 }
 
 /* 최근 대화(history) — 배열 또는 JSON 문자열 둘 다 받는다. */
@@ -981,7 +1083,7 @@ function readChatHistory_(raw) {
   return out;
 }
 
-function buildChatPrompt_(text, history, target, direct) {
+function buildChatPrompt_(text, history, target, direct, hasImage) {
   var lines = [];
   lines.push('너는 현정섭 대장님의 협업실 "핑크유미2"에 함께 있는 세 사람, 핑크 1호·핑크 2호·유미다.');
   lines.push('세 사람은 실제 사람이 동료처럼 대화하듯 한국어로 자연스럽게 답한다. 동물 소리(멍멍·야옹 등)나 웃음 소리, 과한 이모지·과한 감탄사는 쓰지 않는다.');
@@ -1002,6 +1104,13 @@ function buildChatPrompt_(text, history, target, direct) {
   lines.push('- 대장님이 "~해줘", "~해라", "~하자", "~진행해"처럼 무언가를 직접 시키면 지시다. 이때 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');
   lines.push('- "~할까?", "~어때?", "~좋을까?"처럼 묻거나 의견을 구하는 말, 질문·잡담·감사·안부는 지시가 아니다. 이때는 shouldCreateTask=false, suggestedTask="" 로 둔다.');
   if (direct) lines.push('- 지금은 대장님이 [📋 지시] 모드로 보냈으니 작업 등록이 맞다: shouldCreateTask=true 로 한다.');
+  if (hasImage) {
+    lines.push('');
+    lines.push('[첨부 사진]');
+    lines.push('- 대장님이 방금 사진 한 장을 함께 보냈다. 사진에 실제로 보이는 것(사물·사람·구도·색·글자 등)만 근거로 삼아 세 사람이 각자 역할에 맞게 1~2문장으로 코멘트하거나 다음에 할 일을 짧게 안내한다.');
+    lines.push('- 사진에 없는 내용은 지어내지 말고, 잘 안 보이면 짧게 확인하자고 말한다.');
+    lines.push('- 사진에 대해 고치거나 만들어 달라는 말이 없으면 shouldCreateTask=false, suggestedTask="" 로 둔다.');
+  }
   lines.push('');
   lines.push('[최근 대화]');
   if (history.length) {
@@ -1019,7 +1128,7 @@ function buildChatPrompt_(text, history, target, direct) {
   return lines.join('\n');
 }
 
-function callGemini_(model, apiKey, prompt, target) {
+function callGemini_(model, apiKey, prompt, target, image) {
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
   var genConfig = {
     temperature: 0.9,
@@ -1046,8 +1155,10 @@ function callGemini_(model, apiKey, prompt, target) {
     }
   };
   if (model.indexOf('gemini-2.5') === 0) genConfig.thinkingConfig = { thinkingBudget: 0 };  /* 2.5 Flash는 생각 끄고 빠르게 */
+  var parts = [{ text: prompt }];
+  if (image && image.data) parts.push({ inline_data: { mime_type: image.mime || 'image/jpeg', data: image.data } });
   var payload = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    contents: [{ role: 'user', parts: parts }],
     generationConfig: genConfig
   };
   var res = UrlFetchApp.fetch(url, {

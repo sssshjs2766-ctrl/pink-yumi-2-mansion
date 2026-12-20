@@ -674,6 +674,30 @@
 
   .yc-form { flex: none; display: flex; flex-direction: column; gap: 5px; }
   .yc-row { display: flex; align-items: center; gap: 6px; }
+  .yc-photo-btn {
+    flex: none; width: 40px; height: 40px; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .88);
+    color: #14161A;
+    font-size: 18px; line-height: 1;
+    display: grid; place-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(10, 10, 30, .12);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .yc-photo-btn:active { transform: scale(.94); }
+  .yc-photo-prev { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 12px; background: rgba(255, 255, 255, .72); }
+  .yc-photo-prev img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; flex: none; }
+  .yc-photo-prev .yc-photo-name { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: #14161A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .yc-photo-clear { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .08); color: #14161A; font-size: 12px; cursor: pointer; }
+  @media (prefers-color-scheme: dark) {
+    .yc-photo-btn { border-color: rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .10); color: #F4F5F7; }
+    .yc-photo-prev { background: rgba(255, 255, 255, .08); }
+    .yc-photo-prev .yc-photo-name { color: #F4F5F7; }
+    .yc-photo-clear { background: rgba(255, 255, 255, .12); color: #F4F5F7; }
+  }
   .yc-input {
     flex: 1 1 auto;
     min-width: 0;
@@ -1712,20 +1736,40 @@
      📋 작전 회의실 — 4인 단톡방 (핑크 1호 · 핑크 2호 · 유미 · 대장님)
      ============================================================ */
   #view-meeting { max-width: 720px; width: 100%; margin: 0 auto; gap: 10px; }
+  /* 회의실 = 채팅방: 화면 전체(100vh→100dvh)를 채우고 로그만 스크롤, 입력창은 항상 맨 아래 고정.
+     모바일 인앱 브라우저의 주소창·하단 내비게이션 바 높이 때문에 입력창이 뷰포트 밖으로 밀리던 문제 해결 */
+  body.in-meeting { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; }
+  body.in-meeting #roomWrap {
+    height: 100vh; height: 100dvh; max-height: 100dvh;
+    width: 100%; max-width: none;
+    padding: 0; gap: 0;
+    overflow: hidden;
+  }
+  body.in-meeting #noticeRoom {
+    position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 85;
+    width: min(calc(100% - 24px), 520px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  }
+  body.in-meeting #view-meeting {
+    flex: 1 1 0; min-height: 0;
+    height: 100vh; height: 100dvh; max-height: 100dvh;
+    gap: 0; overflow: hidden;
+  }
   .mt-tasks { position: relative; margin-left: auto; }
   .mt-tasks-sum {
-    display: inline-flex; align-items: center; gap: 6px;
-    min-height: 36px; padding: 0 12px;
-    border-radius: 999px; background: var(--card); color: var(--quiet);
-    font-size: 12.5px; font-weight: 700; cursor: pointer; list-style: none;
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 32px; padding: 0 10px;
+    border-radius: 999px; background: var(--fill); color: var(--text);
+    font-size: 12px; font-weight: 700; cursor: pointer; list-style: none;
     white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .mt-tasks-sum::-webkit-details-marker { display: none; }
   .mt-tasks-sum b { color: var(--text); font-weight: 800; }
-  .mt-tasks-sum .glyph { width: 16px; height: 16px; transition: transform 150ms ease-out; }
+  .mt-tasks-sum .glyph { width: 14px; height: 14px; transition: transform 150ms ease-out; }
   .mt-tasks[open] .mt-tasks-sum .glyph { transform: rotate(180deg); }
   .mt-tasks-body {
-    position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
     width: min(calc(100vw - 28px), 560px); max-height: 62dvh; overflow-y: auto;
     padding: 14px; border-radius: 18px; background: var(--card);
     border: 1px solid var(--fill-2);
@@ -1736,79 +1780,92 @@
   .mt-tasks-body .sync-line { margin-top: 4px; }
   .mt-tasks-body .tasks { margin-top: 10px; }
 
-  .mt-stage {
-    position: relative;
-    padding: 14px 12px 12px;
-    border-radius: 24px;
-    background:
-      radial-gradient(120% 90% at 50% 0%, rgba(255, 236, 179, .55) 0%, rgba(255, 236, 179, 0) 62%),
-      var(--card);
-    overflow: hidden;
-  }
-  .mt-stage-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 0 4px 10px; }
-  .mt-stage-title .room-h { font-size: 18px; }
-  .mt-stage-sub { margin: 0; font-size: 12px; color: var(--quiet); }
-  .mt-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .mt-seat {
-    position: relative;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 8px 4px 7px;
-    border: 1.5px solid transparent; border-radius: 18px;
-    background: var(--fill);
-    color: var(--text); font: inherit;
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-    transition: transform 120ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
-  }
-  .mt-seat:active { transform: scale(.97); }
-  .mt-seat.picked {
-    border-color: #F5B72E;
-    background: rgba(245, 183, 46, .16);
-    box-shadow: 0 0 0 3px rgba(245, 183, 46, .2);
-  }
-  .mt-seat.typing .mt-ava { box-shadow: 0 0 0 3px rgba(245, 183, 46, .55); animation: lampPulse 700ms ease-in-out infinite alternate; }
-  .mt-ava {
-    position: relative;
-    display: grid; place-items: center;
-    width: 100%; max-width: 76px; aspect-ratio: 1;
-    border-radius: 50%;
+  /* 상단 1줄 컴팩트 바 — 피클 채팅방처럼: 뒤로가기 · 작은 원형 아바타/전구 4개 · 유미 상태 1줄 · 작업 보기 */
+  .mt-bar {
+    flex: none;
+    display: flex; align-items: center; gap: 8px;
+    min-height: 48px;
+    padding: calc(env(safe-area-inset-top, 0px) + 7px) 10px 7px;
     background: var(--card);
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    border-bottom: 1px solid var(--fill-2);
+    position: relative; z-index: 30;
   }
-  .mt-ava img { display: block; width: 112%; height: 112%; object-fit: contain; object-position: center bottom; }
-  .mt-lamp {
-    position: absolute;
-    top: 5px; right: 9px;
-    width: 12px; height: 12px;
-    border-width: 2px;
+  .mt-back {
+    flex: none; width: 34px; height: 34px; min-height: 34px;
+    padding: 0; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--fill);
+  }
+  .mt-faces { flex: none; display: flex; align-items: center; }
+  .mt-face {
+    position: relative;
+    flex: none;
+    width: 28px; height: 28px;
+    padding: 0;
+    border: 1.5px solid var(--card);
+    border-radius: 50%;
+    background: var(--fill);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .mt-face + .mt-face { margin-left: -7px; }
+  .mt-face:active { transform: scale(.94); }
+  .mt-face-ava {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    border-radius: 50%; overflow: hidden;
+    background: var(--card);
+  }
+  .mt-face-ava img { display: block; width: 116%; height: 116%; object-fit: contain; object-position: center bottom; }
+  .mt-face .lamp-dot {
+    position: absolute; right: -2px; bottom: -2px;
+    width: 9px; height: 9px; border-width: 1.5px;
     z-index: 2;
   }
-  .mt-name { font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; }
-  .mt-role { font-size: 10.5px; font-weight: 600; color: var(--quiet); line-height: 1.25; }
-  .mt-pick-tag {
-    position: absolute; top: 2px; left: 6px;
-    padding: 1px 6px; border-radius: 999px;
-    background: #F5B72E; color: #3B2A00;
-    font-size: 10px; font-weight: 800;
-    opacity: 0; transform: scale(.8);
-    transition: opacity 120ms ease-out, transform 120ms ease-out;
+  .mt-face.picked {
+    border-color: #F5B72E;
+    box-shadow: 0 0 0 2.5px rgba(245, 183, 46, .55);
     z-index: 3;
   }
-  .mt-seat.picked .mt-pick-tag { opacity: 1; transform: none; }
+  .mt-face.typing .mt-face-ava { box-shadow: inset 0 0 0 2px rgba(245, 183, 46, .8); animation: lampPulse 700ms ease-in-out infinite alternate; }
+  .mt-pick-tag {
+    position: absolute; top: -8px; left: 50%;
+    transform: translateX(-50%) scale(.8);
+    padding: 0 4px; border-radius: 999px;
+    background: #F5B72E; color: #3B2A00;
+    font-size: 9px; font-weight: 800; line-height: 14px;
+    white-space: nowrap;
+    opacity: 0; transition: opacity 120ms ease-out, transform 120ms ease-out;
+    z-index: 4; pointer-events: none;
+  }
+  .mt-face.picked .mt-pick-tag { opacity: 1; transform: translateX(-50%) scale(1); }
+  .mt-bar .mt-yumi-status {
+    flex: 1 1 0; min-width: 0;
+    margin: 0; padding: 0;
+    background: transparent;
+    font-size: 11px; gap: 5px;
+    white-space: nowrap;
+  }
+  .mt-bar .mt-yumi-status [data-yumi-log] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-bar .mt-yumi-status .lamp-dot { width: 8px; height: 8px; border-width: 1.3px; }
+  .mt-bar .mt-tasks { flex: none; margin-left: 0; }
+  .mt-tasks-short { display: none; }
 
   .mt-chat {
+    flex: 1 1 0; min-height: 0;
     display: flex; flex-direction: column;
     padding: 0;
-    border-radius: 24px;
+    border-radius: 0;
     background: var(--card);
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+    box-shadow: none;
   }
   .mt-log {
+    flex: 1 1 0; min-height: 0;
     display: flex; flex-direction: column; gap: 9px;
-    height: min(54dvh, 560px);
-    padding: 14px 12px 10px;
-    overflow-y: auto; overscroll-behavior: contain;
+    padding: 12px 12px 10px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     background: var(--fill);
   }
   .mt-row { display: flex; align-items: flex-start; gap: 8px; max-width: 92%; }
@@ -1889,13 +1946,24 @@
     font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
   }
   .mt-compose {
-    display: flex; align-items: center; gap: 8px;
-    padding: 10px 12px;
+    flex: none;
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
     background: var(--card);
     border-top: 1px solid var(--fill-2);
   }
+  .mt-photo-btn {
+    flex: none; width: 42px; height: 42px; padding: 0;
+    border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--text);
+    font-size: 19px; line-height: 1;
+    display: grid; place-items: center;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .mt-photo-btn:active { transform: scale(.94); }
   .mt-input {
-    flex: 1; min-width: 0; min-height: 46px;
+    flex: 1; min-width: 0; min-height: 44px;
     padding: 0 14px;
     border: 0; border-radius: 999px;
     background: var(--fill); color: var(--text);
@@ -1906,7 +1974,7 @@
   .mt-input:focus { box-shadow: 0 0 0 2px var(--key); }
   .mt-send {
     flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    min-height: 46px; padding: 0 16px;
+    min-height: 44px; padding: 0 14px;
     border: 0; border-radius: 999px;
     background: #FEE500; color: #191600;
     font: inherit; font-size: 14px; font-weight: 800;
@@ -1915,30 +1983,47 @@
   }
   .mt-send:active { transform: scale(.96); }
   .mt-send .glyph { width: 17px; height: 17px; }
+  .mt-photo-prev {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px;
+    background: var(--card); border-top: 1px solid var(--fill-2);
+  }
+  .mt-photo-prev img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; }
+  .mt-photo-name { min-width: 0; flex: 1; font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-photo-clear {
+    flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--text); font-size: 13px; cursor: pointer;
+  }
+  /* 채팅 말풍선 속 사진 */
+  .mt-bubble.has-img { padding: 5px; }
+  .mt-bubble-img { display: block; max-width: 200px; max-height: 240px; border-radius: 12px; object-fit: cover; }
+  a.mt-bubble-img { line-height: 0; }
+  .mt-bubble-txt { padding: 3px 6px 2px; white-space: pre-wrap; word-break: break-word; }
+  .mt-photo-link { display: inline-block; margin: 3px 6px 2px; font-size: 11.5px; font-weight: 800; color: #1D4ED8; text-decoration: none; }
+  .mt-row.me .mt-photo-link { color: #4A3B00; }
 
   @media (prefers-color-scheme: dark) {
-    .mt-stage {
-      background:
-        radial-gradient(120% 90% at 50% 0%, rgba(245, 183, 46, .14) 0%, rgba(245, 183, 46, 0) 62%),
-        var(--card);
-    }
     .mt-row.me .mt-bubble, .mt-send { background: #E6CF00; color: #171400; }
     .mt-sys { background: rgba(255, 255, 255, .1); }
     .mt-confirm.done { background: rgba(34, 197, 94, .2); color: #86EFAC; }
-    .mt-seat.picked { background: rgba(245, 183, 46, .2); }
+    .mt-face.picked { background: rgba(245, 183, 46, .2); }
+    .mt-bar .mt-bar-fill, .mt-bar { border-color: var(--fill-2); }
     .mt-pick-bar { background: rgba(245, 183, 46, .2); }
     .mt-tasks-body { box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
     .mt-who.pink1 { color: #F5B26B; }
     .mt-who.pink2 { color: #93B4FF; }
     .mt-who.yumi { color: #D0A2FF; }
+    .mt-row.me .mt-photo-link { color: #4A3B00; }
+  }
+  @media (max-width: 600px) {
+    .mt-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+    .mt-face { width: 26px; height: 26px; }
+    .mt-face + .mt-face { margin-left: -6px; }
+    .mt-tasks-long { display: none; }
+    .mt-tasks-short { display: inline; }
   }
   @media (max-width: 420px) {
-    .mt-stage { padding: 10px 8px 8px; border-radius: 20px; }
-    .mt-seats { gap: 5px; }
-    .mt-seat { padding: 6px 2px 5px; border-radius: 14px; }
-    .mt-name { font-size: 11.5px; }
-    .mt-role { font-size: 9.5px; }
-    .mt-lamp { top: 2px; right: 4px; width: 11px; height: 11px; }
+    .mt-bar .mt-yumi-status { font-size: 10.5px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2096,9 +2181,16 @@
         <button type="button" class="yc-pop-close" id="ycPopClose" aria-label="입력창 닫기">✕</button>
       </div>
       <form class="yc-form" id="ycForm" autocomplete="off">
+        <div class="yc-photo-prev" id="ycPhotoPrev" hidden>
+          <img id="ycPhotoThumb" alt="첨부할 사진 미리보기">
+          <span class="yc-photo-name" id="ycPhotoName">사진</span>
+          <button type="button" class="yc-photo-clear" id="ycPhotoClear" aria-label="첨부한 사진 빼기">✕</button>
+        </div>
         <div class="yc-row">
           <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해요" autocomplete="off" enterkeyhint="send" aria-label="마당에 할 말·지시 입력">
+          <button type="button" class="yc-photo-btn" id="ycPhotoBtn" aria-label="사진 첨부" title="사진 첨부">📷</button>
           <button type="button" class="yc-mic" id="ycMic" aria-pressed="false" aria-label="음성으로 말하기 (한국어)">🎤</button>
+          <input type="file" id="ycPhotoInput" accept="image/*" hidden>
         </div>
         <p class="yc-hint" id="ycHint" hidden aria-live="polite"></p>
         <div class="yc-actions">
@@ -2120,17 +2212,42 @@
     <span data-notice-text id="noticeRoomText"></span>
   </div>
 
-  <!-- ===================== 📋 작전 회의실 — 4인 단톡방 ===================== -->
+  <!-- ===================== 📋 작전 회의실 — 4인 단톡방 (채팅방 스타일) ===================== -->
   <section id="view-meeting" class="view view-room" hidden>
-    <div class="room-top">
-      <button class="back-btn" type="button" data-back>
+    <div class="mt-bar">
+      <button class="back-btn mt-back" type="button" data-back aria-label="마당으로 나가기" title="마당으로 나가기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-left"></use></svg>
-        <span>마당으로 나가기</span>
       </button>
+      <div class="mt-faces" role="group" aria-label="회의실 멤버 4명 — 누르면 콕 지목">
+        <button type="button" class="mt-face" data-meet-pick="pink1" aria-pressed="false" aria-label="핑크 1호 — 총괄 실행. 누르면 콕 지목">
+          <span class="mt-face-ava"><img src="stand_pink1.png" alt=""></span>
+          <span class="lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕</span>
+        </button>
+        <button type="button" class="mt-face" data-meet-pick="pink2" aria-pressed="false" aria-label="핑크 2호 — 협업·검토. 누르면 콕 지목">
+          <span class="mt-face-ava"><img src="stand_pink2.png" alt=""></span>
+          <span class="lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕</span>
+        </button>
+        <button type="button" class="mt-face" data-meet-pick="yumi" aria-pressed="false" aria-label="유미 — 기획·기록. 누르면 콕 지목">
+          <span class="mt-face-ava"><img src="stand_yumi.png" alt=""></span>
+          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">콕</span>
+        </button>
+        <button type="button" class="mt-face mt-face-me" data-meet-pick="boss" aria-pressed="false" aria-label="대장님 — 회의 진행. 누르면 전체 호명">
+          <span class="mt-face-ava"><img src="stand_boss.png" alt=""></span>
+          <span class="lamp-dot" data-lamp="boss" data-led="on" aria-hidden="true"></span>
+          <span class="mt-pick-tag" aria-hidden="true">전체</span>
+        </button>
+      </div>
+      <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
+        <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+        <span data-yumi-log>유미 · 외부 연결</span>
+      </p>
       <details class="mt-tasks" id="mtTasks">
-        <summary class="mt-tasks-sum" aria-label="진행 중인 작업 목록 펼치기">
+        <summary class="mt-tasks-sum" aria-label="진행 중인 작업 목록 펼치기" title="진행 중인 작업 보기">
           <span aria-hidden="true">📋</span>
-          <span>진행 중인 작업 보기 <b id="mtTaskCount">0건</b></span>
+          <span><span class="mt-tasks-long">진행 중인 작업 보기 </span><span class="mt-tasks-short">작업 보기 </span><b id="mtTaskCount">0건</b></span>
           <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
         </summary>
         <div class="mt-tasks-body">
@@ -2148,54 +2265,20 @@
       </details>
     </div>
 
-    <header class="mt-stage" aria-label="작전 회의실 — 4인 회의 중">
-      <div class="mt-stage-title">
-        <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📋</span>작전 회의실</h2>
-        <p class="mt-stage-sub" id="meetDesc">핑크 1호 · 핑크 2호 · 유미와 함께 이야기하는 4인 회의방이에요. 멤버를 콕 누르면 그 친구를 불러요.</p>
-      </div>
-      <div class="mt-seats" role="group" aria-label="회의실 멤버 4명 — 누르면 콕 지목">
-        <button type="button" class="mt-seat" data-meet-pick="pink1" aria-pressed="false" aria-label="핑크 1호 — 총괄 실행. 누르면 콕 지목">
-          <span class="mt-ava"><img src="stand_pink1.png" alt=""></span>
-          <span class="mt-lamp lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
-          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
-          <span class="mt-name">핑크 1호</span>
-          <span class="mt-role">총괄 실행</span>
-        </button>
-        <button type="button" class="mt-seat" data-meet-pick="pink2" aria-pressed="false" aria-label="핑크 2호 — 협업·검토. 누르면 콕 지목">
-          <span class="mt-ava"><img src="stand_pink2.png" alt=""></span>
-          <span class="mt-lamp lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
-          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
-          <span class="mt-name">핑크 2호</span>
-          <span class="mt-role">협업 · 검토</span>
-        </button>
-        <button type="button" class="mt-seat" data-meet-pick="yumi" aria-pressed="false" aria-label="유미 — 기획·기록. 누르면 콕 지목">
-          <span class="mt-ava"><img src="stand_yumi.png" alt=""></span>
-          <span class="mt-lamp lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-          <span class="mt-pick-tag" aria-hidden="true">콕!</span>
-          <span class="mt-name">유미</span>
-          <span class="mt-role">기획 · 기록</span>
-        </button>
-        <button type="button" class="mt-seat mt-seat-me" data-meet-pick="boss" aria-pressed="false" aria-label="대장님 — 회의 진행. 누르면 전체 호명">
-          <span class="mt-ava"><img src="stand_boss.png" alt=""></span>
-          <span class="mt-lamp lamp-dot" data-lamp="boss" data-led="on" aria-hidden="true"></span>
-          <span class="mt-pick-tag" aria-hidden="true">전체</span>
-          <span class="mt-name">대장님</span>
-          <span class="mt-role">회의 진행</span>
-        </button>
-      </div>
-      <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
-        <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-        <span data-yumi-log>유미 · 외부 연결</span>
-      </p>
-    </header>
-
     <div class="mt-chat">
       <div class="mt-log" id="mtLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="회의실 대화 내용"></div>
       <div class="mt-pick-bar" id="mtPickBar" hidden>
         <span id="mtPickTxt">🎯 핑크 1호 콕 지목됨 — 다음 한마디는 핑크 1호가 먼저 답해요</span>
         <button type="button" class="mt-pick-clear" id="mtPickClear">해제</button>
       </div>
+      <div class="mt-photo-prev" id="mtPhotoPrev" hidden>
+        <img id="mtPhotoThumb" alt="첨부할 사진 미리보기">
+        <span class="mt-photo-name" id="mtPhotoName">사진</span>
+        <button type="button" class="mt-photo-clear" id="mtPhotoClear" aria-label="첨부한 사진 빼기">✕</button>
+      </div>
       <form class="mt-compose" id="mtForm" autocomplete="off">
+        <button type="button" class="mt-photo-btn" id="mtPhotoBtn" aria-label="사진 첨부" title="사진 첨부">📷</button>
+        <input type="file" id="mtPhotoInput" accept="image/*" hidden>
         <input class="mt-input" id="mtInput" type="text" placeholder="대장님, 한 줄 치고 보내면 셋이 차례로 답해요 (Enter = 전송)" autocomplete="off" enterkeyhint="send" aria-label="회의실에 할 말·지시 입력">
         <button type="submit" class="mt-send" id="mtSend" aria-label="보내기">
           <span>전송</span>
@@ -2605,6 +2688,8 @@
     if (mansion) mansion.hidden = (id !== 'mansion');
     if (wrap) wrap.hidden = (id === 'mansion');
     document.body.classList.toggle('in-mansion', id === 'mansion');
+    /* 회의실은 채팅방처럼 화면 전체(100dvh)를 채우고 입력창을 맨 아래 고정한다 */
+    document.body.classList.toggle('in-meeting', id === 'meeting');
 
     each(document.querySelectorAll('.view-room'), function (v) {
       v.hidden = (v.id !== 'view-' + id);
@@ -2619,7 +2704,7 @@
     if (id !== 'mansion' && typeof yardPopOpen !== 'undefined' && yardPopOpen) closeYardPop();
     window.scrollTo(0, 0);
     if (id === 'mansion') { renderMeetLog(); measurePets(); }
-    if (id === 'meeting') showMeetingRoom();
+    if (id === 'meeting') { showMeetingRoom(); updateStats(); }
   }
 
   function roomFromHash() {
@@ -2787,14 +2872,17 @@
     }
     var spotMeet = document.querySelector('.spot-meeting');
     if (spotMeet) spotMeet.setAttribute('aria-label', '작전 회의실 들어가기 — 대기 ' + c.wait + '건, 완료 ' + c.done + '건');
-    /* 작업실로 접힌 작은 탭의 건수 (진행 중 = 완료·안내를 뺀 작업) */
+    /* 작업 보기 버튼의 건수 — 시트/로컬의 실제 작업 수(전체)로 바로 맞춘다.
+       (예전엔 완료·안내를 뺀 ‘진행 중’만 세서, 전부 완료된 순간 화면에는 작업이 있는데도 0건으로 보였다) */
     var mtCnt = $('mtTaskCount');
     if (mtCnt) {
       var active = state.tasks.filter(function (t) {
         var s = String(t.status || '').trim();
         return s !== '완료' && s !== '안내';
       }).length;
-      mtCnt.textContent = active + '건';
+      mtCnt.textContent = state.tasks.length + '건';
+      var mtSum = mtCnt.closest ? mtCnt.closest('.mt-tasks-sum') : null;
+      if (mtSum) mtSum.setAttribute('aria-label', '작업 목록 보기 — 전체 ' + state.tasks.length + '건, 진행 중 ' + active + '건');
     }
     var spotStore = document.querySelector('.spot-storage');
     if (spotStore) {
@@ -5206,9 +5294,40 @@
     if (isMe && m.direct) meta.appendChild(el('span', 'mt-to', '📋 지시'));
     if (m.ts) meta.appendChild(el('span', 'mt-time', meetTime(m.ts)));
     col.appendChild(meta);
-    col.appendChild(el('div', 'mt-bubble', m.text));
+    col.appendChild(meetBubbleNode(m));
     row.appendChild(col);
     return row;
+  }
+
+  /* 말풍선 안 본문 — 사진이 있으면 썸네일(+드라이브 링크)을 먼저 보여 준다 */
+  function meetBubbleNode(m) {
+    var bub = el('div', 'mt-bubble');
+    var hasImg = !!(m.img || m.imgUrl);
+    if (!hasImg) { bub.textContent = m.text; return bub; }
+    bub.classList.add('has-img');
+    var im = document.createElement('img');
+    im.className = 'mt-bubble-img';
+    im.src = m.img || m.imgUrl;
+    im.alt = m.text ? ('사진: ' + m.text) : '첨부한 사진';
+    im.loading = 'lazy';
+    if (m.imgUrl && safeHttps(m.imgUrl)) {
+      var a = document.createElement('a');
+      a.href = m.imgUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.className = 'mt-bubble-img';
+      a.appendChild(im);
+      bub.appendChild(a);
+    } else {
+      bub.appendChild(im);
+    }
+    if (m.text) bub.appendChild(el('div', 'mt-bubble-txt', m.text));
+    if (m.imgUrl && safeHttps(m.imgUrl)) {
+      var lk = document.createElement('a');
+      lk.className = 'mt-photo-link';
+      lk.href = m.imgUrl; lk.target = '_blank'; lk.rel = 'noopener noreferrer';
+      lk.textContent = '📷 드라이브 원본 보기 ↗';
+      bub.appendChild(lk);
+    }
+    return bub;
   }
 
   function meetActionNode(m, compact) {
@@ -5320,7 +5439,8 @@
       if (m.type !== 'me' && m.type !== 'them') continue;
       var who = m.type === 'me' ? '대장님' : ((MEET_PEOPLE[m.from] && MEET_PEOPLE[m.from].name) || '');
       var t = String(m.text || '').replace(/\s+/g, ' ').trim();
-      if (!who || !t) continue;
+      if (!who) continue;
+      if (!t) { if (!m.img) continue; t = '[사진]'; }
       out.unshift({ who: who, text: t });
     }
     return out;
@@ -5345,18 +5465,20 @@
   /* 브릿지 AI 응답 받기: 응답 전까지 셋 다 "OO 입력 중..." 표시 → 답장을 차례로 말풍선·단톡방에
      띄우고, 지시(shouldCreateTask 또는 EXEC_RE)면 마지막 답장 아래 [시트로 바로 보내기] 칩.
      실패(오류·타임아웃)하면 안내를 살짝 띄우고 MEET_BANK 고정 문장으로 자연스럽게 넘어간다. */
-  function meetAskAi(baseUrl, text, o) {
+  function meetAskAi(baseUrl, text, o, img) {
     var seq = ++meetAiSeq;
     MEET_ORDER.forEach(function (w) { setMeetTyping(w, true); });
     renderMeetLog();
 
-    bridgeChat(baseUrl, {
+    var payload = {
       action: 'chat',
       text: text,
       history: o.history,
       target: o.first || '',
       direct: false
-    }).then(function (data) {
+    };
+    if (img && img.b64) payload.image = { data: img.b64, mime: img.mime || 'image/jpeg' };
+    bridgeChat(baseUrl, payload).then(function (data) {
       if (seq !== meetAiSeq) return;          /* 그 사이 새 메시지가 나갔으면 이 응답은 무시 */
       MEET_ORDER.forEach(function (w) { setMeetTyping(w, false); });
 
@@ -5487,9 +5609,175 @@
     var input = $('mtInput');
     if (!input) return;
     var text = input.value.trim();
-    if (!text) { input.focus(); return; }
+    var ph = meetPhoto;
+    if (!text && !ph) { input.focus(); return; }
     input.value = '';
+    if (ph) { setMeetPhoto(null); sendMeetPhoto(text, ph, { yard: false }); return; }
     meetSend(text, { yard: false });
+  }
+
+  /* ---------- 📷 사진 첨부 (회의실·마당 공용) ----------
+     선택한 사진을 최대 1280px JPEG(0.82)로 줄여 드라이브 ‘02_진행·시안’에 올리고(action=upload),
+     같은 사진을 Gemini에 inline_data로 보내(action=chat+image) 세 사람이 사진을 보고 코멘트한다. */
+  var PHOTO_MAX_SIDE = 1280, PHOTO_QUALITY = 0.82, PHOTO_THUMB_SIDE = 320;
+  var meetPhoto = null, ycPhoto = null;
+
+  function readPhotoFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//i.test(file.type || '')) { reject(new Error('이미지 파일만 보낼 수 있어요.')); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1;
+          var sc = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var dataUrl = cv.toDataURL('image/jpeg', PHOTO_QUALITY);
+          var tsc = Math.min(1, PHOTO_THUMB_SIDE / Math.max(cw, ch));
+          var tw = Math.max(1, Math.round(cw * tsc)), th = Math.max(1, Math.round(ch * tsc));
+          var tv = document.createElement('canvas'); tv.width = tw; tv.height = th;
+          var tctx = tv.getContext('2d');
+          tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, tw, th);
+          tctx.drawImage(cv, 0, 0, tw, th);
+          var thumb = tv.toDataURL('image/jpeg', 0.62);
+          try { URL.revokeObjectURL(url); } catch (e) {}
+          resolve({ dataUrl: dataUrl, b64: dataUrl.slice(dataUrl.indexOf(',') + 1), mime: 'image/jpeg', thumb: thumb, name: String(file.name || '사진'), width: cw, height: ch });
+        } catch (e) { try { URL.revokeObjectURL(url); } catch (e2) {} reject(e); }
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} reject(new Error('사진을 읽지 못했어요.')); };
+      img.src = url;
+    });
+  }
+
+  function renderPhotoPrev(which) {
+    var ph = which === 'yard' ? ycPhoto : meetPhoto;
+    var box = $(which === 'yard' ? 'ycPhotoPrev' : 'mtPhotoPrev');
+    var thumb = $(which === 'yard' ? 'ycPhotoThumb' : 'mtPhotoThumb');
+    var name = $(which === 'yard' ? 'ycPhotoName' : 'mtPhotoName');
+    if (!box) return;
+    if (!ph) { box.hidden = true; return; }
+    if (thumb) thumb.src = ph.thumb || ph.dataUrl;
+    if (name) name.textContent = '📷 ' + (ph.name || '사진') + (ph.width ? ' · ' + ph.width + '×' + ph.height : '');
+    box.hidden = false;
+  }
+  function setMeetPhoto(ph) { meetPhoto = ph || null; renderPhotoPrev('meeting'); }
+  function setYcPhoto(ph) { ycPhoto = ph || null; renderPhotoPrev('yard'); }
+
+  function pickPhotoFor(which) {
+    var input = $(which === 'yard' ? 'ycPhotoInput' : 'mtPhotoInput');
+    if (input) { input.value = ''; input.click(); }
+  }
+  function onPhotoPicked(which, input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    readPhotoFile(f).then(function (ph) {
+      if (which === 'yard') {
+        setYcPhoto(ph);
+        setYcHint('📷 사진 첨부됨 — 한 줄 적거나 바로 💬 대화를 누르면 사진을 함께 보내요.', false);
+      } else {
+        setMeetPhoto(ph);
+      }
+    }).catch(function (err) {
+      var msg = (err && err.message) || '사진을 읽지 못했어요.';
+      if (which === 'yard') setYcHint(msg, true); else setNotice(msg);
+    });
+  }
+
+  function uploadChatPhoto(baseUrl, ph) {
+    return bridgePost(baseUrl, { action: 'upload', data: ph.b64, mime: ph.mime, name: ph.name }, 45000);
+  }
+
+  /* 📷 사진(+한마디) 전송: 말풍선에 썸네일 즉시 표시 → 드라이브 업로드 → Gemini 사진 코멘트 */
+  function sendMeetPhoto(text, ph, opts) {
+    opts = opts || {};
+    var fromYard = !!opts.yard;
+    var direct = !!opts.direct;
+    var now = Date.now();
+    var pick = fromYard ? null : meetPick;
+    var caption = String(text || '').trim();
+    var history = meetAiHistory();
+    var meId = 'me' + now + Math.floor(Math.random() * 1000);
+    var list = meetSeed();
+    list.push({ id: meId, type: 'me', from: 'boss', text: caption, img: ph.thumb, ts: now, to: pick || '', direct: direct || undefined });
+    saveMeet(list);
+    if (!fromYard) setMeetPick(null);
+    if (fromYard) yardRelayStart(caption || '📷 사진을 보냈어요');
+    renderMeetLog();
+
+    var exec = direct || EXEC_RE.test(caption);
+    var cat = caption ? meetCategory(caption) : 'review';
+    var mention = caption ? meetMention(caption) : '';
+    var first = pick || mention || '';
+    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
+    var targetName = first ? MEET_PEOPLE[first].name : '전체';
+    var bridgeUrl = loadBridgeUrl();
+
+    function patchMe(patch) {
+      var cur = loadMeet();
+      for (var i = 0; i < cur.length; i++) {
+        if (cur[i].id === meId) {
+          for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cur[i][k] = patch[k];
+          break;
+        }
+      }
+      saveMeet(cur);
+    }
+    function pushSys(txt) {
+      var cur = loadMeet();
+      cur.push({ id: 'sys' + Date.now() + Math.floor(Math.random() * 1000), type: 'sys', text: txt });
+      saveMeet(cur);
+      renderMeetLog();
+    }
+
+    if (direct) {
+      /* 📋 지시 + 사진: 드라이브에 올린 링크를 지시 내용에 붙여 작업 등록 */
+      meetAiSeq++;
+      meetScheduleBank(caption || '사진 확인', order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: pick, targetName: targetName });
+      var finishDirect = function (url) {
+        var body = (caption || '사진 확인·정리해줘') + (url ? ' (사진: ' + url + ')' : '');
+        pushTaskToWorkroom(body, { target: targetName }, function (t) {
+          var cur = loadMeet();
+          var bridgeOn = !!loadBridgeUrl();
+          var sysTxt = bridgeOn
+            ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + targetName)
+            : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName);
+          cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
+          saveMeet(cur);
+          renderMeetLog();
+        });
+      };
+      if (bridgeUrl) {
+        uploadChatPhoto(bridgeUrl, ph).then(function (data) {
+          patchMe({ imgUrl: data.driveUrl, imgName: data.fileName, imgFolder: data.folderName });
+          pushSys('📷 사진을 드라이브 ‘' + data.folderName + '’에 저장했어요 · ' + data.fileName);
+          finishDirect(data.driveUrl);
+        }).catch(function (err) {
+          pushSys('📷 사진 드라이브 저장 실패 — ' + bridgeErrorText(err));
+          finishDirect('');
+        });
+      } else {
+        finishDirect('');
+      }
+      return;
+    }
+
+    if (bridgeUrl) {
+      uploadChatPhoto(bridgeUrl, ph).then(function (data) {
+        patchMe({ imgUrl: data.driveUrl, imgName: data.fileName, imgFolder: data.folderName });
+        pushSys('📷 사진을 드라이브 ‘' + data.folderName + '’에 저장했어요 · ' + data.fileName);
+      }).catch(function (err) {
+        pushSys('📷 사진 드라이브 저장 실패 — ' + bridgeErrorText(err));
+      });
+      meetAskAi(bridgeUrl, caption || '방금 보낸 이 사진 어때?', { fromYard: fromYard, first: first, order: order, exec: exec, cat: cat, pick: pick, targetName: targetName, history: history }, ph);
+    } else {
+      meetAiSeq++;
+      meetScheduleBank(caption || '사진을 보냈어요', order, { fromYard: fromYard, direct: false, exec: false, cat: cat, pick: pick, targetName: targetName });
+      pushSys('📷 로컬 모드 — 사진은 브릿지 연결 시 드라이브 ‘02_진행·시안’ 폴더에 저장돼요.');
+    }
   }
 
   /* ---------- 마당 🎙️ 입력 팝업 · 미니 로그 · 음성 입력 · 1호 통화 · 말풍선 릴레이 ---------- */
@@ -5549,6 +5837,7 @@
     var pop = $('ycPop');
     if (!pop || pop.hidden) { yardPopOpen = false; return; }
     stopYardVoice();
+    setYcPhoto(null);
     pop.hidden = true;
     yardPopOpen = false;
     var art = document.querySelector('#view-mansion .art');
@@ -5609,9 +5898,11 @@
     var input = $('ycInput');
     if (!input) return;
     var text = input.value.trim();
-    if (!text) { input.focus(); return; }
+    var ph = ycPhoto;
+    if (!text && !ph) { input.focus(); return; }
     input.value = '';
     setYcHint('', false);
+    if (ph) { setYcPhoto(null); sendMeetPhoto(text, ph, { yard: true, direct: !!direct }); return; }
     meetSend(text, { yard: true, direct: !!direct });
   }
 
@@ -6379,6 +6670,12 @@
         }
       });
     }
+    var mtPhotoBtn = $('mtPhotoBtn');
+    if (mtPhotoBtn) mtPhotoBtn.addEventListener('click', function () { pickPhotoFor('meeting'); });
+    var mtPhotoInput = $('mtPhotoInput');
+    if (mtPhotoInput) mtPhotoInput.addEventListener('change', function () { onPhotoPicked('meeting', mtPhotoInput); });
+    var mtPhotoClear = $('mtPhotoClear');
+    if (mtPhotoClear) mtPhotoClear.addEventListener('click', function () { setMeetPhoto(null); });
 
     /* 💬 마당 단톡방: 🎙️ 플로팅 버튼 → 입력 팝업(대화/지시/🎤음성/📞1호 통화) + 최근 대화 미니 로그 */
     var ycFab = $('ycFab');
@@ -6404,6 +6701,12 @@
     if (ycSendDirect) ycSendDirect.addEventListener('click', function () { sendYardMessage(true); });
     var ycMic = $('ycMic');
     if (ycMic) ycMic.addEventListener('click', toggleYardVoice);
+    var ycPhotoBtn = $('ycPhotoBtn');
+    if (ycPhotoBtn) ycPhotoBtn.addEventListener('click', function () { pickPhotoFor('yard'); });
+    var ycPhotoInput = $('ycPhotoInput');
+    if (ycPhotoInput) ycPhotoInput.addEventListener('change', function () { onPhotoPicked('yard', ycPhotoInput); });
+    var ycPhotoClear = $('ycPhotoClear');
+    if (ycPhotoClear) ycPhotoClear.addEventListener('click', function () { setYcPhoto(null); });
     var ycCall = $('ycCall');
     if (ycCall) ycCall.addEventListener('click', callOneFromYard);
     var ycRoomBtn = $('ycRoomBtn');
