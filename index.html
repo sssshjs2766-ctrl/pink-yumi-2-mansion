@@ -360,6 +360,10 @@
   /* 걷기는 4컷 스프라이트 프레임 교체(JS)로 움직이고, 정지 시에만 아주 약한 숨쉬기 */
   .pet.idle .pet-bob { animation: petBreathe 2.8s ease-in-out infinite alternate; }
   .pet.hop .pet-bob { animation: petHop .4s ease-out; }
+  /* v14: 말하는 캐릭터 살짝 강조 (발언 중 발광·확대·이름표 강조) */
+  .pet.speaking .pet-art { transform: scaleX(var(--dir, 1)) scale(1.07); }
+  .pet.speaking .pet-bob img { filter: brightness(1.07) drop-shadow(0 0 calc(var(--u) * 1.8) rgba(255, 224, 120, .9)); }
+  .pet.speaking .pet-tag { background: rgba(255, 205, 56, .95); color: #2A1E00; }
   @keyframes petBreathe {
     from { transform: scaleY(1); }
     to { transform: scaleY(1.015); }
@@ -674,6 +678,24 @@
     .yc-room-btn, .yc-pop-close { background: rgba(255, 255, 255, .12); }
   }
 
+  /* v14: 마당 입력 팝업 선택 칩 (전체 · @핑크1 · @핑크2 · @유미) */
+  .yc-tag-bar { display: flex; align-items: center; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .yc-tag {
+    flex: none; height: 27px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px;
+    background: rgba(255, 255, 255, .72); color: #4A4F57;
+    font: inherit; font-size: 11px; font-weight: 800; white-space: nowrap;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .yc-tag:active { transform: scale(.95); }
+  .yc-tag[data-yard-tag="pink1"] { color: #B45309; }
+  .yc-tag[data-yard-tag="pink2"] { color: #1D4ED8; }
+  .yc-tag[data-yard-tag="yumi"]  { color: #7E22CE; }
+  .yc-tag.on { background: #FFE87A; border-color: #E0A800; color: #3B2A00; }
+  @media (prefers-color-scheme: dark) {
+    .yc-tag { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .10); color: #D5D8DE; }
+    .yc-tag.on { background: rgba(245, 183, 46, .3); border-color: rgba(245, 183, 46, .85); color: #FFE7A6; }
+  }
   .yc-form { flex: none; display: flex; flex-direction: column; gap: 5px; }
   .yc-row { display: flex; align-items: center; gap: 6px; }
   .yc-photo-btn {
@@ -1857,12 +1879,28 @@
     z-index: 4; pointer-events: none;
   }
   .mt-face.picked .mt-pick-tag { opacity: 1; transform: translateX(-50%) scale(1); }
-  .mt-bar .mt-yumi-status {
+  .mt-bar-mid {
     flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  }
+  .mt-org {
+    margin: 0; padding: 0;
+    display: block;
+    font-size: 10.5px; font-weight: 800; line-height: 1.25;
+    color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mt-org-boss { color: #B45309; }
+  .mt-org-rest { color: var(--quiet); font-weight: 700; }
+  @media (prefers-color-scheme: dark) {
+    .mt-org-boss { color: #F5B26B; }
+  }
+  .mt-bar .mt-yumi-status {
+    flex: none; min-width: 0;
     margin: 0; padding: 0;
     background: transparent;
-    font-size: 11px; gap: 5px;
-    white-space: nowrap;
+    font-size: 10.5px; gap: 4px;
+    white-space: nowrap; overflow: hidden;
   }
   .mt-bar .mt-yumi-status [data-yumi-log] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mt-bar .mt-yumi-status .lamp-dot { width: 8px; height: 8px; border-width: 1.3px; }
@@ -1956,6 +1994,31 @@
     font-size: 12px; font-weight: 700; color: var(--text);
     border-top: 1px solid var(--fill-2);
   }
+  /* v14: 누구에게 말할지 선택 칩 (전체 · @핑크1 · @핑크2 · @유미) → 1명 고르면 그 사람만 1:1 대답 */
+  .mt-tag-bar {
+    flex: none;
+    display: flex; align-items: center; gap: 5px;
+    padding: 6px 10px;
+    background: var(--card);
+    border-top: 1px solid var(--fill-2);
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .mt-tag {
+    flex: none;
+    min-height: 30px; padding: 0 11px;
+    border: 1.5px solid transparent; border-radius: 999px;
+    background: var(--fill); color: var(--quiet);
+    font: inherit; font-size: 12px; font-weight: 800; line-height: 1;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .mt-tag:active { transform: scale(.95); }
+  .mt-tag[data-meet-tag="pink1"] { color: #C2610A; }
+  .mt-tag[data-meet-tag="pink2"] { color: #2563EB; }
+  .mt-tag[data-meet-tag="yumi"]  { color: #9333EA; }
+  .mt-tag.on { background: #FFF3C4; border-color: #E0A800; color: #3B2A00; box-shadow: 0 1px 6px rgba(224, 168, 0, .25); }
+  .mt-tag[data-meet-tag="all"].on { background: #FEE500; border-color: #D9C200; color: #191600; }
+  .mt-tag-hint { flex: 1 1 0; min-width: 0; text-align: right; font-size: 10.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mt-pick-clear {
     flex: none; min-height: 28px; padding: 0 10px;
     border: 0; border-radius: 999px;
@@ -2031,6 +2094,11 @@
     .mt-who.pink2 { color: #93B4FF; }
     .mt-who.yumi { color: #D0A2FF; }
     .mt-row.me .mt-photo-link { color: #4A3B00; }
+    .mt-tag[data-meet-tag="pink1"] { color: #F5B26B; }
+    .mt-tag[data-meet-tag="pink2"] { color: #93B4FF; }
+    .mt-tag[data-meet-tag="yumi"]  { color: #D0A2FF; }
+    .mt-tag.on { background: rgba(245, 183, 46, .24); border-color: rgba(245, 183, 46, .8); color: #FFE7A6; }
+    .mt-tag[data-meet-tag="all"].on { background: #E6CF00; border-color: #E6CF00; color: #171400; }
   }
   @media (max-width: 600px) {
     .mt-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
@@ -2038,6 +2106,7 @@
     .mt-face + .mt-face { margin-left: -6px; }
     .mt-tasks-long { display: none; }
     .mt-tasks-short { display: inline; }
+    .mt-org-rest { display: none; }
   }
   @media (max-width: 420px) {
     .mt-bar .mt-yumi-status { font-size: 10.5px; }
@@ -2197,6 +2266,12 @@
         <button type="button" class="yc-room-btn" id="ycRoomBtn" title="작전 회의실 전체 화면(전체 대화·작업 목록) 열기">📋 회의실</button>
         <button type="button" class="yc-pop-close" id="ycPopClose" aria-label="입력창 닫기">✕</button>
       </div>
+      <div class="yc-tag-bar" id="ycTagBar" role="group" aria-label="누구에게 말할지 선택 — 전체 또는 한 사람만 지정해 1:1 대화">
+        <button type="button" class="yc-tag on" data-yard-tag="all" aria-pressed="true" title="전체 — 3인이 핑퐁으로 답해요">전체</button>
+        <button type="button" class="yc-tag" data-yard-tag="pink1" aria-pressed="false" title="@핑크1 — 핑크 1호 한 사람만 답해요">@핑크1</button>
+        <button type="button" class="yc-tag" data-yard-tag="pink2" aria-pressed="false" title="@핑크2 — 핑크 2호 한 사람만 답해요">@핑크2</button>
+        <button type="button" class="yc-tag" data-yard-tag="yumi" aria-pressed="false" title="@유미 — 유미 한 사람만 답해요">@유미</button>
+      </div>
       <form class="yc-form" id="ycForm" autocomplete="off">
         <div class="yc-photo-prev" id="ycPhotoPrev" hidden>
           <img id="ycPhotoThumb" alt="첨부할 사진 미리보기">
@@ -2235,18 +2310,18 @@
       <button class="back-btn mt-back" type="button" data-back aria-label="마당으로 나가기" title="마당으로 나가기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-left"></use></svg>
       </button>
-      <div class="mt-faces" role="group" aria-label="회의실 멤버 4명 — 누르면 콕 지목">
-        <button type="button" class="mt-face" data-meet-pick="pink1" aria-pressed="false" aria-label="핑크 1호 — 총괄 실행. 누르면 콕 지목">
+      <div class="mt-faces" role="group" aria-label="회의실 멤버 4명 — 👑 총괄 핑크1호 · 조사 핑크2호 · 기획 유미. 누르면 그 한 사람과 1:1 대화">
+        <button type="button" class="mt-face" data-meet-pick="pink1" aria-pressed="false" aria-label="핑크 1호 — 총괄·실행 리드. 누르면 핑크 1호 한 사람에게만 말함">
           <span class="mt-face-ava"><img src="stand_pink1.png" alt=""></span>
           <span class="lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
           <span class="mt-pick-tag" aria-hidden="true">콕</span>
         </button>
-        <button type="button" class="mt-face" data-meet-pick="pink2" aria-pressed="false" aria-label="핑크 2호 — 협업·검토. 누르면 콕 지목">
+        <button type="button" class="mt-face" data-meet-pick="pink2" aria-pressed="false" aria-label="핑크 2호 — 조사·초안·교차검증. 누르면 핑크 2호 한 사람에게만 말함">
           <span class="mt-face-ava"><img src="stand_pink2.png" alt=""></span>
           <span class="lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
           <span class="mt-pick-tag" aria-hidden="true">콕</span>
         </button>
-        <button type="button" class="mt-face" data-meet-pick="yumi" aria-pressed="false" aria-label="유미 — 기획·기록. 누르면 콕 지목">
+        <button type="button" class="mt-face" data-meet-pick="yumi" aria-pressed="false" aria-label="유미 — 기획·구조·리스크 점검. 누르면 유미 한 사람에게만 말함">
           <span class="mt-face-ava"><img src="stand_yumi.png" alt=""></span>
           <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
           <span class="mt-pick-tag" aria-hidden="true">콕</span>
@@ -2257,10 +2332,15 @@
           <span class="mt-pick-tag" aria-hidden="true">전체</span>
         </button>
       </div>
-      <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
-        <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-        <span data-yumi-log>유미 · 외부 연결</span>
-      </p>
+      <div class="mt-bar-mid">
+        <p class="mt-org" id="mtOrg" title="핑크유미2 전용 3인 총괄 조직 — 핑크 1호 총괄·실행 리드 · 핑크 2호 조사·초안·교차검증 · 유미 기획·구조·리스크 점검">
+          <span class="mt-org-boss">👑 총괄: 핑크1호</span><span class="mt-org-rest"> · 🔎 조사: 핑크2호 · 🗂 기획: 유미</span>
+        </p>
+        <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
+          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+          <span data-yumi-log>유미 · 외부 연결</span>
+        </p>
+      </div>
       <details class="mt-tasks" id="mtTasks">
         <summary class="mt-tasks-sum" aria-label="진행 중인 작업 목록 펼치기" title="진행 중인 작업 보기">
           <span aria-hidden="true">📋</span>
@@ -2284,9 +2364,12 @@
 
     <div class="mt-chat">
       <div class="mt-log" id="mtLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="회의실 대화 내용"></div>
-      <div class="mt-pick-bar" id="mtPickBar" hidden>
-        <span id="mtPickTxt">🎯 핑크 1호 콕 지목됨 — 다음 한마디는 핑크 1호가 먼저 답해요</span>
-        <button type="button" class="mt-pick-clear" id="mtPickClear">해제</button>
+      <div class="mt-tag-bar" id="mtTagBar" role="group" aria-label="누구에게 말할지 선택 — 전체 또는 한 사람만 지정해 1:1 대화">
+        <button type="button" class="mt-tag on" data-meet-tag="all" aria-pressed="true" title="전체 — 3인이 핑퐁으로 답해요">전체</button>
+        <button type="button" class="mt-tag" data-meet-tag="pink1" aria-pressed="false" title="@핑크1 — 핑크 1호 한 사람만 답해요">@핑크1</button>
+        <button type="button" class="mt-tag" data-meet-tag="pink2" aria-pressed="false" title="@핑크2 — 핑크 2호 한 사람만 답해요">@핑크2</button>
+        <button type="button" class="mt-tag" data-meet-tag="yumi" aria-pressed="false" title="@유미 — 유미 한 사람만 답해요">@유미</button>
+        <span class="mt-tag-hint" id="mtTagHint">전체가 핑퐁으로 답해요</span>
       </div>
       <div class="mt-photo-prev" id="mtPhotoPrev" hidden>
         <img id="mtPhotoThumb" alt="첨부할 사진 미리보기">
@@ -2633,6 +2716,8 @@
   var RELAY_REPLY_STEP_MS = 500;   /* 대답 간격: 0.5 · 1.0 · 1.5초 */
   var RELAY_REPLY_MS = 6000;       /* 대답 말풍선 유지 (6초 — 읽기 좋게 충분히) */
   var RELAY_SUMMON_MAX_WAIT = 1400; /* 다가와 멈추기 기다리는 최대 시간 */
+  var TURN_GAP_MIN = 700;           /* v14 핑퐁 대화: 턴 간격 최소 0.7초 */
+  var TURN_GAP_MAX = 1000;          /* v14 핑퐁 대화: 턴 간격 최대 1.0초 */
   var WALK_FRAME_MS = 160;   /* 걷기 프레임 전환(140~180ms) */
   var ROOM_IDS = ['meeting', 'storage', 'members'];
   var STATUS_CLASS = { '대기': 'wait', '진행중': 'doing', '완료': 'done', '확인필요': 'need', '처리중': 'doing', '안내': 'info', '보류': 'hold' };
@@ -3705,6 +3790,7 @@
     }
   }
 
+  /* v14: action=instant 응답의 3인 총괄 핑퐁(turns)을 보여 준 뒤 최종 결과 안내를 이어 붙인다 */
   function sendBridgeAdd(payload, localId) {
     var base = loadBridgeUrl();
     if (!base) return Promise.resolve(null);
@@ -3718,23 +3804,37 @@
       var newId = res.taskId || (task && task.id) || '';
       var noTxt = newId || '새 작업';
       if (isInstantResult_(res)) {
-        /* ⚡ 1단계 즉석 완료 — 저택에서 바로 완성해 드라이브에 저장 */
+        /* ⚡ 1단계 즉석 완료 — 3인 총괄 핑퐁(turns)을 먼저 보여 주고 완성 결과를 안내 */
         var title = res.title || '';
+        var iTurns = normAiTurns_(res);
         applyInstantToLocalTask_(localId, res);
-        updateMeetSysForLocal_(localId, '⚡ 저택에서 바로 완성 → 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)');
         markMeetActionInstant_(localId, res);
-        setNotice('⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' · ' + noTxt + ' 완료 · ' + title : ' · ' + noTxt + ' 완료'));
-        if (currentView === 'mansion') {
-          var bub = '⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' 「' + title + '」' : '');
-          showBubble('pink1', bub, RELAY_REPLY_MS, relayGen);
-          setYcHint(bub, false);
-        }
-        renderMeetLog();
+        var finishInstant = function () {
+          updateMeetSysForLocal_(localId, '⚡ 저택에서 바로 완성 → 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)');
+          setNotice('⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' · ' + noTxt + ' 완료 · ' + title : ' · ' + noTxt + ' 완료'));
+          if (currentView === 'mansion') {
+            var bub = '⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' 「' + title + '」' : '');
+            showBubble('pink1', bub, RELAY_REPLY_MS, relayGen);
+            setYcHint(bub, false);
+          }
+          renderMeetLog();
+        };
+        if (iTurns.length) relayMeetTurns(iTurns, finishInstant); else finishInstant();
         return bridgeLoad(false).then(function () { return res; });
       }
-      /* 📋 2단계 넘김 — 시트에 '대기' 행으로 올려 핑크 1호(5분 감시)·유미가 처리 */
-      setNotice('📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리)' + (code ? ' · ' + code : ''));
-      updateMeetSysForLocal_(localId, '📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리) · 대상 ' + ((payload && payload.target) || '전체'));
+      /* 📋 2단계 넘김 — 3인 총괄 분배·의견(turns)을 보여 준 뒤 시트 '대기' 행 안내 (핑크 1호 5분 감시가 이어받음) */
+      var hTurns = normAiTurns_(res);
+      var finishHandoff = function () {
+        setNotice('📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리)' + (code ? ' · ' + code : ''));
+        updateMeetSysForLocal_(localId, '📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리) · 대상 ' + ((payload && payload.target) || '전체') + (res.teamSummary ? ' · 3인 총괄 의견 첨부' : ''));
+        if (hTurns.length) {
+          var curH = loadMeet();
+          curH.push({ id: 'sys' + Date.now() + Math.floor(Math.random() * 100), type: 'sys', text: '📋 3인 총괄 분배·의견을 시트 ' + noTxt + ' 결과요약·비고에 남겼어요' });
+          saveMeet(curH);
+        }
+        renderMeetLog();
+      };
+      if (hTurns.length) relayMeetTurns(hTurns, finishHandoff); else finishHandoff();
       return bridgeLoad(false).then(function () { return res; });
     }).catch(function (err) {
       pendingPosts--;
@@ -4320,7 +4420,7 @@
       ]
     },
     pink2: {
-      name: '핑크 2호', role: '세컨드 피클 (협업·검토)', target: '핑크 2호', avatar: 'stand_pink2.png',
+      name: '핑크 2호', role: '피클 · 조사·초안·교차검증', target: '핑크 2호', avatar: 'stand_pink2.png',
       placeholder: '핑크 2호에게 할 말을 적어 주세요',
       stand: 'stand_pink2.png',
       frames: ['walk_pink2_1.png', 'walk_pink2_2.png', 'walk_pink2_3.png', 'walk_pink2_4.png'],
@@ -4345,7 +4445,7 @@
       ]
     },
     yumi: {
-      name: '유미', role: '다락방 운영자 (기획·기록)', target: '유미', avatar: 'stand_yumi.png',
+      name: '유미', role: '총괄실장 · 기획·구조·리스크 점검', target: '유미', avatar: 'stand_yumi.png',
       placeholder: '유미에게 할 말을 적어 주세요',
       stand: 'stand_yumi.png',
       frames: ['walk_yumi_1.png', 'walk_yumi_2.png', 'walk_yumi_3.png', 'walk_yumi_4.png'],
@@ -4499,6 +4599,7 @@
     pets.forEach(function (p) {
       p.talk = false;
       p.el.classList.remove('talking');
+      p.el.classList.remove('speaking');
       updateZ(p);
     });
   }
@@ -4588,7 +4689,7 @@
     if (i >= 0) ybActive.splice(i, 1);
     st.el.classList.remove('show');
     var p = petByWho(who);
-    if (p) { p.talk = false; p.el.classList.remove('talking'); updateZ(p); }
+    if (p) { p.talk = false; p.el.classList.remove('talking'); p.el.classList.remove('speaking'); updateZ(p); }
     if (!instant) ybLayout();
   }
 
@@ -4692,6 +4793,7 @@
     ybMeasure(st);
     p.talk = true;
     p.el.classList.add('talking');   /* 말풍선이 뜨는 동안 머리 위 상태 전구는 잠시 숨김 */
+    if (who !== 'boss') { p.el.classList.add('speaking'); speakNudge(p); }   /* v14: 발언자 강조 + 중앙 쪽으로 살짝 이동 */
     ybLayout();
     var el = st.el, mySeq = st.seq;
     requestAnimationFrame(function () {
@@ -4775,6 +4877,25 @@
 
   function dogsHeedBoss(amount) {
     ALL_PETS.forEach(function (w) { stepTowardBoss(petByWho(w), amount); });
+  }
+
+  /* v14: 말하는 캐릭터가 중앙 쪽으로 2.2u 정도 살짝 다가와 말하는 느낌 */
+  function speakNudge(p) {
+    if (!p || p.who === 'boss' || p.dragging) return;
+    if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
+    var dx = 50 - p.x;
+    if (Math.abs(dx) < 1.2) return;
+    var want = p.x + (dx > 0 ? 1 : -1) * 2.2;
+    var c = clampToYardGroup(want, p.y, p.group);
+    if (distU(c.x, c.y, p.x, p.y) < 0.3) return;
+    p.companion = false;
+    p.summoned = false;
+    p.tx = c.x; p.ty = c.y; p.hasTarget = true;
+    p.route = null; p.routeIdx = 0;
+    p.walkDeadline = (lastFrameTs || Date.now()) + 1600;
+    p.targetSpeed = p.baseSpeed * 1.8;
+    p.restUntil = 0;
+    p.faceBossAfter = false;
   }
 
   /* 대장님 말풍선 → (부름받은 강아지가 다가와 멈추면) replies([[who, text], ...])를 0.5초 간격으로 띄운다 */
@@ -5076,10 +5197,10 @@
   var MEET_KEY = 'pinkyumi2_meeting_chat_v1';
   var MEET_ORDER = ['pink1', 'pink2', 'yumi'];
   var MEET_PEOPLE = {
-    boss:  { name: '대장님',   role: '회의 진행',   avatar: 'stand_boss.png' },
-    pink1: { name: '핑크 1호', role: '총괄 실행',   avatar: 'stand_pink1.png' },
-    pink2: { name: '핑크 2호', role: '협업 · 검토', avatar: 'stand_pink2.png' },
-    yumi:  { name: '유미',     role: '기획 · 기록', avatar: 'stand_yumi.png' }
+    boss:  { name: '대장님',   role: '총괄 지휘',               avatar: 'stand_boss.png' },
+    pink1: { name: '핑크 1호', role: '총괄 · 실행 리드',        avatar: 'stand_pink1.png' },
+    pink2: { name: '핑크 2호', role: '조사 · 초안 · 교차검증',  avatar: 'stand_pink2.png' },
+    yumi:  { name: '유미',     role: '기획 · 구조 · 리스크 점검', avatar: 'stand_yumi.png' }
   };
   var MEET_CATS = [
     { k: 'exec', re: EXEC_RE },
@@ -5249,7 +5370,8 @@
       ]
     }
   };
-  var meetPick = null;        /* 콕 지목한 멤버 (null이면 전체) */
+  var meetPick = null;        /* 회의실에서 고른 1:1 대상 (null이면 전체) */
+  var yardPick = null;        /* 마당에서 고른 1:1 대상 (null이면 전체) */
   var meetTyping = {};        /* 지금 입력 중인 멤버 */
   var meetTimers = [];
   var meetBusyUntil = 0;      /* 앞 메시지 답장이 끝나는 시각 */
@@ -5463,29 +5585,107 @@
     updateYardTaskChip();
   }
 
+  /* v14: @태그(@핑크1·@1호·@핑크1호·@핑크2·@2호·@핑크2호·@유미)로 1명만 콕 지정 */
+  function parseAtTag(text) {
+    var t = String(text || '');
+    if (/@\s*(핑크\s*1\s*호?|핑크1|1\s*호|pink\s*1|pink1)/i.test(t)) return 'pink1';
+    if (/@\s*(핑크\s*2\s*호?|핑크2|2\s*호|pink\s*2|pink2)/i.test(t)) return 'pink2';
+    if (/@\s*(유미|yumi)/i.test(t)) return 'yumi';
+    return '';
+  }
+
   function updateMeetPickUI() {
     each(document.querySelectorAll('[data-meet-pick]'), function (b) {
       var on = b.dataset.meetPick === meetPick;
       b.classList.toggle('picked', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    var bar = $('mtPickBar');
-    var txt = $('mtPickTxt');
+    each(document.querySelectorAll('[data-meet-tag]'), function (b) {
+      var on = (meetPick || 'all') === b.dataset.meetTag;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var hint = $('mtTagHint');
     var input = $('mtInput');
     if (meetPick && MEET_PEOPLE[meetPick]) {
       var nm = MEET_PEOPLE[meetPick].name;
-      if (bar) bar.hidden = false;
-      if (txt) txt.textContent = '🎯 ' + nm + ' 콕 지목됨 — 다음 한마디는 ' + nm + '가 먼저 답해요';
-      if (input) input.placeholder = nm + '에게 콕 집어 말하기 (Enter = 전송)';
+      if (hint) hint.textContent = nm + ' 1명만 답해요 (1:1)';
+      if (input) input.placeholder = nm + '에게만 말하기 (Enter = 전송)';
     } else {
-      if (bar) bar.hidden = true;
-      if (input) input.placeholder = '대장님, 한 줄 치고 보내면 셋이 차례로 답해요 (Enter = 전송)';
+      if (hint) hint.textContent = '전체가 핑퐁으로 답해요';
+      if (input) input.placeholder = '대장님, 한 줄 치고 보내면 셋이 차례로 답해요 (@핑크1·@핑크2·@유미 = 1:1)';
     }
   }
 
   function setMeetPick(who) {
-    meetPick = (who && MEET_PEOPLE[who] && who !== 'boss' && who !== meetPick) ? who : null;
+    if (!who || who === 'boss' || !MEET_PEOPLE[who]) { meetPick = null; updateMeetPickUI(); return; }
+    meetPick = (who === meetPick) ? null : who;
     updateMeetPickUI();
+  }
+
+  function updateYardTagUI() {
+    each(document.querySelectorAll('[data-yard-tag]'), function (b) {
+      var on = (yardPick || 'all') === b.dataset.yardTag;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var inp = $('ycInput');
+    if (inp) {
+      inp.placeholder = (yardPick && MEET_PEOPLE[yardPick])
+        ? (MEET_PEOPLE[yardPick].name + '에게만 말하기 (Enter = 보내기)')
+        : '할 말을 적거나 🎤로 말해요 (@핑크1·@핑크2·@유미 = 1:1)';
+    }
+  }
+
+  /* AI 응답 정규화: turns([{speaker,text}]) 우선, 없으면 예전 replies([{who,text}]) 사용 */
+  function normAiSpeak_(v) {
+    var s = String(v == null ? '' : v).toLowerCase().replace(/\s+/g, '');
+    if (s === 'pink1' || /핑크1|1호|^p1$/.test(s)) return 'pink1';
+    if (s === 'pink2' || /핑크2|2호|^p2$/.test(s)) return 'pink2';
+    if (s === 'yumi' || /유미/.test(s)) return 'yumi';
+    return '';
+  }
+  function normAiTurns_(data) {
+    var out = [];
+    var arr = (data && Array.isArray(data.turns)) ? data.turns : [];
+    arr.forEach(function (it) {
+      if (!it) return;
+      var who = normAiSpeak_(it.speaker || it.who || it.from);
+      var text = String(it.text || '').replace(/\s+/g, ' ').trim();
+      if (who && text) out.push({ who: who, text: text });
+    });
+    if (!out.length) {
+      var reps = (data && Array.isArray(data.replies)) ? data.replies : [];
+      reps.forEach(function (it) {
+        if (!it) return;
+        var who = normAiSpeak_(it.who || it.speaker);
+        var text = String(it.text || '').replace(/\s+/g, ' ').trim();
+        if (who && text) out.push({ who: who, text: text });
+      });
+    }
+    return out;
+  }
+
+  /* turns를 회의실 로그에 0.7~1.0초 간격으로 차례로 쌓고(입력 중 표시 → 말풍선), 마당이면 캐릭터 말풍선으로도 띄운다 */
+  function relayMeetTurns(turns, done) {
+    if (!turns || !turns.length) { if (typeof done === 'function') done(); return; }
+    var at = Math.max(Date.now(), meetBusyUntil) + 300;
+    turns.forEach(function (t, i) {
+      var replyAt = at;
+      var isLast = (i === turns.length - 1);
+      meetLater(function () { setMeetTyping(t.who, true); renderMeetLog(); }, Math.max(0, replyAt - 320));
+      meetLater(function () {
+        var cur = loadMeet();
+        cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: t.who, text: t.text, ts: Date.now(), ai: true });
+        saveMeet(cur);
+        setMeetTyping(t.who, false);
+        renderMeetLog();
+        yardRelayReply(t.who, t.text, yardRelayGen);
+        if (isLast && typeof done === 'function') meetLater(done, 450);
+      }, replyAt);
+      at = replyAt + TURN_GAP_MIN + Math.floor(Math.random() * (TURN_GAP_MAX - TURN_GAP_MIN + 1));
+    });
+    meetBusyUntil = at + 500;
   }
 
   function showMeetingRoom() {
@@ -5534,55 +5734,60 @@
      실패(오류·타임아웃)하면 안내를 살짝 띄우고 MEET_BANK 고정 문장으로 자연스럽게 넘어간다. */
   function meetAskAi(baseUrl, text, o, img) {
     var seq = ++meetAiSeq;
-    MEET_ORDER.forEach(function (w) { setMeetTyping(w, true); });
+    var soloWho = o.target || '';            /* 1:1 단독 대상이면 그 1명만 입력 중 표시·답변 */
+    var typingWho = soloWho ? [soloWho] : MEET_ORDER.slice();
+    typingWho.forEach(function (w) { setMeetTyping(w, true); });
     renderMeetLog();
 
     var payload = {
       action: 'chat',
       text: text,
       history: o.history,
-      target: o.first || '',
+      target: soloWho,
       direct: false
     };
     if (img && img.b64) payload.image = { data: img.b64, mime: img.mime || 'image/jpeg' };
     bridgeChat(baseUrl, payload).then(function (data) {
       if (seq !== meetAiSeq) return;          /* 그 사이 새 메시지가 나갔으면 이 응답은 무시 */
-      MEET_ORDER.forEach(function (w) { setMeetTyping(w, false); });
+      typingWho.forEach(function (w) { setMeetTyping(w, false); });
 
-      var replies = (data.replies || []).filter(function (r) {
-        return r && r.text && MEET_ORDER.indexOf(r.who) >= 0;
-      });
-      if (!replies.length) throw makeErr_('server', 'AI 응답에 대답이 없어요');
-      if (replies.some(function (r) { return r.who === 'yumi'; })) noteYumiAiReply(Date.now());
+      var turns = normAiTurns_(data);
+      if (soloWho) {
+        /* 1:1 지정: 혹시 다른 사람 발언이 섞여 와도 대상 1명의 답변 1개만 보여 준다 */
+        var onlyT = turns.filter(function (t) { return t.who === soloWho; });
+        turns = onlyT.length ? [onlyT[0]] : (turns.length ? [{ who: soloWho, text: turns[0].text }] : []);
+      }
+      if (!turns.length) throw makeErr_('server', 'AI 응답에 대답이 없어요');
+      if (turns.some(function (t) { return t.who === 'yumi'; })) noteYumiAiReply(Date.now());
 
       var needChip = !!data.shouldCreateTask || o.exec;
       var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text;
 
       var at = Math.max(Date.now(), meetBusyUntil) + 250;
-      replies.forEach(function (r, i) {
+      turns.forEach(function (t, i) {
         var replyAt = at;
-        var isLast = (i === replies.length - 1);
+        var isLast = (i === turns.length - 1);
         meetLater(function () {
-          setMeetTyping(r.who, true);
+          setMeetTyping(t.who, true);
           renderMeetLog();
         }, Math.max(0, replyAt - 320));
         meetLater(function () {
           var cur = loadMeet();
-          cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: r.who, text: r.text, ts: Date.now(), ai: true });
+          cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: t.who, text: t.text, ts: Date.now(), ai: true, turn: (turns.length > 1 ? (i + 1) : undefined), turnTotal: (turns.length > 1 ? turns.length : undefined) });
           if (needChip && isLast) {
             cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: taskText, target: o.targetName, done: false });
           }
           saveMeet(cur);
-          setMeetTyping(r.who, false);
+          setMeetTyping(t.who, false);
           renderMeetLog();
-          if (o.fromYard) yardRelayReply(r.who, r.text, yardRelayGen);
+          if (o.fromYard) yardRelayReply(t.who, t.text, yardRelayGen);
         }, replyAt);
-        at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
+        at = replyAt + TURN_GAP_MIN + Math.floor(Math.random() * (TURN_GAP_MAX - TURN_GAP_MIN + 1));  /* 핑퐁 간격 0.7~1.0초 */
       });
       meetBusyUntil = at;
     }).catch(function (err) {
       if (seq !== meetAiSeq) return;
-      MEET_ORDER.forEach(function (w) { setMeetTyping(w, false); });
+      typingWho.forEach(function (w) { setMeetTyping(w, false); });
       var why = bridgeErrorText(err);
       var msg = 'AI 응답을 못 받아 기본 대답으로 답했어요. (' + why + ')';
       setNotice(msg);
@@ -5631,18 +5836,19 @@
     var fromYard = !!opts.yard;
     var direct = !!opts.direct;
     var now = Date.now();
-    var pick = fromYard ? null : meetPick;
+    var chipPick = fromYard ? yardPick : meetPick;       /* 선택 칩으로 고른 1:1 대상 (유지됨) */
+    var atTag = parseAtTag(text);                        /* @핑크1·@1호·@핑크2·@2호·@유미 태그 */
+    var solo = chipPick || atTag || '';                  /* 있으면 그 1명만 대답 */
     var history = meetAiHistory();          /* 이번 말을 넣기 전의 최근 대화 */
     var list = meetSeed();
-    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '', direct: direct || undefined });
+    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: solo || '', direct: direct || undefined });
     saveMeet(list);
-    if (!fromYard) setMeetPick(null);      /* 한마디 보내면 지목은 풀린다 */
 
     var exec = direct || EXEC_RE.test(text);
     var cat = meetCategory(text);
     var mention = meetMention(text);
-    var first = pick || mention || '';
-    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
+    var first = solo || mention || '';
+    var order = solo ? [solo] : (first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice());
     var targetName = first ? MEET_PEOPLE[first].name : '전체';
 
     if (fromYard) yardRelayStart(text);
@@ -5651,7 +5857,7 @@
     var bridgeUrl = loadBridgeUrl();
     if (direct) {
       meetAiSeq++;                           /* 대기 중이던 AI 응답은 버린다 */
-      meetScheduleBank(text, order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: pick, targetName: targetName });
+      meetScheduleBank(text, order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: solo, targetName: targetName });
       pushTaskToWorkroom(text, { target: targetName }, function (t) {
         var cur = loadMeet();
         var bridgeOn = !!loadBridgeUrl();
@@ -5663,11 +5869,12 @@
         renderMeetLog();
       });
     } else if (bridgeUrl) {
-      /* 브릿지 연결됨 → 진짜 Gemini AI 3인 대답 (실패 시 자동으로 MEET_BANK 대체) */
-      meetAskAi(bridgeUrl, text, { fromYard: fromYard, first: first, order: order, exec: exec, cat: cat, pick: pick, targetName: targetName, history: history });
+      /* 브릿지 연결됨 → 진짜 Gemini AI 대화.
+         solo(칩 선택 또는 @태그)면 그 1명만 1:1 대답, 전체면 3인이 4~6턴 핑퐁 대화 (실패 시 MEET_BANK 대체) */
+      meetAskAi(bridgeUrl, text, { fromYard: fromYard, first: first, target: solo, order: order, exec: exec, cat: cat, pick: solo, targetName: targetName, history: history });
     } else {
       meetAiSeq++;
-      meetScheduleBank(text, order, { fromYard: fromYard, direct: false, exec: exec, cat: cat, pick: pick, targetName: targetName });
+      meetScheduleBank(text, order, { fromYard: fromYard, direct: false, exec: exec, cat: cat, pick: solo, targetName: targetName });
     }
     renderMeetLog();
   }
@@ -5764,22 +5971,22 @@
     var fromYard = !!opts.yard;
     var direct = !!opts.direct;
     var now = Date.now();
-    var pick = fromYard ? null : meetPick;
+    var chipPick = fromYard ? yardPick : meetPick;
     var caption = String(text || '').trim();
+    var solo = chipPick || (caption ? parseAtTag(caption) : '') || '';
     var history = meetAiHistory();
     var meId = 'me' + now + Math.floor(Math.random() * 1000);
     var list = meetSeed();
-    list.push({ id: meId, type: 'me', from: 'boss', text: caption, img: ph.thumb, ts: now, to: pick || '', direct: direct || undefined });
+    list.push({ id: meId, type: 'me', from: 'boss', text: caption, img: ph.thumb, ts: now, to: solo || '', direct: direct || undefined });
     saveMeet(list);
-    if (!fromYard) setMeetPick(null);
     if (fromYard) yardRelayStart(caption || '📷 사진을 보냈어요');
     renderMeetLog();
 
     var exec = direct || EXEC_RE.test(caption);
     var cat = caption ? meetCategory(caption) : 'review';
     var mention = caption ? meetMention(caption) : '';
-    var first = pick || mention || '';
-    var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
+    var first = solo || mention || '';
+    var order = solo ? [solo] : (first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice());
     var targetName = first ? MEET_PEOPLE[first].name : '전체';
     var bridgeUrl = loadBridgeUrl();
 
@@ -5803,7 +6010,7 @@
     if (direct) {
       /* 📋 지시 + 사진: 드라이브에 올린 링크를 지시 내용에 붙여 작업 등록 */
       meetAiSeq++;
-      meetScheduleBank(caption || '사진 확인', order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: pick, targetName: targetName });
+      meetScheduleBank(caption || '사진 확인', order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: solo, targetName: targetName });
       var finishDirect = function (url) {
         var body = (caption || '사진 확인·정리해줘') + (url ? ' (사진: ' + url + ')' : '');
         pushTaskToWorkroom(body, { target: targetName }, function (t) {
@@ -5839,10 +6046,10 @@
       }).catch(function (err) {
         pushSys('📷 사진 드라이브 저장 실패 — ' + bridgeErrorText(err));
       });
-      meetAskAi(bridgeUrl, caption || '방금 보낸 이 사진 어때?', { fromYard: fromYard, first: first, order: order, exec: exec, cat: cat, pick: pick, targetName: targetName, history: history }, ph);
+      meetAskAi(bridgeUrl, caption || '방금 보낸 이 사진 어때?', { fromYard: fromYard, first: first, target: solo, order: order, exec: exec, cat: cat, pick: solo, targetName: targetName, history: history }, ph);
     } else {
       meetAiSeq++;
-      meetScheduleBank(caption || '사진을 보냈어요', order, { fromYard: fromYard, direct: false, exec: false, cat: cat, pick: pick, targetName: targetName });
+      meetScheduleBank(caption || '사진을 보냈어요', order, { fromYard: fromYard, direct: false, exec: false, cat: cat, pick: solo, targetName: targetName });
       pushSys('📷 로컬 모드 — 사진은 브릿지 연결 시 드라이브 ‘02_진행·시안’ 폴더에 저장돼요.');
     }
   }
@@ -6726,6 +6933,23 @@
     });
     var mtPickClear = $('mtPickClear');
     if (mtPickClear) mtPickClear.addEventListener('click', function () { setMeetPick(null); });
+    /* v14: 누구에게 말할지 선택 칩 (전체 · @핑크1 · @핑크2 · @유미) — 회의실 */
+    each(document.querySelectorAll('[data-meet-tag]'), function (b) {
+      b.addEventListener('click', function () {
+        var tag = b.dataset.meetTag;
+        meetPick = (tag && tag !== 'all' && MEET_PEOPLE[tag]) ? tag : null;
+        updateMeetPickUI();
+      });
+    });
+    /* v14: 마당 선택 칩 */
+    each(document.querySelectorAll('[data-yard-tag]'), function (b) {
+      b.addEventListener('click', function () {
+        var tag = b.dataset.yardTag;
+        yardPick = (tag && tag !== 'all' && MEET_PEOPLE[tag]) ? tag : null;
+        updateYardTagUI();
+      });
+    });
+    updateYardTagUI();
     var mtForm = $('mtForm');
     if (mtForm) mtForm.addEventListener('submit', function (e) { e.preventDefault(); sendMeetMessage(); });
     var mtInput = $('mtInput');

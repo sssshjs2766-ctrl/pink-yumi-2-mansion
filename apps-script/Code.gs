@@ -402,6 +402,7 @@ function addTask_(ss, sheet, layout, body) {
   if (noteIn) noteParts.push(noteIn);
   noteParts.push('웹앱 등록');
   var noteOut = noteParts.join(' · ');
+  var summaryIn = (typeof body.summary === 'string') ? trim_(body.summary) : '';
 
   var out = [];
   for (var k = 0; k < width; k++) out.push('');
@@ -410,12 +411,14 @@ function addTask_(ss, sheet, layout, body) {
   out[c.assignee] = assignee;
   out[c.status] = '대기';
   out[c.task] = contentOut;
-  out[c.summary] = '';
+  out[c.summary] = summaryIn;
   out[c.link] = '';
   out[c.completedAt] = '';
   out[c.note] = noteOut;
 
   sheet.getRange(targetRow, 1, 1, width).setValues([out]);
+  /* B열(등록시각)은 텍스트(@) 서식으로 다시 써서 자동 날짜 변환(+9시간 틀어짐)을 막는다 */
+  setStampCell_(sheet, targetRow, c.createdAt + 1, stamp);
 
   return {
     ok: true,
@@ -428,7 +431,7 @@ function addTask_(ss, sheet, layout, body) {
       assignee: assignee,
       status: '대기',
       task: contentOut,
-      summary: '',
+      summary: summaryIn,
       link: '',
       completedAt: '',
       note: noteOut,
@@ -458,15 +461,17 @@ function updateTask_(ss, sheet, layout, body) {
 
   var rowNum = target.row;
   var cur = sheet.getRange(rowNum, 1, 1, width).getValues()[0];
+  var createdAtText = trim_(cellText_(cur[c.createdAt], tz));   /* 다시 쓸 때도 텍스트 그대로 유지 */
   var changed = [];
   var stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
+  var stampCompleted = false;
 
   if (typeof body.status === 'string' && trim_(body.status)) {
     var newStatus = normalizeStatus_(body.status);
     var oldStatus = normalizeStatus_(cellText_(cur[c.status], tz));
     cur[c.status] = newStatus;
     changed.push('상태');
-    if (newStatus === '완료' && oldStatus !== '완료') cur[c.completedAt] = stamp;
+    if (newStatus === '완료' && oldStatus !== '완료') { cur[c.completedAt] = stamp; stampCompleted = true; }
   }
   if (typeof body.summary === 'string' || typeof body.report === 'string') {
     cur[c.summary] = (typeof body.summary === 'string') ? body.summary : body.report;
@@ -486,7 +491,11 @@ function updateTask_(ss, sheet, layout, body) {
   }
   if (!changed.length) return { ok: false, error: '수정할 내용(status·summary·link·assignee·note)이 없어요.' };
 
+  var completedAtText = stampCompleted ? stamp : trim_(cellText_(cur[c.completedAt], tz));
   sheet.getRange(rowNum, 1, 1, width).setValues([cur]);
+  /* B열(등록시각)·H열(완료시각)은 텍스트(@) 서식으로 다시 써서 자동 날짜 변환(+9시간 틀어짐)을 막는다 */
+  if (createdAtText) setStampCell_(sheet, rowNum, c.createdAt + 1, createdAtText);
+  if (completedAtText) setStampCell_(sheet, rowNum, c.completedAt + 1, completedAtText);
 
   return {
     ok: true,
@@ -837,6 +846,120 @@ function errorMessage_(err) {
 }
 
 /* ========================================================================== */
+/* 핑크유미2 전용 3인 총괄 조직 (v14)                                            */
+/*   핑크 1호 = 총괄·실행 리드 / 핑크 2호 = 조사·초안·교차검증 / 유미 = 기획·구조·리스크 */
+/* ========================================================================== */
+
+var ORG_ROLES = {
+  pink1: { name: '핑크 1호', role: '총괄 · 실행 리드', duty: '지시 접수 → 역할 분배 → 코딩·배포·문서·시트/드라이브 총괄 및 최종 보고' },
+  pink2: { name: '핑크 2호', role: '조사 · 초안 · 교차검증', duty: '사례·자료 조사, 초안 작성, 빠진 점·반론 짚기' },
+  yumi:  { name: '유미', role: '기획 · 구조 · 리스크 점검', duty: '아이디어 보완, 사용자 시선 체크, 체크리스트·기록 정리' }
+};
+
+var TURN_MAX = 8;            /* turns 최대 턴 수 */
+var TURN_TEXT_MAX = 320;     /* 한 턴 최대 글자 */
+
+function orgRoleLines_() {
+  return [
+    '- pink1 (핑크 1호 · 총괄 · 실행 리드): 지시 접수 → 역할 분배 → 코딩·배포·문서·시트/드라이브 총괄 및 최종 보고. 밝고 당차고 추진력 있게, 군더더기 없이 핵심부터 말하며 앞장서서 일을 나눠 맡긴다.',
+    '- pink2 (핑크 2호 · 조사 · 초안 · 교차검증): 사례·자료 조사, 초안 작성, 빠진 점·반론 짚기. 차분하고 꼼꼼하며 "그 전에 한 가지"처럼 빠진 구석을 짚는다.',
+    '- yumi (유미 · 기획 · 구조 · 리스크 점검): 아이디어 보완, 사용자 시선 체크, 체크리스트·기록 정리. 정돈되고 세심하며 "사용자 입장에서 보면"처럼 놓치기 쉬운 지점을 챙긴다.'
+  ].join('\n');
+}
+
+function normalizeSpeaker_(raw) {
+  var v = String(raw == null ? '' : raw).toLowerCase().replace(/\s+/g, '');
+  if (!v) return '';
+  if (v === 'pink1' || v === 'pink_1') return 'pink1';
+  if (v === 'pink2' || v === 'pink_2') return 'pink2';
+  if (v === 'yumi') return 'yumi';
+  if (/핑크1|1호|^p1$/.test(v)) return 'pink1';
+  if (/핑크2|2호|^p2$/.test(v)) return 'pink2';
+  if (/유미/.test(v)) return 'yumi';
+  return '';
+}
+
+/* [{speaker, text}] 로 정규화 (speaker/who/from 모두 허용) */
+function normalizeTurns_(raw) {
+  var out = [];
+  var arr = (Object.prototype.toString.call(raw) === '[object Array]') ? raw : [];
+  for (var i = 0; i < arr.length; i++) {
+    var it = arr[i] || {};
+    var who = normalizeSpeaker_(it.speaker || it.who || it.from);
+    var text = String(it.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!who || !text) continue;
+    out.push({ speaker: who, text: text.slice(0, TURN_TEXT_MAX) });
+  }
+  if (out.length > TURN_MAX) out = out.slice(0, TURN_MAX);
+  return out;
+}
+
+/* 예전 replies([{who,text}]) → turns([{speaker,text}]) */
+function turnsFromReplies_(replies) {
+  var out = [];
+  for (var i = 0; i < (replies || []).length; i++) {
+    var r = replies[i] || {};
+    var who = normalizeSpeaker_(r.who || r.speaker);
+    var text = String(r.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (who && text) out.push({ speaker: who, text: text.slice(0, TURN_TEXT_MAX) });
+  }
+  return out;
+}
+
+/* turns([{speaker,text}]) → 하위 호환 replies([{who,text}]) — 사람별 마지막 발언 */
+function repliesFromTurns_(turns) {
+  var last = {};
+  var order = [];
+  for (var i = 0; i < (turns || []).length; i++) {
+    var t = turns[i] || {};
+    var who = normalizeSpeaker_(t.speaker || t.who);
+    var text = String(t.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!who || !text) continue;
+    if (!last[who]) order.push(who);
+    last[who] = text;
+  }
+  var out = [];
+  for (var k = 0; k < order.length; k++) out.push({ who: order[k], text: last[order[k]] });
+  return out;
+}
+
+/* 3인 핑퐁 대화를 한 줄 요약으로: "핑크 1호: ... / 핑크 2호: ... / 유미: ..." */
+function buildTeamDigest_(turns, maxChars) {
+  if (!turns || !turns.length) return '';
+  var max = maxChars || 400;
+  var lines = [];
+  for (var i = 0; i < turns.length; i++) {
+    var t = turns[i] || {};
+    var who = normalizeSpeaker_(t.speaker || t.who);
+    var txt = clipText_(t.text || '', 120);
+    if (!who || !txt) continue;
+    var nm = (ORG_ROLES[who] && ORG_ROLES[who].name) || who;
+    lines.push(nm + ': ' + txt);
+  }
+  return clipText_(lines.join(' / '), max);
+}
+
+/* 결과요약에 넣을 3인 핵심 의견: 사람별 첫 발언 발췌 */
+function buildKeyOpinions_(turns, maxChars) {
+  if (!turns || !turns.length) return '';
+  var max = maxChars || 240;
+  var first = {};
+  var order = [];
+  for (var i = 0; i < turns.length; i++) {
+    var t = turns[i] || {};
+    var who = normalizeSpeaker_(t.speaker || t.who);
+    if (!who || !t.text) continue;
+    if (!first[who]) { first[who] = t.text; order.push(who); }
+  }
+  var parts = [];
+  for (var k = 0; k < order.length; k++) {
+    var nm = (ORG_ROLES[order[k]] && ORG_ROLES[order[k]].name) || order[k];
+    parts.push(nm + ' "' + clipText_(first[order[k]], 70) + '"');
+  }
+  return clipText_(parts.join(', '), max);
+}
+
+/* ========================================================================== */
 /* 시트 기억 — 최근 완료 10건 + 현재 대기·진행중·확인필요 → Gemini 프롬프트    */
 /* ========================================================================== */
 
@@ -959,24 +1082,25 @@ function handleInstantAction_(body) {
   /* 0) 시트 기억(최근 완료 10건 + 현재 진행 중 목록)을 프롬프트에 넣기 위해 먼저 읽는다 */
   var memoryText = buildMemoryBlock_(readSheetMemory_());
 
-  /* 1) 판별 — 키가 없거나 AI 판별이 실패하면 지시를 잃지 않게 handoff(시트 대기)로 넘긴다 */
-  var cls = null;
-  if (apiKey) cls = classifyInstantTask_(apiKey, text, memoryText);
-  if (!cls || !cls.ok || cls.type !== 'instant') {
-    var handoff = registerHandoff_(text, target, noteIn, dryRun);
-    if (cls && cls.ok) {
-      if (cls.title) handoff.title = cls.title;
-      if (cls.reason) handoff.reason = cls.reason;
+  /* 1) 판별 + 3인 총괄·의견 핑퐁(turns) — 키가 없거나 AI 호출이 실패하면 지시를 잃지 않게 handoff(시트 대기)로 넘긴다 */
+  var plan = null;
+  if (apiKey) plan = planInstantTask_(apiKey, text, memoryText);
+  var turns = (plan && plan.ok) ? (plan.turns || []) : [];
+  if (!plan || !plan.ok || plan.type !== 'instant') {
+    var handoff = registerHandoff_(text, target, noteIn, dryRun, turns);
+    if (plan && plan.ok) {
+      if (plan.title) handoff.title = plan.title;
+      if (plan.reason) handoff.reason = plan.reason;
     } else if (!dryRun) {
-      handoff.fallback = !apiKey ? 'GEMINI_API_KEY 없음' : (cls && cls.error ? String(cls.error).slice(0, 120) : 'AI 판별 실패');
+      handoff.fallback = !apiKey ? 'GEMINI_API_KEY 없음' : (plan && plan.error ? String(plan.error).slice(0, 120) : 'AI 판별 실패');
     }
     return handoff;
   }
 
-  /* 2) instant → 완성본 문서 생성 */
-  var doc = generateInstantDoc_(apiKey, text, cls.title, memoryText);
+  /* 2) instant → 3인 총괄·의견(turns)을 반영해 완성본 문서 생성 */
+  var doc = generateInstantDoc_(apiKey, text, plan.title, memoryText, turns);
   if (!doc || !doc.ok) {
-    var handoff2 = registerHandoff_(text, target, noteIn, dryRun);
+    var handoff2 = registerHandoff_(text, target, noteIn, dryRun, turns);
     handoff2.fallback = doc && doc.error ? String(doc.error).slice(0, 120) : 'AI 즉석 생성 실패';
     return handoff2;
   }
@@ -985,6 +1109,8 @@ function handleInstantAction_(body) {
     return {
       ok: true, mode: 'instant', dryRun: true,
       title: doc.title, summary: doc.summary,
+      turns: turns, replies: repliesFromTurns_(turns),
+      teamDigest: buildTeamDigest_(turns, 300),
       driveUrl: '', model: doc.model,
       contentLength: doc.content.length,
       contentPreview: doc.content.slice(0, 1200)
@@ -1002,13 +1128,16 @@ function handleInstantAction_(body) {
     var now = new Date();
     var file = saveInstantDoc_(doc.title, doc.content, tz);
     var slot = nextTaskSlot_(sheet, layout, tz, now);
-    var rowOut = writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now);
+    var rowOut = writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now, turns);
     return {
       ok: true,
       mode: 'instant',
       taskId: rowOut.id,
       title: doc.title,
       summary: doc.summary,
+      turns: turns,
+      replies: repliesFromTurns_(turns),
+      teamDigest: buildTeamDigest_(turns, 300),
       driveUrl: file.url,
       docName: file.name,
       folderName: file.folderName,
@@ -1023,16 +1152,22 @@ function handleInstantAction_(body) {
   }
 }
 
-/* handoff: 기존 addTask_ 와 똑같이 시트에 상태 '대기' 행으로 등록한다. */
-function registerHandoff_(text, target, noteIn, dryRun) {
-  if (dryRun) return { ok: true, mode: 'handoff', dryRun: true };
+/* handoff: 시트에 상태 '대기' 행으로 등록한다.
+   - 3인 총괄 의견(turns)이 있으면: 결과요약(F)에 총괄 분배·팀 의견 요약, 비고(I)에 '3인 총괄 의견 첨부'를 남겨
+     5분 감시(핑크 1호)가 바로 이어받을 수 있게 한다. */
+function registerHandoff_(text, target, noteIn, dryRun, turns) {
+  turns = turns || [];
+  if (dryRun) return { ok: true, mode: 'handoff', dryRun: true, turns: turns, teamSummary: buildHandoffSummary_(turns) };
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     var ss = getSpreadsheet_();
     var sheet = getTaskSheet_(ss);
     var layout = readLayout_(sheet);
-    var added = addTask_(ss, sheet, layout, { content: text, target: target, note: noteIn });
+    var teamSummary = buildHandoffSummary_(turns);
+    var noteCombined = noteIn;
+    if (turns.length) noteCombined = noteCombined ? ('3인 총괄 의견 첨부 · ' + noteCombined) : '3인 총괄 의견 첨부';
+    var added = addTask_(ss, sheet, layout, { content: text, target: target, note: noteCombined, summary: teamSummary });
     if (!added || added.ok !== true) return added || { ok: false, error: '시트에 대기 행을 등록하지 못했어요.' };
     return {
       ok: true,
@@ -1040,6 +1175,9 @@ function registerHandoff_(text, target, noteIn, dryRun) {
       taskId: added.taskId,
       code: added.code,
       ts: added.ts,
+      turns: turns,
+      replies: repliesFromTurns_(turns),
+      teamSummary: teamSummary,
       task: added.task
     };
   } finally {
@@ -1047,20 +1185,39 @@ function registerHandoff_(text, target, noteIn, dryRun) {
   }
 }
 
-/* Gemini 판별: 이 지시가 instant(텍스트 생성만) 인지 handoff(외부 도구 필요) 인지. */
-function classifyInstantTask_(apiKey, text, memoryText) {
+/* 3인 총괄 의견(turns) → 대기 행 결과요약에 남길 한 줄 요약 */
+function buildHandoffSummary_(turns) {
+  var digest = buildTeamDigest_(turns, 600);
+  return digest ? ('[3인 총괄 분배·팀 의견] ' + digest) : '';
+}
+
+/* Gemini 판별 + 3인 총괄 회의(turns):
+   이 지시가 instant(AI 텍스트 생성만) 인지 handoff(외부 도구 필요) 인지 판별하고,
+   곧바로 핑크 1호(총괄)·핑크 2호(조사·초안·교차검증)·유미(기획·구조·리스크)의 핑퐁 대화를 만든다. */
+function planInstantTask_(apiKey, text, memoryText) {
   var schema = {
     type: 'OBJECT',
     properties: {
       type: { type: 'STRING' },
       title: { type: 'STRING' },
-      reason: { type: 'STRING' }
+      reason: { type: 'STRING' },
+      turns: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            speaker: { type: 'STRING' },
+            text: { type: 'STRING' }
+          },
+          required: ['speaker', 'text']
+        }
+      }
     },
-    required: ['type', 'title']
+    required: ['type', 'title', 'turns']
   };
   var lines = [];
-  lines.push('너는 현정섭 대장님의 협업실 "핑크유미2 저택"의 지시 분류기다.');
-  lines.push('아래 [대장님 지시]만 보고, 이 지시가 지금 여기서 AI 텍스트 생성만으로 끝까지 완성할 수 있는 작업인지, 실제 외부 도구가 있어야만 하는 작업인지 판별한다.');
+  lines.push('너는 현정섭 대장님의 협업실 "핑크유미2 저택"의 지시 분류기이자, 3인 총괄 회의를 이끄는 진행자다.');
+  lines.push('아래 [대장님 지시]를 보고 ① 이 지시가 지금 여기서 AI 텍스트 생성만으로 끝까지 완성할 수 있는 작업인지(instant), 실제 외부 도구가 있어야만 하는 작업인지(handoff)를 판별하고, ② 곧바로 3인 총괄 회의(turns)를 진행한다.');
   lines.push('');
   lines.push('- "instant": 문서·기획서·글쓰기·요약·체크리스트·아이디어·제안서·대본·스크립트·이메일 초안·설명문·목차·질문지 등 AI가 바로 완성본 텍스트를 만들어 낼 수 있는 작업.');
   lines.push('- "handoff": GitHub 코드 수정·배포·버그 수정, 웹 검색·실시간 정보 조사, 외부 앱/파일/영상/이미지/음성 제작, 드라이브·시트·메일·캘린더·전화·결제 등 실제 외부 도구나 계정이 필요한 작업.');
@@ -1072,6 +1229,16 @@ function classifyInstantTask_(apiKey, text, memoryText) {
   lines.push('- title은 지시 내용을 알기 쉬운 한국어 제목(20자 이내, 파일 이름에 못 쓰는 특수문자 없이)으로 적는다.');
   lines.push('- reason은 판단 이유를 한국어 1문장으로 적는다.');
   lines.push('');
+  lines.push('[핑크유미2 전용 3인 총괄 조직]');
+  lines.push(orgRoleLines_());
+  lines.push('');
+  lines.push('[3인 총괄 회의(turns) 규칙]');
+  lines.push('- turns는 4~6턴의 자연스러운 핑퐁 대화다. 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다.');
+  lines.push('- 각자 한 마디씩 뚝딱 끊어 말하지 말고, 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하며 이어간다. (예: "2호 말처럼 빠진 부분부터 볼까요?", "유미가 짚은 사용자 시선이 중요해요.", "1호님이 말한 순서에 동의해요.")');
+  lines.push('- 첫 턴은 총괄인 핑크 1호(pink1)가 지시를 받고 방향을 잡거나 역할을 분배한다.');
+  lines.push('- instant면: 3인이 "무엇을 어떤 구조·관점·체크리스트로 만들지" 의견을 주고받는다. handoff면: 핑크 1호가 총괄로서 역할을 분배하고, 핑크 2호가 조사·초안·빠진 점·주의점을, 유미가 기획·구조·리스크·체크리스트를 보태고, 핑크 1호가 실행 순서와 주의점을 정리한다.');
+  lines.push('- 실제로 바쁘게 일하는 사람들처럼 구체적으로 말한다. 각 턴 1~3문장. 같은 말 반복·동물 소리·로봇 같은 인공 말투 금지.');
+  lines.push('');
   if (memoryText) {
     lines.push(memoryText);
     lines.push('');
@@ -1081,25 +1248,33 @@ function classifyInstantTask_(apiKey, text, memoryText) {
   lines.push('[대장님 지시]');
   lines.push(text);
   lines.push('');
-  lines.push('반드시 아래 JSON 형식으로만 답한다: {"type":"instant" 또는 "handoff","title":"...","reason":"..."}');
+  lines.push('반드시 아래 JSON 형식으로만 답한다: {"type":"instant" 또는 "handoff","title":"...","reason":"...","turns":[{"speaker":"pink1","text":"..."},{"speaker":"pink2","text":"..."},{"speaker":"yumi","text":"..."},{"speaker":"pink1","text":"..."}]}');
 
-  var r = geminiJsonCall_(apiKey, lines.join('\n'), schema, 300, 0.1);
+  var r = geminiJsonCall_(apiKey, lines.join('\n'), schema, 1400, 0.6);
   if (!r.ok) return r;
   var p = r.parsed || {};
   var rawType = String(p.type || '').toLowerCase();
   var type = (rawType.indexOf('instant') >= 0) ? 'instant' : 'handoff';
   var title = cleanDocTitle_(p.title) || cleanDocTitle_(text) || '즉석 작업';
+  var turns = normalizeTurns_(p.turns);
+  if (!turns.length) turns = normalizeTurns_(p.replies);
   return {
     ok: true,
     type: type,
     title: title,
     reason: String(p.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+    turns: turns,
     model: r.model
   };
 }
 
-/* instant 판별된 지시 → 완성본 한국어 마크다운 문서 생성 */
-function generateInstantDoc_(apiKey, text, clsTitle, memoryText) {
+/* 예전 이름 호환용 */
+function classifyInstantTask_(apiKey, text, memoryText) {
+  return planInstantTask_(apiKey, text, memoryText);
+}
+
+/* instant 판별된 지시 → 3인 총괄 의견(turns)을 반영한 완성본 한국어 마크다운 문서 생성 */
+function generateInstantDoc_(apiKey, text, clsTitle, memoryText, turns) {
   var schema = {
     type: 'OBJECT',
     properties: {
@@ -1110,7 +1285,7 @@ function generateInstantDoc_(apiKey, text, clsTitle, memoryText) {
     required: ['title', 'summary', 'content']
   };
   var lines = [];
-  lines.push('너는 현정섭 대장님의 "꿈꾸는 다락방(핑크유미2 저택)"에서 일하는 실무 AI 비서 "핑크 1호"다.');
+  lines.push('너는 현정섭 대장님의 "꿈꾸는 다락방(핑크유미2 저택)"에서 일하는 실무 AI 비서 "핑크 1호"다. 3인 총괄 조직(핑크 1호·핑크 2호·유미)의 의견을 모아 완성본을 낸다.');
   lines.push('대장님의 지시를 지금 바로 쓸 수 있는 완성본 한국어 마크다운 문서로 작성한다.');
   lines.push('');
   lines.push('[작성 규칙]');
@@ -1121,6 +1296,16 @@ function generateInstantDoc_(apiKey, text, clsTitle, memoryText) {
   lines.push('- 대장님을 부를 때는 "대장님"이라 하고, 친근한 해요체로 쓴다.');
   lines.push('- 분량은 지시에 맞게: 간단한 지시는 짧게, 기획서·대본은 충분히 자세히.');
   lines.push('');
+  if (turns && turns.length) {
+    lines.push('[3인 총괄 회의 의견 — 반드시 반영해서 작성]');
+    for (var ti = 0; ti < turns.length; ti++) {
+      var tt = turns[ti] || {};
+      var nm = (ORG_ROLES[tt.speaker] && ORG_ROLES[tt.speaker].name) || tt.speaker || '';
+      if (nm && tt.text) lines.push('- ' + nm + ': ' + tt.text);
+    }
+    lines.push('위 3인 의견의 구조·아이디어·체크리스트·주의점을 실제 문서에 반영한다. (회의 내용 자체를 길게 옮기지 말고 결과물에 녹인다.)');
+    lines.push('');
+  }
   if (memoryText) {
     lines.push(memoryText);
     lines.push('');
@@ -1272,7 +1457,7 @@ function nextTaskSlot_(sheet, layout, tz, now) {
 }
 
 /* 즉석 완료 행 기록: 상태 '완료', 결과요약 '[AI 즉석 완료] 요약', 결과링크=드라이브 URL, 완료시각=현재 시각. */
-function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now) {
+function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now, turns) {
   var width = layout.width;
   var c = layout.cols;
   var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
@@ -1280,8 +1465,11 @@ function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file,
   var contentOut = slot.code + ' ' + text;
   var summary = String(doc.summary || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
   var summaryOut = '[AI 즉석 완료] ' + (summary || ((doc.title || '문서') + ' 완성'));
+  var keyOp = buildKeyOpinions_(turns, 220);
+  if (keyOp) summaryOut += ' · 3인 의견: ' + keyOp;   /* 결과요약에 3인 핵심 의견 포함 */
   var noteParts = [];
   noteParts.push('저택2 AI 즉석 처리');
+  if (turns && turns.length) noteParts.push('3인 총괄 의견 첨부');
   if (noteIn) noteParts.push(noteIn);
   var noteOut = noteParts.join(' · ');
 
@@ -1297,6 +1485,9 @@ function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file,
   out[c.completedAt] = stamp;
   out[c.note] = noteOut;
   sheet.getRange(slot.targetRow, 1, 1, width).setValues([out]);
+  /* B열(등록시각)·H열(완료시각)은 텍스트(@) 서식으로 다시 써서 자동 날짜 변환(+9시간 틀어짐)을 막는다 */
+  setStampCell_(sheet, slot.targetRow, c.createdAt + 1, stamp);
+  setStampCell_(sheet, slot.targetRow, c.completedAt + 1, stamp);
 
   return {
     ok: true,
@@ -1412,7 +1603,7 @@ function handleChatAction_(body) {
   if (!apiKey) return { ok: false, error: 'GEMINI_API_KEY 스크립트 속성이 없어요. [프로젝트 설정 → 스크립트 속성]에 추가해 주세요.' };
 
   var history = readChatHistory_(body.history);
-  var target = String(body.target || '').trim();
+  var target = normalizeSpeaker_(body.target);   /* pink1·pink2·yumi (이름·@태그 모두 허용), '전체'면 '' */
   if (target !== 'pink1' && target !== 'pink2' && target !== 'yumi') target = '';
   var direct = (body.direct === true || body.direct === 'true' || body.direct === '1');
   /* 시트의 최근 완료 10건 + 현재 대기·진행중·확인필요 목록을 프롬프트에 넣는다 */
@@ -1478,21 +1669,37 @@ function readChatHistory_(raw) {
 
 function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
   var lines = [];
+  var solo = !!target;
+  var soloRole = (ORG_ROLES[target] && ORG_ROLES[target].role) || '';
+  var soloName = (ORG_ROLES[target] && ORG_ROLES[target].name) || target;
   lines.push('너는 현정섭 대장님의 협업실 "핑크유미2"에 함께 있는 세 사람, 핑크 1호·핑크 2호·유미다.');
   lines.push('세 사람은 실제 사람이 동료처럼 대화하듯 한국어로 자연스럽게 답한다. 동물 소리(멍멍·야옹 등)나 웃음 소리, 로봇 같은 인공 말투, 과한 이모지·과한 감탄사는 쓰지 않는다.');
   lines.push('');
-  lines.push('[세 사람의 역할과 성격·말투]');
-  lines.push('- pink1 (핑크 1호 · 실무 반장 / 총괄 실행): 밝고 당차고 추진력이 있다. 군더더기 없이 핵심부터 딱딱 짚고, 무엇을 언제 어떻게 할지 바로 말한다. 앞장서서 실행하고 결과를 책임진다.');
-  lines.push('- pink2 (핑크 2호 · 협업·검토 파트너): 차분하고 꼼꼼하다. 조사·초안·더블체크를 챙기며 빠진 부분·위험·주의할 점을 짚어 실행을 옆에서 받쳐 준다.');
-  lines.push('- yumi (유미 · 총괄실장 / 기획·기록): 정돈되고 세심하다. 기록·일정·전체 흐름을 정리하고 다음에 적어 둘 것·할 일을 차분히 짚어 준다.');
-  lines.push('- 세 사람 모두 실제 사람 팀원의 자연스러운 말투로 말한다. 동물 흉내·인공적인 로봇 말투·상투적인 AI 말투는 쓰지 않는다.');
+  lines.push('[핑크유미2 전용 3인 총괄 조직 — 역할과 성격·말투]');
+  lines.push('- pink1 (핑크 1호 · 총괄 · 실행 리드 / 실무 반장): 지시 접수 → 역할 분배 → 코딩·배포·문서·시트/드라이브 총괄 및 최종 보고. 밝고 당차고 추진력이 있다. 군더더기 없이 핵심부터 딱딱 짚고, 무엇을 언제 어떻게 할지 바로 말한다.');
+  lines.push('- pink2 (핑크 2호 · 조사 · 초안 · 교차검증): 차분하고 꼼꼼하다. 사례·자료 조사를 하고 초안을 쓰며, 빠진 점·반론·위험·주의할 점을 더블체크해서 짚어 준다.');
+  lines.push('- yumi (유미 · 기획 · 구조 · 리스크 점검 / 총괄실장): 정돈되고 세심하다. 아이디어를 보완하고 사용자 시선에서 체크하며, 체크리스트·기록을 정리하고 전체 흐름을 짚어 준다.');
+  lines.push('- 세 사람 모두 실제 사람 팀원의 자연스러운 말투로 말한다. 동물 흉내·로봇 같은 인공 말투·상투적인 AI 말투는 쓰지 않는다.');
   lines.push('');
-  lines.push('[답하기 규칙]');
-  lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 각자 1~2문장씩 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다.)');
-  lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할과 성격에 맞는 서로 다른 관점을 보탠다.');
-  lines.push('- 대장님이 특정 사람을 부르거나 지목하면(예: "유미야", "1호야") 그 사람이 가장 먼저·가장 자세히 답하고 나머지 둘은 짧게 보탠다.');
-  lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
-  lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
+  if (solo) {
+    lines.push('[이번 대화 모드 — 1:1 단독 대화]');
+    lines.push('- 지금은 대장님이 @태그/지목으로 ' + soloName + '(' + target + ' · ' + soloRole + ') 한 사람에게만 콕 집어 말했다.');
+    lines.push('- 오직 ' + soloName + ' 혼자만 1개 답변한다. 다른 두 사람은 절대 말하지 않는다.');
+    lines.push('- turns는 딱 1개만 넣는다: [{"speaker":"' + target + '","text":"..."}]. 다른 사람 이름은 turns에 넣지 않는다.');
+    lines.push('- ' + soloName + '의 역할·성격·말투 그대로, 대장님의 이번 말과 [최근 대화] 맥락을 읽고 1~3문장으로 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다.)');
+    lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
+    lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
+  } else {
+    lines.push('[답하기 규칙 — 사람처럼 의견 주고받는 핑퐁 대화]');
+    lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하는 자연스러운 핑퐁 대화(turns)를 만든다.');
+    lines.push('- turns는 4~6턴을 권장하고, 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다. 각 턴은 1~3문장으로 구체적으로 적는다.');
+    lines.push('- 각자 한 마디씩 뚝딱 끊어 말하지 말고, 반드시 앞 턴 발언자의 이름이나 의견을 직접 언급하며 이어간다. (예: "2호 말처럼 빠진 부분부터 볼까요?", "유미가 짚은 사용자 시선이 중요해요.", "1호님이 말한 순서에 동의해요.")');
+    lines.push('- 핑크 1호(총괄)가 먼저 말을 꺼내 방향을 잡거나 역할을 나누고, 핑크 2호와 유미가 이름을 부르며 보태고 반론하면, 핑크 1호가 다시 받아 정리한다.');
+    lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할과 성격에 맞는 서로 다른 관점을 보탠다.');
+    lines.push('- 대장님이 이름을 부르면(예: "유미야", "1호야" — @태그 없는 호명) 그 사람이 첫 턴을 시작해 가장 자세히 답하고 나머지 둘이 이어서 보탠다.');
+    lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
+    lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
+  }
   lines.push('');
   lines.push('[지시 감지]');
   lines.push('- 대장님이 "~해줘", "~해라", "~하자", "~진행해"처럼 무언가를 직접 시키면 지시다. 이때 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');
@@ -1501,7 +1708,11 @@ function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
   if (hasImage) {
     lines.push('');
     lines.push('[첨부 사진]');
-    lines.push('- 대장님이 방금 사진 한 장을 함께 보냈다. 사진에 실제로 보이는 것(사물·사람·구도·색·글자 등)만 근거로 삼아 세 사람이 각자 역할에 맞게 1~2문장으로 코멘트하거나 다음에 할 일을 짧게 안내한다.');
+    if (solo) {
+      lines.push('- 대장님이 방금 사진 한 장을 함께 보냈다. 사진에 실제로 보이는 것(사물·사람·구도·색·글자 등)만 근거로 삼아 ' + soloName + ' 혼자 1~3문장으로 코멘트하거나 다음에 할 일을 짧게 안내한다.');
+    } else {
+      lines.push('- 대장님이 방금 사진 한 장을 함께 보냈다. 사진에 실제로 보이는 것(사물·사람·구도·색·글자 등)만 근거로 삼아 세 사람이 위 핑퐁 규칙대로 서로 이름을 부르며 사진에 대한 의견을 주고받는다(4~5턴).');
+    }
     lines.push('- 사진에 없는 내용은 지어내지 말고, 잘 안 보이면 짧게 확인하자고 말한다.');
     lines.push('- 사진에 대해 고치거나 만들어 달라는 말이 없으면 shouldCreateTask=false, suggestedTask="" 로 둔다.');
   }
@@ -1521,10 +1732,17 @@ function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
   lines.push('');
   lines.push('[대장님의 이번 말]');
   lines.push(text);
-  if (target) lines.push('(지금 ' + target + '에게 콕 집어 말함 — ' + target + '가 먼저 답한다)');
+  if (solo) {
+    lines.push('(지금 ' + soloName + '(' + target + ') 한 사람에게만 말함 — ' + soloName + ' 혼자 1개 답변, turns 1개)');
+  }
   lines.push('');
-  lines.push('반드시 아래 JSON 형식으로만 답한다. replies에는 pink1·pink2·yumi 세 사람 모두가 각자 1~2문장씩 들어간다.');
-  lines.push('{"replies":[{"who":"pink1","text":"..."},{"who":"pink2","text":"..."},{"who":"yumi","text":"..."}],"shouldCreateTask":false,"suggestedTask":""}');
+  if (solo) {
+    lines.push('반드시 아래 JSON 형식으로만 답한다. turns에는 ' + target + ' 한 사람의 답변 딱 1개만 들어간다.');
+    lines.push('{"turns":[{"speaker":"' + target + '","text":"..."}],"shouldCreateTask":false,"suggestedTask":""}');
+  } else {
+    lines.push('반드시 아래 JSON 형식으로만 답한다. turns에는 pink1·pink2·yumi가 서로 이름을 부르며 주고받는 핑퐁 대화 4~6턴이 들어간다.');
+    lines.push('{"turns":[{"speaker":"pink1","text":"..."},{"speaker":"pink2","text":"..."},{"speaker":"yumi","text":"..."},{"speaker":"pink1","text":"..."}],"shouldCreateTask":false,"suggestedTask":""}');
+  }
   return lines.join('\n');
 }
 
@@ -1532,11 +1750,22 @@ function callGemini_(model, apiKey, prompt, target, image) {
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
   var genConfig = {
     temperature: 0.9,
-    maxOutputTokens: 1200,
+    maxOutputTokens: 1800,
     responseMimeType: 'application/json',
     responseSchema: {
       type: 'OBJECT',
       properties: {
+        turns: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              speaker: { type: 'STRING' },
+              text: { type: 'STRING' }
+            },
+            required: ['speaker', 'text']
+          }
+        },
         replies: {
           type: 'ARRAY',
           items: {
@@ -1551,7 +1780,7 @@ function callGemini_(model, apiKey, prompt, target, image) {
         shouldCreateTask: { type: 'BOOLEAN' },
         suggestedTask: { type: 'STRING' }
       },
-      required: ['replies', 'shouldCreateTask', 'suggestedTask']
+      required: ['turns', 'shouldCreateTask', 'suggestedTask']
     }
   };
   if (model.indexOf('gemini-2.5') === 0) genConfig.thinkingConfig = { thinkingBudget: 0 };  /* 2.5 Flash는 생각 끄고 빠르게 */
@@ -1591,10 +1820,12 @@ function callGemini_(model, apiKey, prompt, target, image) {
   var parsed = null;
   try { parsed = JSON.parse(outText); } catch (e3) { parsed = null; }
   if (!parsed || typeof parsed !== 'object') {
-    /* JSON 이 아니면 일반 문장이라도 맨 앞 사람 대답으로 살린다 */
+    /* JSON 이 아니면 일반 문장이라도 대답으로 살린다 */
+    var fbWho = target || 'pink1';
     return {
       ok: true, model: model, ts: new Date().toISOString(),
-      replies: [{ who: target || 'pink1', text: outText.slice(0, 280) }],
+      turns: [{ speaker: fbWho, text: outText.slice(0, 280) }],
+      replies: [{ who: fbWho, text: outText.slice(0, 280) }],
       shouldCreateTask: false, suggestedTask: ''
     };
   }
@@ -1602,27 +1833,37 @@ function callGemini_(model, apiKey, prompt, target, image) {
   var arr = (Object.prototype.toString.call(parsed.replies) === '[object Array]') ? parsed.replies : [];
   for (var r = 0; r < arr.length; r++) {
     var it = arr[r] || {};
-    var rawWho = String(it.who || '').toLowerCase();
-    var w = '';
-    if (rawWho === 'pink1' || rawWho === 'pink2' || rawWho === 'yumi') w = rawWho;
-    else if (rawWho.indexOf('1') >= 0 || rawWho.indexOf('핑크 1') >= 0 || rawWho.indexOf('핑크1') >= 0) w = 'pink1';
-    else if (rawWho.indexOf('2') >= 0 || rawWho.indexOf('핑크 2') >= 0 || rawWho.indexOf('핑크2') >= 0) w = 'pink2';
-    else if (/유미|yumi/.test(rawWho)) w = 'yumi';
+    var w = normalizeSpeaker_(it.who || it.speaker);
     if (!w) continue;
     var t = String(it.text || '').replace(/\s+/g, ' ').trim();
     if (t) replyMap[w] = t.slice(0, 400);
   }
   var order = ['pink1', 'pink2', 'yumi'];
-  if (target && replyMap[target]) order = [target].concat(order.filter(function (x) { return x !== target; }));
   var replies = [];
   for (var k = 0; k < order.length; k++) {
     if (replyMap[order[k]]) replies.push({ who: order[k], text: replyMap[order[k]] });
   }
-  if (!replies.length) return { ok: false, error: 'Gemini 응답에 세 사람 대답이 없어요.' };
+  var turns = normalizeTurns_(parsed.turns);
+  if (!turns.length) turns = turnsFromReplies_(replies);   /* 예전 replies만 온 응답도 turns로 변환 */
+
+  if (target) {
+    /* 1:1 단독 대화 — target 한 사람의 1개 답변만 돌려준다 */
+    var only = [];
+    for (var s1 = 0; s1 < turns.length; s1++) {
+      if (turns[s1].speaker === target) { only.push(turns[s1]); break; }
+    }
+    var soloText = only.length ? only[0].text : (replyMap[target] || (replies.length ? replies[0].text : ''));
+    turns = soloText ? [{ speaker: target, text: soloText.slice(0, TURN_TEXT_MAX) }] : [];
+    replies = soloText ? [{ who: target, text: soloText.slice(0, 400) }] : [];
+  } else {
+    if (!replies.length) replies = repliesFromTurns_(turns);   /* turns만 온 응답은 replies로 변환 */
+  }
+  if (!turns.length && !replies.length) return { ok: false, error: 'Gemini 응답에 세 사람 대화가 없어요.' };
   return {
     ok: true,
     model: model,
     ts: new Date().toISOString(),
+    turns: turns,
     replies: replies,
     shouldCreateTask: !!parsed.shouldCreateTask,
     suggestedTask: String(parsed.suggestedTask || '').replace(/\s+/g, ' ').trim().slice(0, 300)
