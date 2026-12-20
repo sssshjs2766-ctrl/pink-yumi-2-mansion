@@ -570,7 +570,7 @@ function onSheetEdit_(e) {
             sheet.getRange(row, c.id + 1).setValue(newId);
             vals[c.id] = newId;
             if (!trim_(cellText_(vals[c.createdAt], tz))) {
-              sheet.getRange(row, c.createdAt + 1).setValue(stamp);
+              setStampCell_(sheet, row, c.createdAt + 1, stamp);
               vals[c.createdAt] = stamp;
             }
             if (!trim_(cellText_(vals[c.status], tz))) {
@@ -586,7 +586,7 @@ function onSheetEdit_(e) {
           var noteCellCol = c.note + 1;
           if (statusText === '완료') {
             if (!trim_(cellText_(vals[c.completedAt], tz))) {
-              sheet.getRange(row, c.completedAt + 1).setValue(stamp);
+              setStampCell_(sheet, row, c.completedAt + 1, stamp);
               vals[c.completedAt] = stamp;
             }
             var curNote = '';
@@ -621,6 +621,15 @@ function nextSheetTaskId_(sheet, layout, tz) {
     }
   }
   return padTaskId_(maxNum + 1);
+}
+
+/* 등록시각·완료시각 문자열을 시트 시간대와 무관하게 그대로 텍스트로 남기기 위해
+   셀 서식을 텍스트(@)로 바꾼 뒤 써 넣는다. (자동 날짜 변환으로 브릿지가 시간을 틀리게 읽는 것 방지) */
+function setStampCell_(sheet, row, col, text) {
+  var cell = sheet.getRange(row, col);
+  try { cell.setNumberFormat('@'); } catch (errFmt) {}
+  cell.setValue(text);
+  return text;
 }
 
 /* Apps Script 트리거 [실행할 함수 선택] 목록에는 이름이 밑줄(_)로 끝나지 않는 함수만 보이므로
