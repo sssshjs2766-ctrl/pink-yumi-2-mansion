@@ -135,75 +135,13 @@
     -webkit-user-select: none;
   }
 
-  /* ---------- 상단 유리 상태바 ---------- */
-  .hud {
-    position: absolute;
-    z-index: 30;
-    top: max(calc(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2)), calc(var(--u) * 2.2));
-    left: calc(var(--u) * 3);
-    right: calc(var(--u) * 3);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--u) * 1.4);
-    padding: calc(var(--u) * 0.7) calc(var(--u) * 0.7) calc(var(--u) * 0.7) calc(var(--u) * 2.8);
-    border-radius: 999px;
-    background: rgba(17, 24, 39, .72);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, .18);
-    box-shadow: 0 6px 22px rgba(8, 15, 30, .38), inset 0 1px 0 rgba(255, 255, 255, .14);
-    color: #FFFFFF;
-  }
-  .hud-items {
-    display: flex;
-    align-items: baseline;
-    gap: calc(var(--u) * 2.2);
-    min-width: 0;
-    overflow: hidden;
-  }
-  .hud-item { display: inline-flex; align-items: baseline; gap: calc(var(--u) * 0.6); white-space: nowrap; }
-  .hud-item b {
-    font-size: max(11px, calc(var(--u) * 3.9));
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.02em;
-  }
-  .hud-item i {
-    font-style: normal;
-    font-size: max(9px, calc(var(--u) * 2.6));
-    font-weight: 600;
-    color: rgba(255, 255, 255, .84);
-  }
-  .hud-wait b { color: #FFD673; }
-  .hud-doing b { color: #9CC8FF; }
-  .hud-done b { color: #8FE3B0; }
-
-  .hud-refresh {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .16);
-    color: #FFFFFF;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    transition: transform 120ms ease-out, background-color 150ms ease-out;
-  }
-  .hud-refresh:active { transform: scale(.93); background: rgba(255, 255, 255, .28); }
-  .hud-refresh[disabled] { opacity: .65; }
-  .hud-refresh .glyph { width: 20px; height: 20px; }
-  .hud-refresh.busy .glyph { animation: spin 900ms linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ---------- 상단 토스트 (오류 안내) ---------- */
   .toast {
     position: absolute;
     z-index: 29;
-    top: calc(max(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2), calc(var(--u) * 2.2)) + 46px + calc(var(--u) * 2.4) + 44px + calc(var(--u) * 1.6));
+    top: calc(max(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2), calc(var(--u) * 2.2)) + 44px + calc(var(--u) * 2.2));
     left: 50%;
     transform: translateX(-50%);
     max-width: 90%;
@@ -1470,7 +1408,7 @@
   .yard-links {
     position: absolute;
     z-index: 28;
-    top: calc(max(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2), calc(var(--u) * 2.2)) + 46px + calc(var(--u) * 2.4));
+    top: max(calc(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2)), calc(var(--u) * 2.2));
     left: calc(var(--u) * 3);
     right: calc(var(--u) * 3);
     display: grid;
@@ -1504,63 +1442,22 @@
   .yard-link .yl-txt { overflow: hidden; text-overflow: ellipsis; }
   .yard-link:active { transform: scale(.97); }
 
-  /* ---------- 유미 상태창 (실제 시트·브릿지·AI 근거 기반) ---------- */
-  .yumi-status {
-    grid-column: 1 / -1;
-    justify-self: center;
-    max-width: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.9);
-    min-height: calc(var(--u) * 5.4);
-    padding: calc(var(--u) * 0.5) calc(var(--u) * 2.2);
-    border-radius: 999px;
-    background: rgba(17, 24, 39, .68);
-    -webkit-backdrop-filter: blur(12px) saturate(1.3);
-    backdrop-filter: blur(12px) saturate(1.3);
-    border: 1px solid rgba(255, 255, 255, .16);
-    box-shadow: 0 4px 14px rgba(8, 15, 30, .3);
-    color: #FFFFFF;
-    font-family: Pretendard, system-ui, sans-serif;
-    font-size: max(10px, calc(var(--u) * 2.35));
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .yumi-status[data-state="on"] { border-color: rgba(34, 197, 94, .55); }
-  .yumi-status .lamp-dot {
-    width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3);
-    min-width: 8px; min-height: 8px;
-    border-width: calc(var(--u) * 0.34);
-  }
-  .yumi-status-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .yumi-status-ai { flex: none; color: #86EFAC; font-weight: 800; }
-
-  /* 방 안 유미 상태 로그 (회의실 · 멤버방) */
-  .mt-yumi-status, .p-status {
+  /* 방 안 유미 상태 로그 (멤버방) */
+  .p-status {
     display: flex; align-items: center; gap: 7px;
     min-width: 0;
+    margin: 5px 0 0;
     font-size: 12px; font-weight: 700; line-height: 1.4;
     color: var(--quiet);
   }
-  .mt-yumi-status {
-    margin: 9px 2px 0;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: var(--fill);
-  }
-  .p-status { margin: 5px 0 0; }
-  .mt-yumi-status .lamp-dot, .p-status .lamp-dot { width: 9px; height: 9px; border-width: 1.4px; }
-  .mt-yumi-status [data-yumi-log], .p-status [data-yumi-log] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .mt-yumi-status[data-state="on"], .p-status[data-state="on"] { color: #15803D; }
-  .mt-yumi-status[data-state="off"], .p-status[data-state="off"] { color: #B42318; }
-  .mt-yumi-status[data-state="stale"], .mt-yumi-status[data-state="idle"],
+  .p-status .lamp-dot { width: 9px; height: 9px; border-width: 1.4px; }
+  .p-status [data-yumi-log] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .p-status[data-state="on"] { color: #15803D; }
+  .p-status[data-state="off"] { color: #B42318; }
   .p-status[data-state="stale"], .p-status[data-state="idle"] { color: #B45309; }
   @media (prefers-color-scheme: dark) {
-    .mt-yumi-status[data-state="on"], .p-status[data-state="on"] { color: #86EFAC; }
-    .mt-yumi-status[data-state="off"], .p-status[data-state="off"] { color: #FDA29B; }
-    .mt-yumi-status[data-state="stale"], .mt-yumi-status[data-state="idle"],
+    .p-status[data-state="on"] { color: #86EFAC; }
+    .p-status[data-state="off"] { color: #FDA29B; }
     .p-status[data-state="stale"], .p-status[data-state="idle"] { color: #FCD34D; }
   }
 
@@ -1628,18 +1525,6 @@
   .report-edit:focus { box-shadow: 0 0 0 2px var(--key); }
 
   /* ---------- 실시간 시트·드라이브 브릿지 ---------- */
-  .hud-right { display: flex; align-items: center; gap: 8px; flex: none; }
-  .hud-live {
-    width: 9px; height: 9px; border-radius: 50%;
-    background: #9AA0A8; flex: none;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, .16);
-    transition: background-color 180ms ease-out;
-  }
-  .hud-live[data-state="on"] { background: #22C55E; box-shadow: 0 0 0 2px rgba(34, 197, 94, .3), 0 0 10px rgba(34, 197, 94, .7); }
-  .hud-live[data-state="loading"] { background: #F5B72E; animation: lampPulse 1.1s ease-in-out infinite alternate; }
-  .hud-live[data-state="stale"] { background: #F5B72E; }
-  .hud-live[data-state="off"] { background: #EF4444; }
-
   .sync-line {
     margin: 12px 0 0;
     padding: 8px 10px;
@@ -1895,15 +1780,6 @@
   @media (prefers-color-scheme: dark) {
     .mt-org-boss { color: #F5B26B; }
   }
-  .mt-bar .mt-yumi-status {
-    flex: none; min-width: 0;
-    margin: 0; padding: 0;
-    background: transparent;
-    font-size: 10.5px; gap: 4px;
-    white-space: nowrap; overflow: hidden;
-  }
-  .mt-bar .mt-yumi-status [data-yumi-log] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mt-bar .mt-yumi-status .lamp-dot { width: 8px; height: 8px; border-width: 1.3px; }
   .mt-bar .mt-tasks { flex: none; margin-left: 0; }
   .mt-tasks-short { display: none; }
 
@@ -2108,13 +1984,9 @@
     .mt-tasks-short { display: inline; }
     .mt-org-rest { display: none; }
   }
-  @media (max-width: 420px) {
-    .mt-bar .mt-yumi-status { font-size: 10.5px; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
-    .pet-bob, .view.enter, .refresh-btn.busy .glyph, .hud-refresh.busy .glyph { animation: none !important; }
+    .pet-bob, .view.enter, .refresh-btn.busy .glyph { animation: none !important; }
     .mt-typing-row i, .mt-seat.typing .mt-ava { animation: none !important; }
     .task-top .chev, .yb, .yb-in, .pet-art, .toast, .spot, .spot::after { transition: none; }
     .sheet, .sheet-backdrop, .sheet-close, .ghost-btn { animation: none !important; }
@@ -2159,22 +2031,6 @@
     <div class="art" id="art">
       <img class="mansion" src="mansion_bg_v2.png" alt="푸른 낮 하늘과 뭉게구름 아래, 붉은 기와지붕과 하얀 기둥의 2층 유럽풍 저택과 넓은 꽃정원" draggable="false">
 
-      <!-- 상단 유리 미니 상태바 -->
-      <div class="hud" role="group" aria-label="작업 현황">
-        <div class="hud-items">
-          <span class="hud-item hud-total"><b data-stat="total">0</b><i>전체</i></span>
-          <span class="hud-item hud-wait"><b data-stat="wait">0</b><i>대기</i></span>
-          <span class="hud-item hud-doing"><b data-stat="doing">0</b><i>진행중</i></span>
-          <span class="hud-item hud-done"><b data-stat="done">0</b><i>완료</i></span>
-        </div>
-        <div class="hud-right">
-          <span class="hud-live" id="hudLive" data-state="local" role="img" aria-label="시트 연결: 로컬 모드" title="시트 연결: 로컬 모드"></span>
-          <button type="button" class="hud-refresh js-refresh" aria-label="새로고침">
-            <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
-          </button>
-        </div>
-      </div>
-
       <div class="toast" id="notice" data-notice hidden role="status">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg>
         <span data-notice-text id="noticeText"></span>
@@ -2208,11 +2064,6 @@
           <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
           <span class="yl-txt">유미 직통 ↗</span>
         </a>
-        <div class="yumi-status" id="yumiStatus" data-yumi-box data-state="local" role="status" aria-live="polite" title="유미 상태">
-          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-          <span class="yumi-status-txt" data-yumi-log>유미 · 외부 연결 (탭하면 Muse 열림)</span>
-          <span class="yumi-status-ai" id="yumiStatusAi" hidden>🟢 AI 실시간</span>
-        </div>
       </nav>
 
       <!-- 마당 캐릭터 (걷기 4컷 프레임 교체 / 핑크 1호·2호·유미는 터치하면 개별 대화·지시 시트, 끌면 이동) -->
@@ -2335,10 +2186,6 @@
       <div class="mt-bar-mid">
         <p class="mt-org" id="mtOrg" title="핑크유미2 전용 3인 총괄 조직 — 핑크 1호 총괄·실행 리드 · 핑크 2호 조사·초안·교차검증 · 유미 기획·구조·리스크 점검">
           <span class="mt-org-boss">👑 총괄: 핑크1호</span><span class="mt-org-rest"> · 🔎 조사: 핑크2호 · 🗂 기획: 유미</span>
-        </p>
-        <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
-          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-          <span data-yumi-log>유미 · 외부 연결</span>
         </p>
       </div>
       <details class="mt-tasks" id="mtTasks">
@@ -3313,7 +3160,7 @@
       if (n.classList.contains('lamp')) {
         n.setAttribute('aria-label', text);
         n.setAttribute('title', text);
-      } else if (n.parentNode && n.parentNode.classList.contains('yard-link')) {
+      } else if (n.parentNode && (n.parentNode.classList.contains('yard-link') || n.parentNode.classList.contains('mt-face'))) {
         n.parentNode.setAttribute('title', text);
       }
     });
@@ -3424,14 +3271,11 @@
     setLamp('yumi', st.led, label);
     each(document.querySelectorAll('[data-yumi-box]'), function (n) {
       n.setAttribute('data-state', st.state);
-      if (n.id === 'yumiStatus') n.setAttribute('title', '유미 상태: ' + st.log + (st.detail ? ' · ' + st.detail : ''));
     });
     each(document.querySelectorAll('[data-yumi-log]'), function (n) {
       n.textContent = st.log;
       n.setAttribute('title', st.detail || st.log);
     });
-    var ai = $('yumiStatusAi');
-    if (ai) ai.hidden = !(loadBridgeUrl() && bridge.connected);
   }
 
   function checkBackend() {
@@ -4042,13 +3886,6 @@
       st.textContent = label;
       st.dataset.state = kind;
     }
-    var live = $('hudLive');
-    if (live) {
-      live.dataset.state = kind;
-      var lt = '시트 연결: ' + label;
-      live.setAttribute('aria-label', lt);
-      live.setAttribute('title', lt);
-    }
     var ycl = $('ycLive');
     if (ycl) {
       ycl.dataset.state = kind;
@@ -4621,11 +4458,6 @@
     var uPx = artW / 100;
     var rect = art.getBoundingClientRect();
     var top = uPx * 2 + 6;
-    var hud = art.querySelector('.hud');
-    if (hud) {
-      var hr = hud.getBoundingClientRect();
-      top = Math.max(top, hr.bottom - rect.top + uPx * 1.2);
-    }
     var links = art.querySelector('.yard-links');
     if (links) {
       var lr = links.getBoundingClientRect();
