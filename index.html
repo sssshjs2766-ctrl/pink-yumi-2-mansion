@@ -2902,7 +2902,7 @@
 
     if (cnt) {
       cnt.textContent = folders.length
-        ? ('폴더 ' + folders.length + '개 · 파일 ' + totalFiles + '개' + (bridge.stale ? ' · 캐시' : ''))
+        ? ('폴더 ' + folders.length + '개 · 파일 ' + totalFiles + '개' + ((bridge.stale || !bridge.connected) ? ' · 캐시' : ''))
         : '';
     }
     var driveEmpty = $('driveEmpty');
@@ -4006,7 +4006,7 @@
       var inp = $('setBridgeUrl');
       var norm = normalizeBridgeUrl(inp ? inp.value : '');
       if (norm === null) {
-        setNotice('Apps Script 배포 주소(https://script.google.com/macros/s/.../exec)를 넣어 주세요.');
+        setNotice('Apps Script 배포 주소는 https://script.google.com/macros/s/.../exec 형식이어야 해요.');
         if (inp) inp.focus();
         return;
       }
@@ -4030,6 +4030,11 @@
     if (testBridgeBtn) testBridgeBtn.addEventListener('click', function () {
       var inp = $('setBridgeUrl');
       var norm = normalizeBridgeUrl(inp ? inp.value : '');
+      if (norm === null) {
+        setNotice('Apps Script 배포 주소는 https://script.google.com/macros/s/.../exec 형식이어야 해요.');
+        if (inp) inp.focus();
+        return;
+      }
       if (!norm) {
         setNotice('테스트할 Apps Script 배포 주소(.../exec)를 먼저 입력해 주세요.');
         if (inp) inp.focus();
