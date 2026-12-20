@@ -1426,6 +1426,66 @@
   .yard-link .yl-txt { overflow: hidden; text-overflow: ellipsis; }
   .yard-link:active { transform: scale(.97); }
 
+  /* ---------- 유미 상태창 (실제 시트·브릿지·AI 근거 기반) ---------- */
+  .yumi-status {
+    grid-column: 1 / -1;
+    justify-self: center;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.9);
+    min-height: calc(var(--u) * 5.4);
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 2.2);
+    border-radius: 999px;
+    background: rgba(17, 24, 39, .68);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    backdrop-filter: blur(12px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: 0 4px 14px rgba(8, 15, 30, .3);
+    color: #FFFFFF;
+    font-family: Pretendard, system-ui, sans-serif;
+    font-size: max(10px, calc(var(--u) * 2.35));
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .yumi-status[data-state="on"] { border-color: rgba(34, 197, 94, .55); }
+  .yumi-status .lamp-dot {
+    width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3);
+    min-width: 8px; min-height: 8px;
+    border-width: calc(var(--u) * 0.34);
+  }
+  .yumi-status-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .yumi-status-ai { flex: none; color: #86EFAC; font-weight: 800; }
+
+  /* 방 안 유미 상태 로그 (회의실 · 멤버방) */
+  .mt-yumi-status, .p-status {
+    display: flex; align-items: center; gap: 7px;
+    min-width: 0;
+    font-size: 12px; font-weight: 700; line-height: 1.4;
+    color: var(--quiet);
+  }
+  .mt-yumi-status {
+    margin: 9px 2px 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--fill);
+  }
+  .p-status { margin: 5px 0 0; }
+  .mt-yumi-status .lamp-dot, .p-status .lamp-dot { width: 9px; height: 9px; border-width: 1.4px; }
+  .mt-yumi-status [data-yumi-log], .p-status [data-yumi-log] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .mt-yumi-status[data-state="on"], .p-status[data-state="on"] { color: #15803D; }
+  .mt-yumi-status[data-state="off"], .p-status[data-state="off"] { color: #B42318; }
+  .mt-yumi-status[data-state="stale"], .mt-yumi-status[data-state="idle"],
+  .p-status[data-state="stale"], .p-status[data-state="idle"] { color: #B45309; }
+  @media (prefers-color-scheme: dark) {
+    .mt-yumi-status[data-state="on"], .p-status[data-state="on"] { color: #86EFAC; }
+    .mt-yumi-status[data-state="off"], .p-status[data-state="off"] { color: #FDA29B; }
+    .mt-yumi-status[data-state="stale"], .mt-yumi-status[data-state="idle"],
+    .p-status[data-state="stale"], .p-status[data-state="idle"] { color: #FCD34D; }
+  }
+
   /* ---------- 대화 시트 안 3인 직통 ---------- */
   .quick-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fill-2); }
   .quick-title { margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
@@ -1958,10 +2018,15 @@
           <span class="lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
           <span class="yl-txt">핑크 2호</span>
         </button>
-        <a class="yard-link" href="https://muse.ai" target="_blank" rel="noopener noreferrer" title="유미 직통 · 외부 Muse 열기(로그인 후 대화)" aria-label="유미 직통 — 외부 Muse 열기 (로그인 후 대화)">
+        <a class="yard-link" href="https://muse.ai" target="_blank" rel="noopener noreferrer" title="유미 직통 · 외부 Muse 열기(로그인 후 대화)" aria-label="유미 직통 — 유미 상태와 활동 로그를 확인하고 외부 Muse 열기">
           <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
           <span class="yl-txt">유미 직통 ↗</span>
         </a>
+        <div class="yumi-status" id="yumiStatus" data-yumi-box data-state="local" role="status" aria-live="polite" title="유미 상태">
+          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+          <span class="yumi-status-txt" data-yumi-log>유미 · 외부 연결 (탭하면 Muse 열림)</span>
+          <span class="yumi-status-ai" id="yumiStatusAi" hidden>🟢 AI 실시간</span>
+        </div>
       </nav>
 
       <!-- 마당 캐릭터 (걷기 4컷 프레임 교체 / 핑크 1호·2호·유미는 터치하면 개별 대화·지시 시트, 끌면 이동) -->
@@ -2103,6 +2168,10 @@
           <span class="mt-role">회의 진행</span>
         </button>
       </div>
+      <p class="mt-yumi-status" id="mtYumiStatus" data-yumi-box data-state="local" role="status">
+        <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+        <span data-yumi-log>유미 · 외부 연결</span>
+      </p>
     </header>
 
     <div class="mt-chat">
@@ -2244,6 +2313,10 @@
               <div class="person-txt">
                 <div class="p-top"><span class="p-name">유미</span><span class="p-role">다락방 운영자</span></div>
                 <p class="p-desc">기획·기록 · 안건·지시 등록 · 체크리스트·문서 정리</p>
+                <p class="p-status" data-yumi-box data-state="local">
+                  <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
+                  <span data-yumi-log>유미 · 외부 연결</span>
+                </p>
               </div>
             </li>
             <li class="person">
@@ -2276,6 +2349,10 @@
             <li class="rule-item">
               <span class="rule-k">공간</span>
               <span class="rule-v">'핑크유미2' 작업실에서만 협업 · 기존 우편함은 건드리지 않기</span>
+            </li>
+            <li class="rule-item">
+              <span class="rule-k">협업실 업그레이드 분업</span>
+              <span class="rule-v">핑크 1호 · 코드 수정·배포 / 유미 · 시트·로그 연동 기획 / 핑크 2호 · 검증</span>
             </li>
           </ul>
         </section>
@@ -2386,7 +2463,7 @@
           <svg class="glyph chev-r" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
         </a>
       </div>
-      <p class="quick-legend">전구 안내: 초록=온라인 · 빨강=오프라인 · 노랑=핑크 2호 대기·중계 가능 · 회색=유미 외부 링크(로그인 후 대화). 작업실과 대화 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
+      <p class="quick-legend">전구 안내: 핑크 1호 초록=온라인·빨강=오프라인 / 핑크 2호 노랑=대기·중계 가능 / 유미 초록=시트 실시간 연동 확인, 노랑=시트 연결됨(활동 기록 대기), 회색=외부 링크(브릿지 미연결), 빨강=시트 연결 오류 — 유미 초록은 시트에 유미 보고가 있거나 AI 실시간 대답이 확인될 때만 켜져요. 작업실과 대화 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
     </div>
   </div>
 </div>
@@ -2970,10 +3047,10 @@
   };
   var LAMP_WHO = { pink1: '핑크 1호', pink2: '핑크 2호', yumi: '유미' };
 
-  function setLamp(who, led) {
+  function setLamp(who, led, label) {
     each(document.querySelectorAll('[data-lamp="' + who + '"]'), function (n) {
       n.setAttribute('data-led', led);
-      var text = (LAMP_WHO[who] || who) + ' 상태: ' + (LAMP_LABEL[led] || led);
+      var text = (LAMP_WHO[who] || who) + ' 상태: ' + (label || LAMP_LABEL[led] || led);
       if (n.classList.contains('lamp')) {
         n.setAttribute('aria-label', text);
         n.setAttribute('title', text);
@@ -2983,9 +3060,124 @@
     });
   }
 
+  /* ---------- 유미 상태창 (실제 시트·브릿지·AI 근거 기반) ----------
+     - 유미는 외부 앱(Muse)이라 로컬 모드에서는 회색(외부 연결)이 맞다.
+     - 브릿지가 연결돼 있으면 실제 시트의 '유미 보고/활동 시각'과 이 기기에서 받은
+       'AI 유미 대답 시각'을 읽어 전구와 활동 로그를 갱신한다.
+     - 근거가 없으면 초록불을 켜지 않는다: 연결만 됐고 유미 기록이 없으면 노랑(대기),
+       연결 실패는 빨강, 오프라인 캐시는 노랑(캐시 기준). */
+  var YUMI_AI_KEY = 'pinkyumi2_yumi_ai_at';    /* 이 기기에서 유미 AI 대답을 마지막으로 받은 시각(ms) */
+  var YUMI_FRESH_MS = 24 * 60 * 60 * 1000;     /* 시트 보고·AI 응답을 '최근'으로 보는 기준 (24시간) */
+
+  function parseStampMs(s) {
+    var m = String(s || '').match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
+    if (!m) return 0;
+    var t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0, 0).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+  function hmOfMs(ms) {
+    var d = new Date(Number(ms) || 0);
+    return p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function yumiAiAt() {
+    try { return Number(localStorage.getItem(YUMI_AI_KEY)) || 0; } catch (e) { return 0; }
+  }
+  function noteYumiAiReply(ts) {
+    var t = Number(ts) || Date.now();
+    try { localStorage.setItem(YUMI_AI_KEY, String(t)); } catch (e) {}
+    updateYumiStatus();
+  }
+  /* 시트에서 유미가 직접 남긴 것으로 확인되는 보고 중 가장 최근 것 */
+  function latestYumiSheetReport() {
+    var best = null;
+    (state.tasks || []).forEach(function (t) {
+      var rep = String(t.report || '').trim();
+      if (!rep) return;
+      if (/^(핑크\s*[12]호|\[?\s*핑크\s*[12]호)/.test(rep)) return;   /* 핑크가 대신 쓴 보고는 제외 */
+      var byYumi = /^(\[)?\s*유미(\]|\s|·|:|,|-|완료|확인|보고|회신|등록|답장|작성)/.test(rep)
+        || /(^|[\s\[(·-])유미\s*(확인|보고|회신|완료|등록|답장|작성)/.test(rep)
+        || /유미가\s*(확인|보고|회신|완료|등록|답장|작성)/.test(rep);
+      if (!byYumi) return;
+      var ms = parseStampMs(t.reported_at);
+      if (!ms) return;
+      if (!best || ms > best.ms) {
+        best = { ms: ms, no: t.no, content: t.content, report: rep, reported_at: t.reported_at };
+      }
+    });
+    return best;
+  }
+
+  function yumiState() {
+    var url = loadBridgeUrl();
+    var sheet = latestYumiSheetReport();
+    var aiAt = yumiAiAt();
+    var now = Date.now();
+    if (!url) {
+      return {
+        led: 'ext', state: 'local',
+        log: '유미 · 외부 연결 (탭하면 Muse 열림)',
+        detail: '시트 브릿지를 연결하면 유미의 실시간 활동이 여기에 표시돼요.'
+      };
+    }
+    if (!bridge.connected && !bridge.stale) {
+      if (bridge.loading || !bridge.lastAttempt) {
+        return { led: 'check', state: 'loading', log: '유미 · 시트 연결 확인 중…', detail: '구글 시트 브릿지에 연결하는 중이에요.' };
+      }
+      return {
+        led: 'off', state: 'off',
+        log: '유미 · 시트 연결 오류 (' + bridgeErrorText(bridge.error) + ')',
+        detail: '시트에 연결하지 못해 유미 활동을 확인할 수 없어요.'
+      };
+    }
+    var detail = [];
+    if (sheet) detail.push('최근 유미 보고 ' + fmtTime(sheet.reported_at) + (sheet.no ? ' (' + sheet.no + '번)' : ''));
+    if (aiAt && bridge.connected) detail.push('최근 AI 응답 ' + hmOfMs(aiAt));
+
+    if (!bridge.connected && bridge.stale) {
+      return {
+        led: 'relay', state: 'stale',
+        log: '유미 · 오프라인 캐시 기준' + (sheet ? ' (최근 ' + hmOfMs(sheet.ms) + ')' : ''),
+        detail: detail.join(' · ') || '마지막으로 불러온 시트 데이터 기준이에요.'
+      };
+    }
+    var sheetFresh = !!(sheet && (now - sheet.ms) <= YUMI_FRESH_MS);
+    var aiFresh = !!(aiAt && (now - aiAt) <= YUMI_FRESH_MS);
+    if (aiFresh && (!sheetFresh || aiAt > sheet.ms)) {
+      return { led: 'on', state: 'on', log: '유미 · AI 실시간 대화 (최근 ' + hmOfMs(aiAt) + ')', detail: detail.join(' · ') };
+    }
+    if (sheetFresh) {
+      return { led: 'on', state: 'on', log: '유미 · 시트 실시간 연동 (최근 ' + hmOfMs(sheet.ms) + ')', detail: detail.join(' · ') };
+    }
+    if (sheet) {
+      return { led: 'relay', state: 'idle', log: '유미 · 시트 연결됨 (최근 활동 ' + fmtTime(sheet.reported_at) + ')', detail: detail.join(' · ') };
+    }
+    return {
+      led: 'relay', state: 'idle',
+      log: '유미 · 시트 연결됨 (유미 활동 기록 없음)',
+      detail: '브릿지·AI 실시간 연결은 살아 있어요. 유미가 시트에 보고를 남기면 여기에 표시돼요.'
+    };
+  }
+
+  function updateYumiStatus() {
+    var st = yumiState();
+    var label = (st.log || '').replace(/^유미\s*·\s*/, '') + (st.detail ? ' — ' + st.detail : '');
+    setLamp('yumi', st.led, label);
+    each(document.querySelectorAll('[data-yumi-box]'), function (n) {
+      n.setAttribute('data-state', st.state);
+      if (n.id === 'yumiStatus') n.setAttribute('title', '유미 상태: ' + st.log + (st.detail ? ' · ' + st.detail : ''));
+    });
+    each(document.querySelectorAll('[data-yumi-log]'), function (n) {
+      n.textContent = st.log;
+      n.setAttribute('title', st.detail || st.log);
+    });
+    var ai = $('yumiStatusAi');
+    if (ai) ai.hidden = !(loadBridgeUrl() && bridge.connected);
+  }
+
   function checkBackend() {
     var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
     setLamp('pink1', online ? 'on' : 'off');
+    updateYumiStatus();
   }
 
   /* ---------- 새로고침 (브릿지가 있으면 실제 구글 시트·드라이브에서, 없으면 이 기기 localStorage에서 다시 읽기) ---------- */
@@ -3548,6 +3740,7 @@
     if (csub) csub.textContent = (url && bridge.connected)
       ? '여기 적어 등록하면 실제 구글 시트 ‘핑크유미2’ 다음 행에 상태 ‘대기’로 바로 올라가요.'
       : '여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 ‘대기’로 올라가요.';
+    updateYumiStatus();
   }
 
   function renderBridgeFolders() {
@@ -4062,6 +4255,11 @@
     if (hud) {
       var hr = hud.getBoundingClientRect();
       top = Math.max(top, hr.bottom - rect.top + uPx * 1.2);
+    }
+    var links = art.querySelector('.yard-links');
+    if (links) {
+      var lr = links.getBoundingClientRect();
+      if (lr.height > 0) top = Math.max(top, lr.bottom - rect.top + uPx * 0.9);
     }
     var pad = Math.max(6, uPx * 1.4);
     var bl = artH - pad;
@@ -5047,6 +5245,7 @@
         return r && r.text && MEET_ORDER.indexOf(r.who) >= 0;
       });
       if (!replies.length) throw makeErr_('server', 'AI 응답에 대답이 없어요');
+      if (replies.some(function (r) { return r.who === 'yumi'; })) noteYumiAiReply(Date.now());
 
       var needChip = !!data.shouldCreateTask || o.exec;
       var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text;
@@ -6295,7 +6494,6 @@
     bindStatic();
     initPets();
     setLamp('pink2', 'relay');
-    setLamp('yumi', 'ext');
     checkBackend();
     setNotice('');
     bridge.url = loadBridgeUrl();
