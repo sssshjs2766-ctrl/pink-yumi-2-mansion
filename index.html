@@ -162,14 +162,14 @@
   }
   .hud-item { display: inline-flex; align-items: baseline; gap: calc(var(--u) * 0.6); white-space: nowrap; }
   .hud-item b {
-    font-size: calc(var(--u) * 3.9);
+    font-size: max(11px, calc(var(--u) * 3.9));
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.02em;
   }
   .hud-item i {
     font-style: normal;
-    font-size: calc(var(--u) * 2.6);
+    font-size: max(9px, calc(var(--u) * 2.6));
     font-weight: 600;
     color: rgba(255, 255, 255, .84);
   }
@@ -212,7 +212,7 @@
     border-radius: calc(var(--u) * 5);
     background: rgba(48, 28, 16, .82);
     color: #FFE9C9;
-    font-size: calc(var(--u) * 3.05);
+    font-size: max(11px, calc(var(--u) * 3.05));
     font-weight: 600;
     line-height: 1.35;
     text-align: left;
@@ -274,7 +274,7 @@
     background: linear-gradient(180deg, rgba(255, 253, 244, .94) 0%, rgba(251, 237, 208, .94) 100%);
     color: #4A3220;
     font-family: Jua, Pretendard, system-ui, sans-serif;
-    font-size: calc(var(--u) * 2.55);
+    font-size: max(10.5px, calc(var(--u) * 2.55));
     font-weight: 400;
     line-height: 1;
     letter-spacing: -0.01em;
@@ -378,7 +378,7 @@
     border-radius: 999px;
     background: rgba(14, 10, 34, .58);
     color: #FFF7E6;
-    font-size: calc(var(--u) * 2.55);
+    font-size: max(10px, calc(var(--u) * 2.55));
     font-weight: 700;
     line-height: 1.4;
     white-space: nowrap;
@@ -398,7 +398,7 @@
     background: #FFFDF6;
     color: #2E2118;
     font-family: Pretendard, system-ui, sans-serif;
-    font-size: calc(var(--u) * 3.15);
+    font-size: max(11px, calc(var(--u) * 3.15));
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -428,6 +428,283 @@
   .pet.edge-left .bubble::after { left: 20%; }
   .pet.edge-right .bubble { --bx: -86%; }
   .pet.edge-right .bubble::after { left: 80%; }
+
+  /* ============================================================
+     마당 🎙️ 플로팅 버튼 + 최근 대화 미니 로그 + 입력 팝업 바
+     ============================================================ */
+  .yc-mini {
+    position: absolute;
+    z-index: 26;
+    left: calc(var(--u) * 3);
+    right: calc(var(--u) * 17.5);
+    bottom: calc(var(--u) * 4 + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.1);
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 999px;
+    background: rgba(17, 24, 39, .66);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 6px 18px rgba(8, 15, 30, .35);
+    color: #FFFFFF;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .yc-mini:active { transform: scale(.98); }
+  .yc-mini-who { flex: none; font-size: 11px; font-weight: 800; white-space: nowrap; color: #FFD98A; }
+  .yc-mini-who.pink1 { color: #FFB25E; }
+  .yc-mini-who.pink2 { color: #9CC8FF; }
+  .yc-mini-who.yumi { color: #E0B0FF; }
+  .yc-mini-who.boss { color: #FFE56B; }
+  .yc-mini-txt {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+  .yc-mini.typing .yc-mini-txt { color: #FFE9A8; }
+
+  .yc-fab {
+    position: absolute;
+    z-index: 27;
+    right: calc(var(--u) * 3);
+    bottom: calc(var(--u) * 4 + env(safe-area-inset-bottom, 0px));
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(160deg, #FFF08A 0%, #FFD24A 55%, #FFA828 100%);
+    color: #3A2600;
+    font-size: 25px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(20, 12, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .6);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 140ms ease-out;
+  }
+  .yc-fab:active { transform: scale(.93); }
+  .yc-fab[aria-expanded="true"] { transform: scale(1.04); }
+
+  /* 입력 팝업/바 (화면 아래에서 올라오는 시트) */
+  .yc-pop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .yc-pop-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 6, 24, .42);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: fadeIn 160ms ease-out;
+  }
+  .yc-pop-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 24px 24px 0 0;
+    padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -14px 44px rgba(8, 4, 24, .5);
+    animation: sheetUp 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  @media (min-width: 640px) {
+    .yc-pop { align-items: center; padding: 24px; }
+    .yc-pop-sheet { border-radius: 24px; padding-bottom: 14px; }
+  }
+  .yc-pop-grab { width: 42px; height: 5px; border-radius: 999px; background: var(--fill-2); margin: 2px auto 6px; flex: none; }
+  .yc-pop-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; }
+  .yc-pop-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .yc-pop-title .yc-sub { font-size: 11px; font-weight: 600; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; }
+  .yc-live { font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; margin-left: auto; }
+  .yc-live[data-state="on"] { color: #15803D; }
+  .yc-live[data-state="stale"] { color: #B45309; }
+  .yc-live[data-state="off"] { color: #B42318; }
+  @media (prefers-color-scheme: dark) {
+    .yc-live[data-state="on"] { color: #86EFAC; }
+    .yc-live[data-state="stale"] { color: #FCD34D; }
+    .yc-live[data-state="off"] { color: #FDA29B; }
+  }
+  .yc-room-btn {
+    flex: none;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .yc-room-btn:active { transform: scale(.96); }
+  .yc-pop-close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .yc-pop-close:active { transform: scale(.94); }
+
+  .yc-pop .yc-log {
+    flex: 0 1 auto;
+    height: min(32dvh, 280px);
+    min-height: 120px;
+  }
+  .yc-log {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--fill);
+    border-radius: 16px;
+  }
+  /* 마당 단톡방은 회의실 대화(.mt-*)를 더 촘촘하게 */
+  .yc-log .mt-row { gap: 6px; max-width: 94%; }
+  .yc-log .mt-ava-sm { width: 26px; height: 26px; }
+  .yc-log .mt-col { gap: 1px; }
+  .yc-log .mt-meta { font-size: 10px; gap: 4px; padding: 0 1px; }
+  .yc-log .mt-who { font-size: 10.5px; }
+  .yc-log .mt-time { font-size: 9.5px; }
+  .yc-log .mt-bubble { font-size: 13px; line-height: 1.4; padding: 6px 10px; border-radius: 13px; }
+  .yc-log .mt-row.them .mt-bubble { border-top-left-radius: 4px; }
+  .yc-log .mt-row.me .mt-bubble { border-top-right-radius: 4px; }
+  .yc-log .mt-action { margin: -2px 0 2px 32px; }
+  .yc-log .mt-confirm { min-height: 32px; padding: 0 11px; font-size: 12px; }
+  .yc-log .mt-sys { font-size: 10.5px; padding: 3px 10px; }
+  .yc-log .mt-typing-row { padding: 8px 11px; }
+  .yc-typing-line { font-size: 10.5px; font-weight: 700; color: var(--quiet); }
+
+  .yc-form { flex: none; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+  .yc-row { display: flex; align-items: center; gap: 6px; }
+  .yc-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;   /* iOS 자동 확대 방지 */
+    outline: none;
+  }
+  .yc-input::placeholder { color: var(--faint); font-size: 12.5px; }
+  .yc-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .yc-mic {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1.5px solid var(--fill-2);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--text);
+    font-size: 20px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out, background-color 140ms ease-out;
+  }
+  .yc-mic:active { transform: scale(.94); }
+  .yc-mic[aria-pressed="true"] {
+    background: #FEE500;
+    border-color: #E5C800;
+    color: #191600;
+    animation: ycMicPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes ycMicPulse {
+    from { box-shadow: 0 0 0 0 rgba(254, 229, 0, .55); }
+    to { box-shadow: 0 0 0 9px rgba(254, 229, 0, 0); }
+  }
+  .yc-hint {
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--fill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .yc-hint.err { color: #B42318; }
+  @media (prefers-color-scheme: dark) { .yc-hint.err { color: #FDA29B; } }
+  .yc-actions { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.4fr); gap: 6px; }
+  .yc-send, .yc-call {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 46px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .yc-send:active, .yc-call:active { transform: scale(.96); }
+  .yc-send-talk { border: 0; background: #FEE500; color: #191600; }
+  .yc-send-direct { border: 1.5px solid var(--key); background: var(--card); color: var(--text); }
+  .yc-call { border: 1.5px solid rgba(34, 197, 94, .65); background: var(--card); color: #166534; }
+  @media (prefers-color-scheme: dark) {
+    .yc-send-talk { background: #E6CF00; color: #171400; }
+    .yc-call { border-color: rgba(34, 197, 94, .55); color: #86EFAC; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .yc-mic[aria-pressed="true"], .yc-pop-backdrop, .yc-pop-sheet { animation: none !important; }
+  }
 
   /* ============================================================
      방 화면 공통
@@ -1076,7 +1353,7 @@
     color: #FFFFFF;
     text-decoration: none;
     font-family: Pretendard, system-ui, sans-serif;
-    font-size: calc(var(--u) * 2.55);
+    font-size: max(10.5px, calc(var(--u) * 2.55));
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
@@ -1459,6 +1736,7 @@
   .mt-typing-row i:nth-child(3) { animation-delay: 300ms; }
   @keyframes mtDot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 
+
   .mt-pick-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 7px 14px;
@@ -1566,6 +1844,7 @@
 
 <!-- ===================== 마당 (저택 메인) ===================== -->
 <section id="view-mansion" aria-label="핑크유미2 저택 마당">
+  <div class="yard-stage">
   <div class="stage">
     <div class="stage-bg" aria-hidden="true"></div>
     <div class="art" id="art">
@@ -1622,9 +1901,9 @@
         </a>
       </nav>
 
-      <!-- 마당 캐릭터 (걷기 4컷 프레임 교체 / 터치하면 대화·지시 시트, 끌면 이동) -->
+      <!-- 마당 캐릭터 (걷기 4컷 프레임 교체 / 핑크 1호·2호·유미는 터치하면 개별 대화·지시 시트, 끌면 이동) -->
       <div class="yard" id="yard">
-        <button type="button" class="pet pet-boss" data-who="boss" aria-haspopup="dialog" aria-label="전체에게 말하기·지시하기 — 터치하면 창이 열리고, 끌면 이동해요">
+        <button type="button" class="pet pet-boss" data-who="boss" aria-label="대장님 (본인) — 끌면 마당 안에서 이동해요">
           <span class="pet-art"><span class="pet-bob"><img src="stand_boss.png" alt="" draggable="false"></span></span>
           <span class="pet-tag">대장님</span>
           <span class="bubble" aria-hidden="true"></span>
@@ -1648,6 +1927,44 @@
           <span class="bubble" aria-hidden="true"></span>
         </button>
       </div>
+
+      <!-- 최근 대화 미니 로그 (가볍게 한 줄) -->
+      <button type="button" class="yc-mini" id="ycMini" aria-label="최근 대화 보기 · 말하기 입력창 열기" hidden>
+        <span class="yc-mini-who" id="ycMiniWho"></span>
+        <span class="yc-mini-txt" id="ycMiniTxt"></span>
+      </button>
+
+      <!-- 🎙️ 플로팅 버튼: 말하기·지시 입력창 열기 -->
+      <button type="button" class="yc-fab" id="ycFab" aria-haspopup="dialog" aria-controls="ycPop" aria-expanded="false" aria-label="말하기·지시 입력창 열기">
+        <span aria-hidden="true">🎙️</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== 💬 마당 단톡방 입력 팝업/바 ===================== -->
+  <div class="yc-pop" id="ycPop" hidden>
+    <div class="yc-pop-backdrop" id="ycPopBackdrop"></div>
+    <div class="yc-pop-sheet" role="dialog" aria-modal="true" aria-labelledby="ycPopTitle">
+      <div class="yc-pop-grab" aria-hidden="true"></div>
+      <div class="yc-pop-head">
+        <h2 class="yc-pop-title" id="ycPopTitle"><span aria-hidden="true">💬</span> 마당 단톡방 <span class="yc-sub">핑크 1호 · 핑크 2호 · 유미</span></h2>
+        <span class="yc-live" id="ycLive" data-state="local">로컬 모드</span>
+        <button type="button" class="yc-room-btn" id="ycRoomBtn" title="작전 회의실 전체 화면(작업 목록 포함) 열기">📋 작업방</button>
+        <button type="button" class="yc-pop-close" id="ycPopClose" aria-label="입력창 닫기">✕</button>
+      </div>
+      <div class="yc-log" id="ycLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="마당 단톡방 대화 내용"></div>
+      <form class="yc-form" id="ycForm" autocomplete="off">
+        <div class="yc-row">
+          <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해 보세요 (Enter = 💬 대화)" autocomplete="off" enterkeyhint="send" aria-label="마당 단톡방에 할 말·지시 입력">
+          <button type="button" class="yc-mic" id="ycMic" aria-pressed="false" aria-label="음성으로 말하기 (한국어)">🎤</button>
+        </div>
+        <p class="yc-hint" id="ycHint" hidden aria-live="polite"></p>
+        <div class="yc-actions">
+          <button type="submit" class="yc-send yc-send-talk" id="ycSendTalk" aria-label="💬 대화로 보내기">💬 대화</button>
+          <button type="button" class="yc-send yc-send-direct" id="ycSendDirect" aria-label="📋 시트에 지시로 보내기">📋 지시</button>
+          <button type="button" class="yc-call" id="ycCall">📞 1호와 통화 연결</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2127,6 +2444,7 @@
     if (id !== 'mansion' && bossOpen) closeBoss(false);
     if (id !== 'mansion' && charOpen) closeChar(false);
     if (id !== 'storage' && codeOpen) closeCodeModal(false);
+    if (id !== 'mansion' && typeof clearRelay === 'function') clearRelay();
 
     var mansion = $('view-mansion');
     var wrap = $('roomWrap');
@@ -2144,8 +2462,9 @@
       void v.offsetWidth;
       v.classList.add('enter');
     }
+    if (id !== 'mansion' && typeof yardPopOpen !== 'undefined' && yardPopOpen) closeYardPop();
     window.scrollTo(0, 0);
-    if (id === 'mansion') measurePets();
+    if (id === 'mansion') { renderMeetLog(); measurePets(); }
     if (id === 'meeting') showMeetingRoom();
   }
 
@@ -3106,6 +3425,17 @@
       var lt = '시트 연결: ' + label;
       live.setAttribute('aria-label', lt);
       live.setAttribute('title', lt);
+    }
+    var ycl = $('ycLive');
+    if (ycl) {
+      ycl.dataset.state = kind;
+      ycl.textContent = {
+        local: '로컬 모드',
+        loading: '시트 동기화 중…',
+        on: '🟢 시트 실시간',
+        stale: '🟠 오프라인 캐시',
+        off: '🔴 연결 오류'
+      }[kind] || label;
     }
     var help = $('bridgeHelp');
     if (help) {
@@ -4318,6 +4648,7 @@
     var meta = el('div', 'mt-meta');
     meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
     if (isMe && m.to && MEET_PEOPLE[m.to]) meta.appendChild(el('span', 'mt-to', '→ ' + MEET_PEOPLE[m.to].name));
+    if (isMe && m.direct) meta.appendChild(el('span', 'mt-to', '📋 지시'));
     if (m.ts) meta.appendChild(el('span', 'mt-time', meetTime(m.ts)));
     col.appendChild(meta);
     col.appendChild(el('div', 'mt-bubble', m.text));
@@ -4325,21 +4656,24 @@
     return row;
   }
 
-  function meetActionNode(m) {
+  function meetActionNode(m, compact) {
     var wrap = el('div', 'mt-action');
     if (m.done) {
-      wrap.appendChild(el('span', 'mt-confirm done', '✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : '')));
+      var doneTxt = compact
+        ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : ''))
+        : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : ''));
+      wrap.appendChild(el('span', 'mt-confirm done', doneTxt));
     } else {
-      var b = el('button', 'mt-confirm', '📋 이 내용 작업으로 확정');
+      var b = el('button', 'mt-confirm', compact ? '📋 시트로 바로 보내기 (실행)' : '📋 이 내용 작업으로 확정');
       b.type = 'button';
-      b.setAttribute('aria-label', '이 내용 작업으로 확정 — 작업실에 올리기');
+      b.setAttribute('aria-label', compact ? '이 지시를 시트에 대기로 바로 올리기' : '이 내용 작업으로 확정 — 작업실에 올리기');
       b.addEventListener('click', function () { confirmMeetAction(m.id); });
       wrap.appendChild(b);
     }
     return wrap;
   }
 
-  function meetTypingNode(who) {
+  function meetTypingNode(who, compact) {
     var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
     var row = el('div', 'mt-row them');
     var ava = el('span', 'mt-ava-sm');
@@ -4350,8 +4684,12 @@
     row.appendChild(ava);
     var col = el('div', 'mt-col');
     var meta = el('div', 'mt-meta');
-    meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
-    meta.appendChild(el('span', 'mt-time', '입력 중…'));
+    if (compact) {
+      meta.appendChild(el('span', 'yc-typing-line', cfg.name + ' 입력 중...'));
+    } else {
+      meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
+      meta.appendChild(el('span', 'mt-time', '입력 중…'));
+    }
     col.appendChild(meta);
     var bub = el('div', 'mt-bubble mt-typing-row');
     bub.appendChild(el('i'));
@@ -4362,20 +4700,26 @@
     return row;
   }
 
+  /* 회의실 로그(#mtLog)와 마당 하단 단톡방(#ycLog)을 같은 대화 키(MEET_KEY)로 함께 그린다 */
   function renderMeetLog() {
-    var log = $('mtLog');
-    if (!log) return;
+    var logs = [$('mtLog'), $('ycLog')];
     var list = meetSeed();
-    log.textContent = '';
-    list.forEach(function (m) {
-      if (m.type === 'action') log.appendChild(meetActionNode(m));
-      else if (m.type === 'sys') log.appendChild(el('div', 'mt-sys', m.text));
-      else log.appendChild(meetMsgNode(m));
-    });
-    MEET_ORDER.forEach(function (w) {
-      if (meetTyping[w]) log.appendChild(meetTypingNode(w));
-    });
-    log.scrollTop = log.scrollHeight;
+    for (var li = 0; li < logs.length; li++) {
+      var log = logs[li];
+      if (!log) continue;
+      var compact = (log.id === 'ycLog');
+      log.textContent = '';
+      list.forEach(function (m) {
+        if (m.type === 'action') log.appendChild(meetActionNode(m, compact));
+        else if (m.type === 'sys') log.appendChild(el('div', 'mt-sys', m.text));
+        else log.appendChild(meetMsgNode(m));
+      });
+      MEET_ORDER.forEach(function (w) {
+        if (meetTyping[w]) log.appendChild(meetTypingNode(w, compact));
+      });
+      log.scrollTop = log.scrollHeight;
+    }
+    updateYardMini();
   }
 
   function updateMeetPickUI() {
@@ -4409,25 +4753,30 @@
     updateMeetPickUI();
   }
 
-  function sendMeetMessage() {
-    var input = $('mtInput');
-    if (!input) return;
-    var text = input.value.trim();
-    if (!text) { input.focus(); return; }
-    input.value = '';
+  /* 대화 한 마디 전송: 회의실(fromYard=false)과 마당 단톡방(fromYard=true)이 함께 쓴다.
+     - 3인이 0.42~0.78초 간격으로 차례로 답장하고, 답장 전 "OO 입력 중…" 표시
+     - 지시성 문장(EXEC_RE)이면 마지막 답장 바로 아래 [작업 확정/시트로 바로 보내기] 칩
+     - direct=true(📋 지시 토글)면 대화로 쌓지 않고 바로 시트(로컬이면 작업실)에 ‘대기’ 행으로 올린다 */
+  function meetSend(text, opts) {
+    opts = opts || {};
+    var fromYard = !!opts.yard;
+    var direct = !!opts.direct;
     var now = Date.now();
-    var pick = meetPick;
+    var pick = fromYard ? null : meetPick;
     var list = meetSeed();
-    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '' });
+    list.push({ id: 'me' + now + Math.floor(Math.random() * 1000), type: 'me', from: 'boss', text: text, ts: now, to: pick || '', direct: direct || undefined });
     saveMeet(list);
-    setMeetPick(null);            /* 한마디 보내면 지목은 풀린다 */
+    if (!fromYard) setMeetPick(null);      /* 한마디 보내면 지목은 풀린다 */
 
-    var exec = EXEC_RE.test(text);
+    var exec = direct || EXEC_RE.test(text);
     var cat = meetCategory(text);
     var mention = meetMention(text);
     var first = pick || mention || '';
     var order = first ? [first].concat(MEET_ORDER.filter(function (w) { return w !== first; })) : MEET_ORDER.slice();
     var targetName = first ? MEET_PEOPLE[first].name : '전체';
+
+    if (fromYard) yardRelayStart(text);
+    renderMeetLog();
 
     var at = Math.max(Date.now(), meetBusyUntil) + 450;   /* 첫 대답까지 0.45초 */
     order.forEach(function (w, i) {
@@ -4439,22 +4788,261 @@
       }, replyAt - 300);
       meetLater(function () {
         var cur = loadMeet();
-        var line = meetNextLine(w, cat, pick === w);
+        var line = direct ? EXEC_LINE : meetNextLine(w, cat, pick === w);
         cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: w, text: line, ts: Date.now() });
-        if (exec && isLast) {
+        if (!direct && exec && isLast) {
           cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: text, target: targetName, done: false });
         }
         saveMeet(cur);
         setMeetTyping(w, false);
         renderMeetLog();
+        if (fromYard) yardRelayReply(w, line, yardRelayGen);
       }, replyAt);
       at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
     });
     meetBusyUntil = at;
+
+    if (direct) {
+      pushTaskToWorkroom(text, { target: targetName }, function (t) {
+        var cur = loadMeet();
+        var dest = loadBridgeUrl() ? '시트' : '작업실';
+        cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 ' + dest + '에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName });
+        saveMeet(cur);
+        renderMeetLog();
+      });
+    }
     renderMeetLog();
   }
 
-  /* [이 내용 작업으로 확정] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 '대기'로 등록 */
+  function sendMeetMessage() {
+    var input = $('mtInput');
+    if (!input) return;
+    var text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    input.value = '';
+    meetSend(text, { yard: false });
+  }
+
+  /* ---------- 마당 🎙️ 입력 팝업 · 미니 로그 · 음성 입력 · 1호 통화 · 말풍선 릴레이 ---------- */
+  var yardRelayGen = 0;
+  var yardPopOpen = false;
+
+  /* 최근 대화 한 줄만 마당 아래에 가볍게 보여 준다(입력 중이면 “OO 입력 중...”) */
+  function updateYardMini() {
+    var btn = $('ycMini'), whoEl = $('ycMiniWho'), txtEl = $('ycMiniTxt');
+    if (!btn || !whoEl || !txtEl) return;
+    var list = loadMeet();
+    var typingW = MEET_ORDER.filter(function (w) { return meetTyping[w]; });
+    if (typingW.length) {
+      btn.hidden = false;
+      btn.classList.add('typing');
+      whoEl.className = 'yc-mini-who ' + typingW[0];
+      whoEl.textContent = MEET_PEOPLE[typingW[0]].name;
+      txtEl.textContent = '입력 중...';
+      return;
+    }
+    var last = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var m = list[i];
+      if (m.type === 'them' || m.type === 'me') { last = m; break; }
+    }
+    if (!last) { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.classList.remove('typing');
+    var who = last.type === 'me' ? 'boss' : (last.from || 'pink1');
+    var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
+    whoEl.className = 'yc-mini-who ' + who;
+    whoEl.textContent = cfg.name;
+    var t = String(last.text || '').replace(/\s+/g, ' ').trim();
+    if (last.type === 'me') t = '💬 ' + t;
+    txtEl.textContent = t;
+  }
+
+  function openYardPop() {
+    var pop = $('ycPop');
+    if (!pop) return;
+    yardPopOpen = true;
+    pop.hidden = false;
+    var fab = $('ycFab');
+    if (fab) fab.setAttribute('aria-expanded', 'true');
+    renderMeetLog();
+    /* 데스크톱(포인터)에서는 바로 타자 칠 수 있게 초점, 휴대폰에서는 키보드가 화면을 가리지 않게 두기 */
+    var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var inp = $('ycInput');
+    if (inp && fine) inp.focus();
+    else if (inp) inp.blur();
+  }
+
+  function closeYardPop() {
+    var pop = $('ycPop');
+    if (!pop || pop.hidden) { yardPopOpen = false; return; }
+    stopYardVoice();
+    pop.hidden = true;
+    yardPopOpen = false;
+    var fab = $('ycFab');
+    if (fab) { fab.setAttribute('aria-expanded', 'false'); fab.focus(); }
+  }
+
+  function setYcHint(msg, isErr) {
+    var h = $('ycHint');
+    if (!h) return;
+    if (!msg) { h.hidden = true; h.textContent = ''; h.classList.remove('err'); return; }
+    h.hidden = false;
+    h.textContent = msg;
+    h.classList.toggle('err', !!isErr);
+  }
+
+  /* 💬 대화(direct=false) / 📋 지시(direct=true) — 마당 입력창 공용 전송 */
+  function sendYardMessage(direct) {
+    var input = $('ycInput');
+    if (!input) return;
+    var text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    input.value = '';
+    setYcHint('', false);
+    meetSend(text, { yard: true, direct: !!direct });
+  }
+
+  /* 마당 말풍선: 대장님 말풍선 + 셋이 대장님 곁으로 다가오기 준비 */
+  function yardRelayStart(text) {
+    clearRelay();
+    yardRelayGen = relayGen;
+    if (currentView !== 'mansion') return;
+    var gen = relayGen;
+    var t0 = Date.now();
+    showBubble('boss', text, Math.max(RELAY_BOSS_MS, 5200), gen);
+    var summoned = 0;
+    ALL_PETS.forEach(function (w) {
+      var p = petByWho(w);
+      if (p && summonPetToBoss(p, t0)) summoned++;
+    });
+    if (!summoned) dogsHeedBoss(7);   /* 다른 구역에 있어 못 오면 가볍게 한두 걸음만 */
+  }
+
+  function yardRelayReply(who, text, gen) {
+    if (currentView !== 'mansion' || gen !== relayGen) return;
+    showBubble(who, text, RELAY_REPLY_MS, gen);
+  }
+
+  /* ---------- 🎤 실제 마이크 음성 입력 (SpeechRecognition · ko-KR) ---------- */
+  var ycRecog = null;
+  var ycVoiceOn = false;
+  var ycVoiceBase = '';
+
+  function ycSpeechCtor() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function stopYardVoice() {
+    var rec = ycRecog;
+    ycRecog = null;
+    if (rec) {
+      try { rec.onend = null; } catch (e) {}
+      try { rec.stop(); } catch (e) {}
+    }
+    ycVoiceOn = false;
+    var b = $('ycMic');
+    if (b) {
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', '음성으로 말하기 (한국어)');
+    }
+  }
+
+  function startYardVoice() {
+    var Ctor = ycSpeechCtor();
+    if (!Ctor) {
+      setYcHint('이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드 크롬(HTTPS)에서 🎤를 다시 눌러 주세요.', true);
+      return;
+    }
+    if (ycVoiceOn) {
+      stopYardVoice();
+      setYcHint('음성 입력을 멈췄어요. 입력된 말을 확인하고 💬 대화나 📋 지시로 보내 주세요.', false);
+      return;
+    }
+    var rec;
+    try { rec = new Ctor(); } catch (e) {
+      setYcHint('음성 인식을 시작하지 못했어요. (' + ((e && e.message) || e) + ')', true);
+      return;
+    }
+    rec.lang = 'ko-KR';
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    ycRecog = rec;
+    ycVoiceOn = true;
+    var inp = $('ycInput');
+    ycVoiceBase = inp ? inp.value.trim() : '';
+    var b = $('ycMic');
+    if (b) {
+      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('aria-label', '음성 입력 중지');
+    }
+    setYcHint('🎤 듣고 있어요… 한국어로 말해 주세요. (다시 누르면 멈춤)', false);
+    rec.onresult = function (e) {
+      var txt = '';
+      var finalTxt = '';
+      for (var i = 0; i < e.results.length; i++) {
+        var r = e.results[i];
+        var seg = r && r[0] ? String(r[0].transcript || '') : '';
+        txt += seg;
+        if (r && r.isFinal) finalTxt += seg;
+      }
+      txt = txt.trim();
+      if (inp && txt) inp.value = (ycVoiceBase ? ycVoiceBase + ' ' : '') + txt;
+      if (finalTxt) {
+        setYcHint('🎤 “' + finalTxt.trim() + '” — 확인한 뒤 💬 대화 또는 📋 지시를 눌러 보내세요.', false);
+      }
+    };
+    rec.onerror = function (e) {
+      var code = (e && e.error) ? String(e.error) : '';
+      var msg = '';
+      if (code === 'not-allowed' || code === 'service-not-allowed') msg = '마이크 권한이 막혀 있어요. 주소창의 자물쇠(사이트 설정)에서 마이크를 허용해 주세요.';
+      else if (code === 'no-speech') msg = '소리가 잘 안 들렸어요. 🎤를 다시 눌러 말해 주세요.';
+      else if (code === 'audio-capture') msg = '마이크를 찾지 못했어요. 기기 마이크를 확인해 주세요.';
+      else if (code === 'network') msg = '음성 인식 서버에 연결하지 못했어요. 네트워크를 확인해 주세요.';
+      else if (code === 'aborted') msg = '';
+      else msg = '음성 인식 오류: ' + code;
+      if (msg) setYcHint(msg, true);
+      stopYardVoice();
+    };
+    rec.onend = function () {
+      if (ycRecog === rec) stopYardVoice();
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      stopYardVoice();
+      setYcHint('음성 인식을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.', true);
+    }
+  }
+
+  function toggleYardVoice() {
+    if (ycVoiceOn) stopYardVoice();
+    else startYardVoice();
+  }
+
+  /* ---------- 📞 1호와 통화 연결: pickle://call 시도 + 안내 ---------- */
+  function callOneFromYard() {
+    setYcHint('📞 피클 앱에서 1호 통화를 여는 중…', false);
+    var left = false;
+    function onVis() { if (document.visibilityState === 'hidden') left = true; }
+    document.addEventListener('visibilitychange', onVis);
+    var a = document.createElement('a');
+    a.href = 'pickle://call';
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) {}
+    setTimeout(function () { try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {} }, 900);
+    setTimeout(function () {
+      document.removeEventListener('visibilitychange', onVis);
+      if (!left && document.visibilityState !== 'hidden') {
+        setYcHint('피클 앱에서 1호 통화를 눌러주세요. (외부 웹앱에서는 브라우저가 앱 통화 연결을 막을 수 있어요)', false);
+      }
+    }, 1400);
+  }
+
+  /* [이 내용 작업으로 확정 / 시트로 바로 보내기] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 '대기'로 등록 */
   function confirmMeetAction(id) {
     var list = loadMeet();
     var act = null;
@@ -4471,7 +5059,8 @@
           break;
         }
       }
-      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + (act.target || '전체') });
+      var dest = loadBridgeUrl() ? '시트' : '작업실';
+      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 ' + dest + '에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + (act.target || '전체') });
       saveMeet(cur);
       renderMeetLog();
     });
@@ -4959,6 +5548,15 @@
       pets.push(p);
       elm.addEventListener('click', function (e) {
         if (p.suppressClick) { p.suppressClick = false; e.preventDefault(); return; }
+        if (who === 'boss') {
+          /* 대장님(본인) 캐릭터는 입력 모달을 열지 않는다 — 톡톡 치면 가볍게 폴짝 반응만 */
+          elm.classList.remove('hop');
+          void elm.offsetWidth;
+          elm.classList.add('hop');
+          if (p.hopTimer) clearTimeout(p.hopTimer);
+          p.hopTimer = setTimeout(function () { elm.classList.remove('hop'); }, 440);
+          return;
+        }
         openChar(who, p);
       });
       bindPetDrag(p);
@@ -5060,6 +5658,35 @@
         }
       });
     }
+
+    /* 💬 마당 단톡방: 🎙️ 플로팅 버튼 → 입력 팝업(대화/지시/🎤음성/📞1호 통화) + 최근 대화 미니 로그 */
+    var ycFab = $('ycFab');
+    if (ycFab) ycFab.addEventListener('click', function () { if (yardPopOpen) closeYardPop(); else openYardPop(); });
+    var ycMini = $('ycMini');
+    if (ycMini) ycMini.addEventListener('click', openYardPop);
+    var ycPopClose = $('ycPopClose');
+    if (ycPopClose) ycPopClose.addEventListener('click', closeYardPop);
+    var ycPopBackdrop = $('ycPopBackdrop');
+    if (ycPopBackdrop) ycPopBackdrop.addEventListener('click', closeYardPop);
+    var ycForm = $('ycForm');
+    if (ycForm) ycForm.addEventListener('submit', function (e) { e.preventDefault(); sendYardMessage(false); });
+    var ycInput = $('ycInput');
+    if (ycInput) {
+      ycInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          sendYardMessage(false);   /* Enter = 💬 대화 */
+        }
+      });
+    }
+    var ycSendDirect = $('ycSendDirect');
+    if (ycSendDirect) ycSendDirect.addEventListener('click', function () { sendYardMessage(true); });
+    var ycMic = $('ycMic');
+    if (ycMic) ycMic.addEventListener('click', toggleYardVoice);
+    var ycCall = $('ycCall');
+    if (ycCall) ycCall.addEventListener('click', callOneFromYard);
+    var ycRoomBtn = $('ycRoomBtn');
+    if (ycRoomBtn) ycRoomBtn.addEventListener('click', function () { closeYardPop(); goRoom('meeting'); });
 
     /* 마당·빠른 연결에서 캐릭터 대화 창 열기 */
     each(document.querySelectorAll('[data-open-char]'), function (b) {
@@ -5195,10 +5822,12 @@
         if (codeOpen) { closeCodeModal(true); return; }
         if (charOpen) { closeChar(true); return; }
         if (bossOpen) { closeBoss(true); return; }
+        if (yardPopOpen) { closeYardPop(); return; }
       }
       if (codeOpen) trapFocus(e, document.querySelector('#codeBackdrop .sheet'));
       else if (charOpen) trapFocus(e, document.querySelector('#charBackdrop .sheet'));
       else if (bossOpen) trapFocus(e, document.querySelector('#bossBackdrop .sheet'));
+      else if (yardPopOpen) trapFocus(e, document.querySelector('#ycPop .yc-pop-sheet'));
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
