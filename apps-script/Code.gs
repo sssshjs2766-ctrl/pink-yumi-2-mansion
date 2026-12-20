@@ -894,6 +894,35 @@ function normalizeTurns_(raw) {
   return out;
 }
 
+/* 전체(3인) 대화 turns 정리 — 절대 기준 보정:
+   핑크 1호(총괄)를 반드시 첫 발언자로 올리고, 연속 같은 발언자·똑같은 문장·6턴 초과를 다듬는다 */
+function arrangeGroupTurns_(turns) {
+  var arr = (turns || []).slice();
+  if (arr.length > 6) arr = arr.slice(0, 6);
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var t = arr[i] || {};
+    var who = normalizeSpeaker_(t.speaker || t.who);
+    var text = String(t.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!who || !text) continue;
+    if (out.length && out[out.length - 1].speaker === who) {
+      out[out.length - 1] = { speaker: who, text: (out[out.length - 1].text + ' ' + text).slice(0, TURN_TEXT_MAX) };
+      continue;
+    }
+    if (out.length && out[out.length - 1].text === text) continue;
+    out.push({ speaker: who, text: text.slice(0, TURN_TEXT_MAX) });
+  }
+  var p1 = -1;
+  for (var k = 0; k < out.length; k++) { if (out[k].speaker === 'pink1') { p1 = k; break; } }
+  if (p1 > 0) {
+    var first = out.splice(p1, 1)[0];
+    out.unshift(first);
+  } else if (p1 < 0 && out.length) {
+    out[0] = { speaker: 'pink1', text: out[0].text };   /* 핑크1이 빠졌으면 첫 발언을 총괄로 보정 */
+  }
+  return out;
+}
+
 /* 예전 replies([{who,text}]) → turns([{speaker,text}]) */
 function turnsFromReplies_(replies) {
   var out = [];
@@ -1232,12 +1261,14 @@ function planInstantTask_(apiKey, text, memoryText) {
   lines.push('[핑크유미2 전용 3인 총괄 조직]');
   lines.push(orgRoleLines_());
   lines.push('');
-  lines.push('[3인 총괄 회의(turns) 규칙]');
+  lines.push('[3인 총괄 회의(turns) 규칙 — 절대 기준]');
   lines.push('- turns는 4~6턴의 자연스러운 핑퐁 대화다. 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다.');
-  lines.push('- 각자 한 마디씩 뚝딱 끊어 말하지 말고, 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하며 이어간다. (예: "2호 말처럼 빠진 부분부터 볼까요?", "유미가 짚은 사용자 시선이 중요해요.", "1호님이 말한 순서에 동의해요.")');
-  lines.push('- 첫 턴은 총괄인 핑크 1호(pink1)가 지시를 받고 방향을 잡거나 역할을 분배한다.');
-  lines.push('- instant면: 3인이 "무엇을 어떤 구조·관점·체크리스트로 만들지" 의견을 주고받는다. handoff면: 핑크 1호가 총괄로서 역할을 분배하고, 핑크 2호가 조사·초안·빠진 점·주의점을, 유미가 기획·구조·리스크·체크리스트를 보태고, 핑크 1호가 실행 순서와 주의점을 정리한다.');
-  lines.push('- 실제로 바쁘게 일하는 사람들처럼 구체적으로 말한다. 각 턴 1~3문장. 같은 말 반복·동물 소리·로봇 같은 인공 말투 금지.');
+  lines.push('- [1순위] 첫 번째 발언자는 반드시 핑크 1호(pink1·총괄)다. 핑크 1호가 먼저 받아서 핑크 2호·유미에게 구체적으로 일을 배분한다. (예: "대장님, 이건 제가 총괄할게요. 2호야, 관련 사례 먼저 훑어봐 줄래? 유미는 빠질 점 체크해 줘.")');
+  lines.push('- [앵무새 금지] 세 사람이 "네 대장님! 알겠습니다!"처럼 똑같이 나열 대답하지 않는다. 각자 역할·관점이 다른 말을 한다.');
+  lines.push('- [사람 말투] "~검토하겠습니다", "~완료했습니다" 같은 기계적·보고서식 말투 금지. 팀원들이 회의실·카톡에서 일하면서 주고받듯 짧고 자연스러운 구어체로 1~2줄씩 말한다.');
+  lines.push('- 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하며 이어간다. (예: 핑크2 "오케이, 잠깐 봤는데 A쪽은 이미 포화고 B 틈새가 훨씬 낫겠더라." / 유미 "맞아, 나도 그 생각 했어. 대신 초기 유입이 약할 수 있으니까 그 부분만 1호가 보완해서 넣자." / 핑크1 "좋아, 두 사람 의견 다 넣어서 초안 바로 정리해 올릴게요!")');
+  lines.push('- instant면: 3인이 "무엇을 어떤 구조·관점·체크리스트로 만들지" 의견을 주고받는다. handoff면: 핑크 1호가 역할을 분배하고, 핑크 2호가 조사·초안·빠진 점·주의점을, 유미가 기획·구조·리스크·체크리스트를 보태고, 핑크 1호가 다시 받아 실행 순서를 정리한다.');
+  lines.push('- 같은 문장 반복·동물 소리·로봇 같은 인공 말투 금지.');
   lines.push('');
   if (memoryText) {
     lines.push(memoryText);
@@ -1258,6 +1289,7 @@ function planInstantTask_(apiKey, text, memoryText) {
   var title = cleanDocTitle_(p.title) || cleanDocTitle_(text) || '즉석 작업';
   var turns = normalizeTurns_(p.turns);
   if (!turns.length) turns = normalizeTurns_(p.replies);
+  turns = arrangeGroupTurns_(turns);   /* 핑크 1호 총괄이 반드시 1순위 발언자 */
   return {
     ok: true,
     type: type,
@@ -1686,19 +1718,19 @@ function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
     lines.push('- 지금은 대장님이 @태그/지목으로 ' + soloName + '(' + target + ' · ' + soloRole + ') 한 사람에게만 콕 집어 말했다.');
     lines.push('- 오직 ' + soloName + ' 혼자만 1개 답변한다. 다른 두 사람은 절대 말하지 않는다.');
     lines.push('- turns는 딱 1개만 넣는다: [{"speaker":"' + target + '","text":"..."}]. 다른 사람 이름은 turns에 넣지 않는다.');
-    lines.push('- ' + soloName + '의 역할·성격·말투 그대로, 대장님의 이번 말과 [최근 대화] 맥락을 읽고 1~3문장으로 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다.)');
+    lines.push('- ' + soloName + '의 역할·성격·말투 그대로, 대장님의 이번 말과 [최근 대화] 맥락을 읽고 짧고 자연스러운 구어체 1~2줄로 구체적으로 답한다. (예: "네, 그렇게 하면 돼요."처럼 뭉뚱그리지 말고 이번 말의 내용을 직접 꺼내서 답한다. "~검토하겠습니다" 같은 보고서 말투 금지, "네 대장님! 알겠습니다!" 같은 앵무새 대답 금지.)');
     lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
     lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
   } else {
-    lines.push('[답하기 규칙 — 사람처럼 의견 주고받는 핑퐁 대화]');
-    lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하는 자연스러운 핑퐁 대화(turns)를 만든다.');
-    lines.push('- turns는 4~6턴을 권장하고, 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다. 각 턴은 1~3문장으로 구체적으로 적는다.');
-    lines.push('- 각자 한 마디씩 뚝딱 끊어 말하지 말고, 반드시 앞 턴 발언자의 이름이나 의견을 직접 언급하며 이어간다. (예: "2호 말처럼 빠진 부분부터 볼까요?", "유미가 짚은 사용자 시선이 중요해요.", "1호님이 말한 순서에 동의해요.")');
-    lines.push('- 핑크 1호(총괄)가 먼저 말을 꺼내 방향을 잡거나 역할을 나누고, 핑크 2호와 유미가 이름을 부르며 보태고 반론하면, 핑크 1호가 다시 받아 정리한다.');
-    lines.push('- 셋이 같은 말을 반복하지 말고 각자 역할과 성격에 맞는 서로 다른 관점을 보탠다.');
+    lines.push('[답하기 규칙 — 사람처럼 의견 주고받는 핑퐁 대화, 절대 기준]');
+    lines.push('- 대장님의 이번 말과 [최근 대화] 맥락을 읽고, 세 사람이 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하는 자연스러운 핑퐁 대화(turns)를 만든다. turns는 4~6턴을 권장하고 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다.');
+    lines.push('- [1순위] 첫 번째 발언자는 반드시 핑크 1호(pink1·총괄)다. 핑크 1호가 먼저 대답하고 핑크 2호·유미에게 구체적으로 일을 배분한다. (예: "대장님, 이건 제가 총괄할게요. 2호야, 관련 사례 먼저 훑어봐 줄래? 유미는 빠질 점 체크해 줘.")');
+    lines.push('- [앵무새 금지] 세 사람이 "네 대장님! 알겠습니다!"처럼 똑같이 나열 대답하지 않는다. 각자 역할·관점이 다른 말을 한다.');
+    lines.push('- [사람 말투] "~검토하겠습니다", "~완료했습니다" 같은 기계적·보고서식 말투 금지. 팀원들이 회의실·카톡에서 일하면서 주고받듯 짧고 자연스러운 구어체로 1~2줄씩 말한다.');
+    lines.push('- 각자 한 마디씩 뚝딱 끊어 말하지 말고, 반드시 앞 턴 발언자의 이름이나 의견을 직접 언급하며 이어간다. (예: 핑크2 "오케이, 잠깐 봤는데 A쪽은 이미 포화고 B 틈새가 훨씬 낫겠더라." / 유미 "맞아, 나도 그 생각 했어. 대신 초기 유입이 약할 수 있으니까 그 부분만 1호가 보완해서 넣자." / 핑크1 "좋아, 두 사람 의견 다 넣어서 초안 바로 정리해 올릴게요!")');
+    lines.push('- 핑크 2호와 유미가 이름을 부르며 보태고 반론하면, 핑크 1호가 다시 받아 정리한다.');
     lines.push('- 대장님이 이름을 부르면(예: "유미야", "1호야" — @태그 없는 호명) 그 사람이 첫 턴을 시작해 가장 자세히 답하고 나머지 둘이 이어서 보탠다.');
-    lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다.');
-    lines.push('- 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
+    lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다. 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
   }
   lines.push('');
   lines.push('[지시 감지]');
@@ -1856,6 +1888,7 @@ function callGemini_(model, apiKey, prompt, target, image) {
     turns = soloText ? [{ speaker: target, text: soloText.slice(0, TURN_TEXT_MAX) }] : [];
     replies = soloText ? [{ who: target, text: soloText.slice(0, 400) }] : [];
   } else {
+    turns = arrangeGroupTurns_(turns);   /* 전체 대화: 핑크 1호 총괄이 반드시 1순위 발언자 */
     if (!replies.length) replies = repliesFromTurns_(turns);   /* turns만 온 응답은 replies로 변환 */
   }
   if (!turns.length && !replies.length) return { ok: false, error: 'Gemini 응답에 세 사람 대화가 없어요.' };
