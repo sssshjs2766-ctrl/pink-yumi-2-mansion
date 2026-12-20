@@ -386,48 +386,85 @@
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
   }
-  .bubble {
-    --bx: -50%;
+  /* ---------- 마당 말풍선 레이어 (겹침 자동 회피 · 화면 밖 잘림 방지) ---------- */
+  .yard-bubbles {
     position: absolute;
-    left: 50%;
-    bottom: calc(100% + calc(var(--u) * 1.4));
-    transform: translate(var(--bx), calc(var(--u) * 1.4)) scale(.9);
-    transform-origin: 50% 100%;
-    opacity: 0;
+    inset: 0;
+    z-index: 28;                 /* 캐릭터(12)·미니로그(26)·🎙️(27) 위, HUD(30)·토스트(29) 아래 */
     pointer-events: none;
-    background: #FFFDF6;
-    color: #2E2118;
-    font-family: Pretendard, system-ui, sans-serif;
-    font-size: max(11px, calc(var(--u) * 3.15));
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    padding: calc(var(--u) * 1.5) calc(var(--u) * 2.4);
-    border-radius: calc(var(--u) * 3.8);
-    width: max-content;
-    max-width: calc(var(--u) * 54);
-    white-space: normal;
-    text-align: center;
-    overflow-wrap: anywhere;
-    box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgba(20, 10, 40, .34);
-    transition: opacity 160ms ease-out, transform 160ms ease-out;
-    z-index: 40;
+    overflow: hidden;
+    contain: layout paint style;
   }
-  .bubble::after {
-    content: '';
+  .yb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    max-width: 64%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, visibility 0s linear 180ms;
+    will-change: transform, opacity;
+    z-index: 1;
+  }
+  .yb.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 150ms ease-out, visibility 0s;
+  }
+  .yb-in {
+    position: relative;
+    display: block;
+    padding: calc(var(--u) * 1.45) calc(var(--u) * 2.3) calc(var(--u) * 1.6);
+    border-radius: calc(var(--u) * 3.4);
+    background: #FFFDF6;
+    color: #241810;
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-size: max(12.5px, calc(var(--u) * 3.2));
+    font-weight: 700;
+    line-height: 1.36;
+    letter-spacing: -0.012em;
+    text-align: left;
+    white-space: pre-line;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    box-shadow: inset 0 0 0 1.5px var(--cs, rgba(120, 90, 40, .35)), 0 calc(var(--u) * 0.9) calc(var(--u) * 2.6) rgba(12, 8, 30, .38);
+    transform: translateY(calc(var(--u) * 1.1)) scale(.94);
+    transform-origin: 50% 100%;
+    transition: transform 200ms cubic-bezier(.2, .9, .3, 1.15);
+  }
+  .yb.show .yb-in { transform: none; }
+  .yb-name {
+    display: block;
+    margin-bottom: calc(var(--u) * 0.25);
+    font-size: max(10px, calc(var(--u) * 2.35));
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+    color: var(--c, #6B4A12);
+  }
+  .yb-text { display: block; }
+  .yb-tail {
     position: absolute;
     top: 100%;
-    left: 50%;
-    margin-left: calc(var(--u) * -1.4);
-    border: calc(var(--u) * 1.4) solid transparent;
-    border-top-color: #FFFDF6;
+    left: var(--tail, 50%);
+    width: calc(var(--u) * 2.3);
+    height: calc(var(--u) * 2.3);
+    margin-top: calc(var(--u) * -1.15);
+    margin-left: calc(var(--u) * -1.15);
+    border-right: 1.5px solid var(--cs, rgba(120, 90, 40, .35));
+    border-bottom: 1.5px solid var(--cs, rgba(120, 90, 40, .35));
+    border-bottom-right-radius: calc(var(--u) * 0.55);
+    background: #FFFDF6;
+    transform: rotate(45deg);
+    box-sizing: border-box;
   }
-  .pet.talking { z-index: 20; }
-  .pet.talking .bubble { opacity: 1; transform: translate(var(--bx), 0) scale(1); }
-  .pet.edge-left .bubble { --bx: -14%; }
-  .pet.edge-left .bubble::after { left: 20%; }
-  .pet.edge-right .bubble { --bx: -86%; }
-  .pet.edge-right .bubble::after { left: 80%; }
+  .yb[data-who="pink1"] { --c: #BF5E00; --cs: rgba(214, 110, 10, .58); }
+  .yb[data-who="pink2"] { --c: #1F5ECC; --cs: rgba(40, 105, 210, .58); }
+  .yb[data-who="yumi"]  { --c: #7A38B8; --cs: rgba(130, 70, 190, .58); }
+  .yb[data-who="boss"]  { --c: #7A5B00; --cs: rgba(170, 135, 20, .58); }
+  .yb[data-who="boss"] .yb-in, .yb[data-who="boss"] .yb-tail { background: #FFF9E3; }
 
   /* ============================================================
      마당 🎙️ 플로팅 버튼 + 최근 대화 미니 로그 + 입력 팝업 바
@@ -455,7 +492,7 @@
     text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 120ms ease-out;
+    transition: transform 120ms ease-out, opacity 150ms ease-out;
   }
   .yc-mini:active { transform: scale(.98); }
   .yc-mini-who { flex: none; font-size: 11px; font-weight: 800; white-space: nowrap; color: #FFD98A; }
@@ -492,12 +529,14 @@
     cursor: pointer;
     box-shadow: 0 10px 24px rgba(20, 12, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .6);
     -webkit-tap-highlight-color: transparent;
-    transition: transform 140ms ease-out;
+    transition: transform 140ms ease-out, opacity 150ms ease-out;
   }
   .yc-fab:active { transform: scale(.93); }
   .yc-fab[aria-expanded="true"] { transform: scale(1.04); }
+  /* 입력 바가 열리면 뒤에 깔리는 미니 로그·🎙️ 버튼은 잠시 숨겨 글래스 바를 깔끔하게 */
+  .art.yc-open .yc-mini, .art.yc-open .yc-fab { opacity: 0; pointer-events: none; }
 
-  /* 입력 팝업/바 (화면 아래에서 올라오는 시트) */
+  /* ---------- 마당 입력 바: 하단에만 딱 붙는 콤팩트 글래스 바 (마당을 가리지 않는다) ---------- */
   .yc-pop {
     position: fixed;
     inset: 0;
@@ -505,51 +544,89 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    pointer-events: none;
   }
-  .yc-pop-backdrop {
+  .yc-pop-backdrop {            /* 어둡게 덮지 않는다 — '바깥 탭 = 닫기'만 담당하는 투명 판 */
     position: absolute;
     inset: 0;
-    background: rgba(8, 6, 24, .42);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
-    animation: fadeIn 160ms ease-out;
+    background: transparent;
+    pointer-events: auto;
   }
   .yc-pop-sheet {
     position: relative;
     width: 100%;
     max-width: 540px;
-    max-height: 88dvh;
     display: flex;
     flex-direction: column;
-    background: var(--card);
+    gap: 5px;
+    padding: 6px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, .72);
+    background: rgba(255, 255, 255, .76);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 -10px 30px rgba(8, 6, 26, .30), inset 0 1px 0 rgba(255, 255, 255, .65);
     color: var(--text);
-    border-radius: 24px 24px 0 0;
-    padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -14px 44px rgba(8, 4, 24, .5);
-    animation: sheetUp 220ms cubic-bezier(.2, .8, .2, 1);
+    pointer-events: auto;
+    animation: sheetUp 200ms cubic-bezier(.2, .8, .2, 1);
   }
-  @media (min-width: 640px) {
-    .yc-pop { align-items: center; padding: 24px; }
-    .yc-pop-sheet { border-radius: 24px; padding-bottom: 14px; }
+  @media (prefers-color-scheme: dark) {
+    .yc-pop-sheet {
+      background: rgba(22, 24, 30, .80);
+      border-top-color: rgba(255, 255, 255, .16);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .08);
+    }
   }
-  .yc-pop-grab { width: 42px; height: 5px; border-radius: 999px; background: var(--fill-2); margin: 2px auto 6px; flex: none; }
-  .yc-pop-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; }
-  .yc-pop-title {
+  .yc-pop-title {               /* 접근성용 제목(화면에는 짧은 라벨만) */
     margin: 0;
-    font-size: 17px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .yc-bar-head { display: flex; align-items: center; gap: 5px; min-height: 26px; }
+  .yc-bar-label {
+    flex: none;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 5px;
+    color: var(--text);
     white-space: nowrap;
+  }
+  .yc-task-chip {
+    flex: 0 1 auto;
     min-width: 0;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(214, 158, 12, .65);
+    background: rgba(255, 238, 170, .94);
+    color: #5A3E00;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    animation: chipPop 220ms cubic-bezier(.2, .9, .3, 1.2);
   }
-  .yc-pop-title .yc-sub { font-size: 11px; font-weight: 600; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 420px) {
-    .yc-pop-title .yc-sub { display: none; }   /* 좁은 화면에서는 제목만 깔끔하게 */
+  .yc-task-chip:active { transform: scale(.95); }
+  .yc-task-chip.done { border-color: rgba(34, 160, 90, .55); background: rgba(214, 246, 226, .95); color: #125B36; cursor: default; }
+  @keyframes chipPop { from { transform: scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
+  .yc-live {
+    flex: none;
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--quiet);
+    white-space: nowrap;
   }
-  .yc-live { font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; margin-left: auto; }
   .yc-live[data-state="on"] { color: #15803D; }
   .yc-live[data-state="stale"] { color: #B45309; }
   .yc-live[data-state="off"] { color: #B42318; }
@@ -560,15 +637,15 @@
   }
   .yc-room-btn {
     flex: none;
-    min-height: 32px;
-    padding: 0 10px;
+    height: 26px;
+    padding: 0 9px;
     border: 0;
     border-radius: 999px;
-    background: var(--fill);
+    background: rgba(0, 0, 0, .07);
     color: var(--quiet);
     font: inherit;
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
@@ -576,14 +653,14 @@
   .yc-room-btn:active { transform: scale(.96); }
   .yc-pop-close {
     flex: none;
-    width: 34px;
-    height: 34px;
+    width: 26px;
+    height: 26px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--fill);
+    background: rgba(0, 0, 0, .07);
     color: var(--text);
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1;
     display: grid;
     place-items: center;
@@ -591,69 +668,48 @@
     -webkit-tap-highlight-color: transparent;
   }
   .yc-pop-close:active { transform: scale(.94); }
-
-  .yc-pop .yc-log {
-    flex: 0 1 auto;
-    height: min(32dvh, 280px);
-    min-height: 120px;
+  @media (prefers-color-scheme: dark) {
+    .yc-room-btn, .yc-pop-close { background: rgba(255, 255, 255, .12); }
   }
-  .yc-log {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    padding: 10px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: var(--fill);
-    border-radius: 16px;
-  }
-  /* 마당 단톡방은 회의실 대화(.mt-*)를 더 촘촘하게 */
-  .yc-log .mt-row { gap: 6px; max-width: 94%; }
-  .yc-log .mt-ava-sm { width: 26px; height: 26px; }
-  .yc-log .mt-col { gap: 1px; }
-  .yc-log .mt-meta { font-size: 10px; gap: 4px; padding: 0 1px; }
-  .yc-log .mt-who { font-size: 10.5px; }
-  .yc-log .mt-time { font-size: 9.5px; }
-  .yc-log .mt-bubble { font-size: 13px; line-height: 1.4; padding: 6px 10px; border-radius: 13px; }
-  .yc-log .mt-row.them .mt-bubble { border-top-left-radius: 4px; }
-  .yc-log .mt-row.me .mt-bubble { border-top-right-radius: 4px; }
-  .yc-log .mt-action { margin: -2px 0 2px 32px; }
-  .yc-log .mt-confirm { min-height: 32px; padding: 0 11px; font-size: 12px; }
-  .yc-log .mt-sys { font-size: 10.5px; padding: 3px 10px; }
-  .yc-log .mt-typing-row { padding: 8px 11px; }
-  .yc-typing-line { font-size: 10.5px; font-weight: 700; color: var(--quiet); }
 
-  .yc-form { flex: none; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+  .yc-form { flex: none; display: flex; flex-direction: column; gap: 5px; }
   .yc-row { display: flex; align-items: center; gap: 6px; }
   .yc-input {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 46px;
-    padding: 0 16px;
-    border: 0;
+    height: 40px;
+    padding: 0 15px;
+    border: 1px solid rgba(255, 255, 255, .72);
     border-radius: 999px;
-    background: var(--fill);
-    color: var(--text);
+    background: rgba(255, 255, 255, .88);
+    color: #14161A;
     font: inherit;
     font-size: 16px;   /* iOS 자동 확대 방지 */
     outline: none;
+    box-shadow: inset 0 1px 2px rgba(10, 10, 30, .06);
+    transition: box-shadow 140ms ease-out, background-color 140ms ease-out;
   }
-  .yc-input::placeholder { color: var(--faint); font-size: 12.5px; }
-  .yc-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .yc-input::placeholder { color: #7A8089; font-size: 12.5px; }
+  .yc-input:focus { background: #FFFFFF; box-shadow: 0 0 0 2px var(--key), inset 0 1px 2px rgba(10, 10, 30, .06); }
+  @media (prefers-color-scheme: dark) {
+    .yc-input { background: rgba(255, 255, 255, .10); color: #F4F5F7; border-color: rgba(255, 255, 255, .12); }
+    .yc-input:focus { background: rgba(255, 255, 255, .14); }
+  }
   .yc-mic {
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 40px;
+    height: 40px;
     padding: 0;
-    border: 1.5px solid var(--fill-2);
+    border: 1px solid rgba(255, 255, 255, .72);
     border-radius: 50%;
-    background: var(--card);
-    color: var(--text);
-    font-size: 20px;
+    background: rgba(255, 255, 255, .88);
+    color: #14161A;
+    font-size: 18px;
     line-height: 1;
     display: grid;
     place-items: center;
     cursor: pointer;
+    box-shadow: 0 2px 8px rgba(10, 10, 30, .12);
     -webkit-tap-highlight-color: transparent;
     transition: transform 120ms ease-out, background-color 140ms ease-out;
   }
@@ -669,28 +725,31 @@
     to { box-shadow: 0 0 0 9px rgba(254, 229, 0, 0); }
   }
   .yc-hint {
-    margin: 0;
-    padding: 7px 10px;
+    margin: -1px 0 0;
+    padding: 5px 10px;
     border-radius: 10px;
-    background: var(--fill);
-    font-size: 12px;
+    background: rgba(0, 0, 0, .05);
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--quiet);
-    line-height: 1.45;
+    line-height: 1.4;
   }
   .yc-hint.err { color: #B42318; }
-  @media (prefers-color-scheme: dark) { .yc-hint.err { color: #FDA29B; } }
-  .yc-actions { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.4fr); gap: 6px; }
+  @media (prefers-color-scheme: dark) {
+    .yc-hint { background: rgba(255, 255, 255, .08); }
+    .yc-hint.err { color: #FDA29B; }
+  }
+  .yc-actions { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, .95fr) minmax(0, 1.3fr); gap: 6px; }
   .yc-send, .yc-call {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-height: 46px;
-    padding: 0 8px;
+    height: 32px;
+    padding: 0 6px;
     border-radius: 999px;
     font: inherit;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     white-space: nowrap;
     cursor: pointer;
@@ -698,15 +757,16 @@
     transition: transform 120ms ease-out;
   }
   .yc-send:active, .yc-call:active { transform: scale(.96); }
-  .yc-send-talk { border: 0; background: #FEE500; color: #191600; }
-  .yc-send-direct { border: 1.5px solid var(--key); background: var(--card); color: var(--text); }
-  .yc-call { border: 1.5px solid rgba(34, 197, 94, .65); background: var(--card); color: #166534; }
+  .yc-send-talk { border: 0; background: #FEE500; color: #191600; box-shadow: 0 2px 8px rgba(180, 150, 0, .28); }
+  .yc-send-direct { border: 1px solid rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .84); color: #14161A; }
+  .yc-call { border: 1px solid rgba(34, 160, 94, .55); background: rgba(255, 255, 255, .84); color: #166534; }
   @media (prefers-color-scheme: dark) {
     .yc-send-talk { background: #E6CF00; color: #171400; }
-    .yc-call { border-color: rgba(34, 197, 94, .55); color: #86EFAC; }
+    .yc-send-direct { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .10); color: #F4F5F7; }
+    .yc-call { border-color: rgba(34, 197, 94, .55); background: rgba(255, 255, 255, .10); color: #86EFAC; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .yc-mic[aria-pressed="true"], .yc-pop-backdrop, .yc-pop-sheet { animation: none !important; }
+    .yc-mic[aria-pressed="true"], .yc-pop-sheet, .yc-task-chip, .yb, .yb-in { animation: none !important; transition: none !important; }
   }
 
   /* ============================================================
@@ -1810,7 +1870,7 @@
     .lamp, .lamp-dot { animation: none !important; }
     .pet-bob, .view.enter, .refresh-btn.busy .glyph, .hud-refresh.busy .glyph { animation: none !important; }
     .mt-typing-row i, .mt-seat.typing .mt-ava { animation: none !important; }
-    .task-top .chev, .bubble, .pet-art, .toast, .spot, .spot::after { transition: none; }
+    .task-top .chev, .yb, .yb-in, .pet-art, .toast, .spot, .spot::after { transition: none; }
     .sheet, .sheet-backdrop, .sheet-close, .ghost-btn { animation: none !important; }
   }
 </style>
@@ -1909,27 +1969,26 @@
         <button type="button" class="pet pet-boss" data-who="boss" aria-label="대장님 (본인) — 끌면 마당 안에서 이동해요">
           <span class="pet-art"><span class="pet-bob"><img src="stand_boss.png" alt="" draggable="false"></span></span>
           <span class="pet-tag">대장님</span>
-          <span class="bubble" aria-hidden="true"></span>
         </button>
         <button type="button" class="pet pet-pink1" data-who="pink1" aria-haspopup="dialog" aria-label="핑크 1호 — 터치하면 대화·지시 창이 열리고, 끌면 이동해요">
           <span class="lamp" data-lamp="pink1" data-led="check" role="img" aria-label="핑크 1호 상태: 확인 중"></span>
           <span class="pet-art"><span class="pet-bob"><img src="stand_pink1.png" alt="" draggable="false"></span></span>
           <span class="pet-tag">핑크 1호</span>
-          <span class="bubble" aria-hidden="true"></span>
         </button>
         <button type="button" class="pet pet-pink2" data-who="pink2" aria-haspopup="dialog" aria-label="핑크 2호 — 터치하면 대화·지시 창이 열리고, 끌면 이동해요">
           <span class="lamp" data-lamp="pink2" data-led="relay" role="img" aria-label="핑크 2호 상태: 대기·중계 가능 (핑크 1호 통해 수초 내 연결)"></span>
           <span class="pet-art"><span class="pet-bob"><img src="stand_pink2.png" alt="" draggable="false"></span></span>
           <span class="pet-tag">핑크 2호</span>
-          <span class="bubble" aria-hidden="true"></span>
         </button>
         <button type="button" class="pet pet-yumi" data-who="yumi" aria-haspopup="dialog" aria-label="유미 — 터치하면 대화·지시 창이 열리고, 끌면 이동해요">
           <span class="lamp" data-lamp="yumi" data-led="ext" role="img" aria-label="유미 상태: 외부 연결 (탭하면 Muse 열림 · 로그인 후 대화)"></span>
           <span class="pet-art"><span class="pet-bob"><img src="stand_yumi.png" alt="" draggable="false"></span></span>
           <span class="pet-tag">유미</span>
-          <span class="bubble" aria-hidden="true"></span>
         </button>
       </div>
+
+      <!-- 캐릭터 머리 위 말풍선 레이어 (겹침 자동 회피 · 화면 밖 잘림 방지) -->
+      <div class="yard-bubbles" id="yardBubbles" aria-hidden="true"></div>
 
       <!-- 최근 대화 미니 로그 (가볍게 한 줄) -->
       <button type="button" class="yc-mini" id="ycMini" aria-label="최근 대화 보기 · 말하기 입력창 열기" hidden>
@@ -1944,28 +2003,28 @@
     </div>
   </div>
 
-  <!-- ===================== 💬 마당 단톡방 입력 팝업/바 ===================== -->
+  <!-- ===================== 💬 마당 입력 바 (하단 콤팩트 글래스 바 · 대화는 말풍선/회의실에서) ===================== -->
   <div class="yc-pop" id="ycPop" hidden>
     <div class="yc-pop-backdrop" id="ycPopBackdrop"></div>
     <div class="yc-pop-sheet" role="dialog" aria-modal="true" aria-labelledby="ycPopTitle">
-      <div class="yc-pop-grab" aria-hidden="true"></div>
-      <div class="yc-pop-head">
-        <h2 class="yc-pop-title" id="ycPopTitle"><span aria-hidden="true">💬</span> 마당 단톡방 <span class="yc-sub">핑크 1호 · 핑크 2호 · 유미</span></h2>
-        <span class="yc-live" id="ycLive" data-state="local">로컬 모드</span>
-        <button type="button" class="yc-room-btn" id="ycRoomBtn" title="작전 회의실 전체 화면(작업 목록 포함) 열기">📋 작업방</button>
+      <h2 class="yc-pop-title" id="ycPopTitle">💬 마당 단톡방</h2>
+      <div class="yc-bar-head">
+        <span class="yc-bar-label" aria-hidden="true">💬 마당</span>
+        <button type="button" class="yc-task-chip" id="ycTaskChip" hidden>📋 시트로 바로 보내기</button>
+        <span class="yc-live" id="ycLive" data-state="local" title="AI 실시간 대화 연결 상태">로컬 모드</span>
+        <button type="button" class="yc-room-btn" id="ycRoomBtn" title="작전 회의실 전체 화면(전체 대화·작업 목록) 열기">📋 회의실</button>
         <button type="button" class="yc-pop-close" id="ycPopClose" aria-label="입력창 닫기">✕</button>
       </div>
-      <div class="yc-log" id="ycLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="마당 단톡방 대화 내용"></div>
       <form class="yc-form" id="ycForm" autocomplete="off">
         <div class="yc-row">
-          <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해요 (Enter = 💬 대화)" autocomplete="off" enterkeyhint="send" aria-label="마당 단톡방에 할 말·지시 입력">
+          <input class="yc-input" id="ycInput" type="text" placeholder="할 말을 적거나 🎤로 말해요" autocomplete="off" enterkeyhint="send" aria-label="마당에 할 말·지시 입력">
           <button type="button" class="yc-mic" id="ycMic" aria-pressed="false" aria-label="음성으로 말하기 (한국어)">🎤</button>
         </div>
         <p class="yc-hint" id="ycHint" hidden aria-live="polite"></p>
         <div class="yc-actions">
-          <button type="submit" class="yc-send yc-send-talk" id="ycSendTalk" aria-label="💬 대화로 보내기">💬 대화</button>
-          <button type="button" class="yc-send yc-send-direct" id="ycSendDirect" aria-label="📋 시트에 지시로 보내기">📋 지시</button>
-          <button type="button" class="yc-call" id="ycCall">📞 1호와 통화 연결</button>
+          <button type="submit" class="yc-send yc-send-talk" id="ycSendTalk" aria-label="💬 대화로 보내기" title="대화로 보내기 (답이 캐릭터 말풍선으로 떠요)">💬 대화</button>
+          <button type="button" class="yc-send yc-send-direct" id="ycSendDirect" aria-label="📋 시트에 지시로 보내기" title="작업 지시로 바로 올리기">📋 지시</button>
+          <button type="button" class="yc-call" id="ycCall" title="피클 앱 1호와 통화 연결">📞 1호 통화</button>
         </div>
       </form>
     </div>
@@ -2376,10 +2435,10 @@
   var TALK_HINT_DEFAULT = '💬 말하기(대화)는 작업실에 올리지 않고 바로 이야기해요. 📋 작업실에 지시는 진짜 일을 작업실(시트)에 등록해요.';
   /* 대화 중 '작업해/진행해/처리해/만들어/해줘/다듬어줘/바꿔줘' 같은 실행 요청 감지 → [이 내용 작업실로 올리기] 퀵 버튼 */
   var EXEC_RE = /(작업해|진행해|처리해|만들어|해\s?줘|해\s?주세요|실행해|수정해|고쳐|다듬|바꿔|정리해|등록해|올려\s?줘|올려\s?주세요|시작해|[어아여워써]줘)/;
-  var RELAY_BOSS_MS = 3600;        /* 대장님 말풍선 유지 (약 3.5~4초) */
+  var RELAY_BOSS_MS = 5000;        /* 대장님 말풍선 유지 (5초) */
   var RELAY_REPLY_START_MS = 500;  /* 첫 대답까지 지연 */
   var RELAY_REPLY_STEP_MS = 500;   /* 대답 간격: 0.5 · 1.0 · 1.5초 */
-  var RELAY_REPLY_MS = 3200;       /* 대답 말풍선 유지 */
+  var RELAY_REPLY_MS = 6000;       /* 대답 말풍선 유지 (6초 — 읽기 좋게 충분히) */
   var RELAY_SUMMON_MAX_WAIT = 1400; /* 다가와 멈추기 기다리는 최대 시간 */
   var WALK_FRAME_MS = 160;   /* 걷기 프레임 전환(140~180ms) */
   var ROOM_IDS = ['meeting', 'storage', 'members'];
@@ -3435,10 +3494,11 @@
       ycl.textContent = {
         local: '로컬 모드',
         loading: '시트 동기화 중…',
-        on: '🟢 시트 실시간',
+        on: '🟢 AI 실시간',
         stale: '🟠 오프라인 캐시',
         off: '🔴 연결 오류'
       }[kind] || label;
+      ycl.title = kind === 'on' ? 'AI 실시간 대화 가능 — 브릿지(Google 시트·Gemini) 연결됨' : ('AI 대화 상태: ' + (label || kind));
     }
     var help = $('bridgeHelp');
     if (help) {
@@ -3947,10 +4007,19 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  /* ---------- 마당 말풍선 릴레이 (대장님 발화 → 캐릭터 대답) ---------- */
+  /* ---------- 마당 말풍선 릴레이 (대장님 발화 → 캐릭터 대답) ----------
+     말풍선은 캐릭터(.pet) 안이 아니라 전용 레이어(#yardBubbles)에 띄우고,
+     각 캐릭터의 머리 위 앵커를 따라가며 서로 겹치면 자동으로 위·옆으로 비켜 배치한다.
+     · 겹침 0: 아래쪽 캐릭터부터 배치 → 겹치면 그 말풍선 위로 쌓는다
+     · 잘림 0: 좌우 여백 · 상단 HUD 아래 · 하단 경계(열린 입력 바 포함) 안으로 고정
+     · 최신 말풍선이 맨 위(z-index) — 배치는 transform만 써서 리플로우가 없다 */
   var relayTimers = [];
   var relayGen = 0;
   var directDraftWho = null;   /* 입력창에 적어 둔 내용이 어느 캐릭터 것인지 */
+  var ybMap = {};              /* who → { el, textEl, w, h, seq, hideId } */
+  var ybActive = [];           /* 지금 떠 있는 말풍선 who 목록 (먼저 뜬 순) */
+  var ybSeq = 0;
+  var ybMetrics = null;
 
   function petByWho(who) {
     for (var i = 0; i < pets.length; i++) {
@@ -3963,6 +4032,8 @@
     relayGen++;
     relayTimers.forEach(function (id) { clearTimeout(id); });
     relayTimers = [];
+    ybActive.slice().forEach(function (who) { ybHide(who, true); });
+    ybActive = [];
     pets.forEach(function (p) {
       p.talk = false;
       p.el.classList.remove('talking');
@@ -3978,27 +4049,193 @@
     relayTimers.push(id);
   }
 
-  function placeBubble(p) {
-    if (!p) return;
-    var center = p.x / 100;   /* p.x 단위: 그림 너비의 % */
-    p.el.classList.remove('edge-left', 'edge-right');
-    if (center < 0.28) p.el.classList.add('edge-left');
-    else if (center > 0.72) p.el.classList.add('edge-right');
+  function ybMetricsNow() {
+    var layer = $('yardBubbles');
+    var art = layer && layer.parentNode;
+    if (!layer || !art) return null;
+    var artW = art.clientWidth, artH = art.clientHeight;
+    if (!artW || !artH) return null;
+    var uPx = artW / 100;
+    var rect = art.getBoundingClientRect();
+    var top = uPx * 2 + 6;
+    var hud = art.querySelector('.hud');
+    if (hud) {
+      var hr = hud.getBoundingClientRect();
+      top = Math.max(top, hr.bottom - rect.top + uPx * 1.2);
+    }
+    var pad = Math.max(6, uPx * 1.4);
+    var bl = artH - pad;
+    var pop = $('ycPop');
+    if (pop && !pop.hidden) {
+      var sheet = pop.querySelector('.yc-pop-sheet');
+      if (sheet) {
+        var lim = sheet.getBoundingClientRect().top - rect.top - uPx * 1.0;
+        if (lim > artH * 0.3 && lim < bl) bl = lim;   /* 열린 입력 바 위로 말풍선을 올린다 */
+      }
+    }
+    return {
+      layer: layer, artW: artW, artH: artH, uPx: uPx, pad: pad,
+      topLimit: top, bottomLimit: bl,
+      gapV: Math.max(5, uPx * 1.2), gapH: Math.max(4, uPx * 1.0)
+    };
+  }
+
+  function ybEnsure(who) {
+    var st = ybMap[who];
+    if (st) return st;
+    var layer = $('yardBubbles');
+    if (!layer) return null;
+    var el = document.createElement('div');
+    el.className = 'yb';
+    el.dataset.who = who;
+    el.setAttribute('aria-hidden', 'true');
+    var inner = document.createElement('div');
+    inner.className = 'yb-in';
+    var nameEl = document.createElement('span');
+    nameEl.className = 'yb-name';
+    nameEl.textContent = (MEET_PEOPLE[who] && MEET_PEOPLE[who].name) || '';
+    var textEl = document.createElement('span');
+    textEl.className = 'yb-text';
+    inner.appendChild(nameEl);
+    inner.appendChild(textEl);
+    var tail = document.createElement('i');
+    tail.className = 'yb-tail';
+    el.appendChild(inner);
+    el.appendChild(tail);
+    layer.appendChild(el);
+    st = { el: el, textEl: textEl, w: 0, h: 0, seq: 0, hideId: 0 };
+    ybMap[who] = st;
+    return st;
+  }
+
+  function ybMeasure(st) {
+    st.w = st.el.offsetWidth || 0;
+    st.h = st.el.offsetHeight || 0;
+  }
+
+  function ybHide(who, instant) {
+    var st = ybMap[who];
+    if (!st) return;
+    if (st.hideId) { clearTimeout(st.hideId); st.hideId = 0; }
+    var i = ybActive.indexOf(who);
+    if (i >= 0) ybActive.splice(i, 1);
+    st.el.classList.remove('show');
+    var p = petByWho(who);
+    if (p) { p.talk = false; p.el.classList.remove('talking'); updateZ(p); }
+    if (!instant) ybLayout();
+  }
+
+  function ybLayout() {
+    if (!ybActive.length) return;
+    var m = ybMetrics || (ybMetrics = ybMetricsNow());
+    if (!m) return;
+    var items = [];
+    for (var i = 0; i < ybActive.length; i++) {
+      var who = ybActive[i];
+      var st = ybMap[who];
+      var p = petByWho(who);
+      if (!st || !p || !st.w) continue;
+      var ax = p.x * m.uPx;
+      var petH = p.h || m.uPx * 14;
+      var bottomY = m.artH - (p.y * m.uPx + petH) - m.uPx * 1.3;   /* 머리 바로 위에 바라던 말풍선 아래끝 */
+      var maxT = Math.max(m.topLimit, m.bottomLimit - st.h);
+      items.push({
+        who: who, st: st, ax: ax, w: st.w, h: st.h, seq: st.seq,
+        top: clampU(bottomY - st.h, m.topLimit, maxT)
+      });
+    }
+    if (!items.length) return;
+
+    items.sort(function (a, b) { return (b.top - a.top) || (a.seq - b.seq); });
+    var placed = [];
+    function maxLeft(w) { return Math.max(m.pad, m.artW - m.pad - w); }
+    function maxTop(h) { return Math.max(m.topLimit, m.bottomLimit - h); }
+    function hitOf(r) {
+      for (var k = 0; k < placed.length; k++) {
+        var o = placed[k];
+        if (r.l < o.l + o.w + m.gapH && r.l + r.w + m.gapH > o.l &&
+            r.t < o.t + o.h + m.gapV && r.t + r.h + m.gapV > o.t) return o;
+      }
+      return null;
+    }
+
+    for (var n = 0; n < items.length; n++) {
+      var it = items[n];
+      var left = clampU(it.ax - it.w / 2, m.pad, maxLeft(it.w));
+      var top = it.top;
+      /* 1) 겹치면 그 말풍선 위로 쌓는다 */
+      for (var pass = 0; pass < 6; pass++) {
+        var hit = hitOf({ l: left, t: top, w: it.w, h: it.h });
+        if (!hit) break;
+        top = hit.t - it.h - m.gapV;
+        if (top < m.topLimit) { top = -1; break; }
+      }
+      /* 2) 위가 꽉 찼으면 좌우로 슬쩍 비켜 빈자리를 찾는다 */
+      if (top < m.topLimit) {
+        var baseT = it.top, baseL = left, ml = maxLeft(it.w), found = null;
+        var step = Math.max(6, m.uPx * 1.6);
+        for (var d = 0; d <= m.artW && !found; d += step) {
+          var cands = d === 0 ? [baseL] : [clampU(baseL + d, m.pad, ml), clampU(baseL - d, m.pad, ml)];
+          for (var c = 0; c < cands.length; c++) {
+            if (!hitOf({ l: cands[c], t: baseT, w: it.w, h: it.h })) {
+              found = { l: cands[c], t: baseT };
+              break;
+            }
+          }
+        }
+        if (found) { left = found.l; top = found.t; }
+        else { top = m.topLimit; }   /* 정말 자리가 없으면 화면 안 맨 위에 겹쳐 둔다 */
+      }
+      placed.push({ l: left, t: top, w: it.w, h: it.h });
+      it.l = left; it.t = top;
+    }
+
+    for (var q = 0; q < items.length; q++) {
+      var item = items[q];
+      item.st.el.style.transform = 'translate3d(' + item.l.toFixed(1) + 'px,' + item.t.toFixed(1) + 'px,0)';
+      var tx = clampU(item.ax - item.l, Math.min(18, item.w / 2), Math.max(item.w - 18, item.w / 2));
+      item.st.el.style.setProperty('--tail', tx.toFixed(1) + 'px');
+    }
+  }
+
+  function ybRemeasure() {
+    ybMetrics = ybMetricsNow();
+    for (var i = 0; i < ybActive.length; i++) {
+      var st = ybMap[ybActive[i]];
+      if (st) ybMeasure(st);
+    }
+    ybLayout();
   }
 
   function showBubble(who, text, holdMs, gen) {
+    if (gen !== undefined && gen !== relayGen) return;
     var p = petByWho(who);
-    if (!p) return;
-    if (p.bubble) p.bubble.textContent = text;
-    placeBubble(p);
-    p.el.classList.add('talking');
+    var st = ybEnsure(who);
+    if (!p || !st) return;
+    var str = String(text == null ? '' : text).trim();
+    if (!str) return;
+    if (!ybMetrics) ybMetrics = ybMetricsNow();
+    st.textEl.textContent = str;
+    st.seq = ++ybSeq;
+    if (st.hideId) { clearTimeout(st.hideId); st.hideId = 0; }
+    var idx = ybActive.indexOf(who);
+    if (idx >= 0) ybActive.splice(idx, 1);
+    ybActive.push(who);
+    st.el.style.zIndex = String(10 + st.seq);   /* 최신 말풍선이 맨 위 */
+    ybMeasure(st);
     p.talk = true;
-    p.el.style.zIndex = '300';
-    relayLater(function () {
-      p.el.classList.remove('talking');
-      p.talk = false;
-      updateZ(p);
-    }, holdMs, gen);
+    p.el.classList.add('talking');   /* 말풍선이 뜨는 동안 머리 위 상태 전구는 잠시 숨김 */
+    ybLayout();
+    var el = st.el, mySeq = st.seq;
+    requestAnimationFrame(function () {
+      if (st.seq !== mySeq) return;
+      el.classList.add('show');
+    });
+    st.hideId = setTimeout(function () {
+      st.hideId = 0;
+      if (st.seq !== mySeq) return;
+      ybHide(who, false);
+    }, Math.max(600, holdMs));
   }
 
   /* ---------- 대화할 때 대장님 곁으로 다가오기 (부름받은 강아지) ---------- */
@@ -4703,26 +4940,24 @@
     return row;
   }
 
-  /* 회의실 로그(#mtLog)와 마당 하단 단톡방(#ycLog)을 같은 대화 키(MEET_KEY)로 함께 그린다 */
+  /* 회의실 로그(#mtLog)에 전체 대화를 그리고, 마당은 하단 미니 로그 한 줄 + 캐릭터 머리 위 말풍선으로 보여 준다 */
   function renderMeetLog() {
-    var logs = [$('mtLog'), $('ycLog')];
+    var log = $('mtLog');
     var list = meetSeed();
-    for (var li = 0; li < logs.length; li++) {
-      var log = logs[li];
-      if (!log) continue;
-      var compact = (log.id === 'ycLog');
+    if (log) {
       log.textContent = '';
       list.forEach(function (m) {
-        if (m.type === 'action') log.appendChild(meetActionNode(m, compact));
+        if (m.type === 'action') log.appendChild(meetActionNode(m, false));
         else if (m.type === 'sys') log.appendChild(el('div', 'mt-sys', m.text));
         else log.appendChild(meetMsgNode(m));
       });
       MEET_ORDER.forEach(function (w) {
-        if (meetTyping[w]) log.appendChild(meetTypingNode(w, compact));
+        if (meetTyping[w]) log.appendChild(meetTypingNode(w, false));
       });
       log.scrollTop = log.scrollHeight;
     }
     updateYardMini();
+    updateYardTaskChip();
   }
 
   function updateMeetPickUI() {
@@ -4978,7 +5213,10 @@
     pop.hidden = false;
     var fab = $('ycFab');
     if (fab) fab.setAttribute('aria-expanded', 'true');
+    var art = document.querySelector('#view-mansion .art');
+    if (art) art.classList.add('yc-open');
     renderMeetLog();
+    ybRemeasure();   /* 열린 바 높이 위로 말풍선을 올린다 */
     /* 데스크톱(포인터)에서는 바로 타자 칠 수 있게 초점, 휴대폰에서는 키보드가 화면을 가리지 않게 두기 */
     var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     var inp = $('ycInput');
@@ -4992,8 +5230,49 @@
     stopYardVoice();
     pop.hidden = true;
     yardPopOpen = false;
+    var art = document.querySelector('#view-mansion .art');
+    if (art) art.classList.remove('yc-open');
     var fab = $('ycFab');
     if (fab) { fab.setAttribute('aria-expanded', 'false'); fab.focus(); }
+    ybRemeasure();   /* 바가 닫히면 말풍선을 원래 자리로 */
+  }
+
+  /* ---------- 상단 지시 칩: 미완료 지시가 있을 때만 [📋 시트로 바로 보내기] 표시 ---------- */
+  var yardChipId = null;
+  function updateYardTaskChip() {
+    var chip = $('ycTaskChip');
+    if (!chip) return;
+    var list = loadMeet();
+    var act = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].type === 'action' && !list[i].done) { act = list[i]; break; }
+    }
+    yardChipId = act ? act.id : null;
+    chip.classList.remove('done');
+    chip.disabled = false;
+    chip.hidden = !act;
+    if (act) {
+      chip.textContent = '📋 시트로 바로 보내기';
+      chip.setAttribute('aria-label', '이 지시를 시트에 대기로 바로 올리기');
+      chip.title = act.t ? ('시트에 대기로 올리기 — ' + act.t) : '시트에 대기로 올리기';
+    }
+  }
+
+  function onYardTaskChip() {
+    var chip = $('ycTaskChip');
+    if (!chip || !yardChipId) return;
+    var id = yardChipId;
+    var dest = loadBridgeUrl() ? '시트' : '작업실';
+    yardChipId = null;
+    confirmMeetAction(id);
+    if (yardChipId) return;   /* 그 사이 새 지시가 또 올라오면 그것을 보여 준다 */
+    chip.hidden = false;
+    chip.classList.add('done');
+    chip.disabled = true;
+    chip.textContent = '✓ ' + dest + '에 올렸어요';
+    setTimeout(function () {
+      if (chip.classList.contains('done')) updateYardTaskChip();
+    }, 1800);
   }
 
   function setYcHint(msg, isErr) {
@@ -5023,7 +5302,7 @@
     if (currentView !== 'mansion') return;
     var gen = relayGen;
     var t0 = Date.now();
-    showBubble('boss', text, Math.max(RELAY_BOSS_MS, 5200), gen);
+    showBubble('boss', text, RELAY_BOSS_MS, gen);
     var summoned = 0;
     ALL_PETS.forEach(function (w) {
       var p = petByWho(w);
@@ -5354,6 +5633,7 @@
     var py = p.y * uPx;
     p.el.style.transform = 'translate3d(' + px.toFixed(1) + 'px, ' + (-py).toFixed(1) + 'px, 0)';
     updateZ(p);
+    if (ybActive.length) ybLayout();   /* 캐릭터가 움직이면 말풍선도 머리 위를 따라간다 (캐시된 수치로 계산만) */
   }
 
   function setPetState(p, walking) {
@@ -5379,6 +5659,7 @@
     var uPx = yardW / 100;
     pets.forEach(function (p) {
       p.w = p.el.offsetWidth || 40;
+      p.h = p.el.offsetHeight || 0;
       if (!p.placed) { p.x = p.cfg.startX; p.y = p.cfg.startY; p.placed = true; }
       var c = clampToYard(p.x, p.y);
       p.x = c.x; p.y = c.y;
@@ -5386,6 +5667,8 @@
       flip(p);
       placePet(p, uPx);
     });
+    ybMetrics = null;
+    if (ybActive.length) ybRemeasure();
   }
 
   function farEnough(p, tx, ty, gap, exceptWho) {
@@ -5647,7 +5930,7 @@
       var cfg = PET_CONFIG[who] || PET_CONFIG.pink1;
       var img = elm.querySelector('img');
       var p = {
-        el: elm, who: who, bubble: elm.querySelector('.bubble'), talk: false,
+        el: elm, who: who, talk: false,
         w: elm.offsetWidth || 40, x: cfg.startX, y: cfg.startY, dir: cfg.dir,
         baseSpeed: cfg.speed, targetSpeed: cfg.speed, cfg: cfg,
         tx: null, ty: null, hasTarget: false, companion: false, placed: false,
@@ -5800,6 +6083,8 @@
     if (ycCall) ycCall.addEventListener('click', callOneFromYard);
     var ycRoomBtn = $('ycRoomBtn');
     if (ycRoomBtn) ycRoomBtn.addEventListener('click', function () { closeYardPop(); goRoom('meeting'); });
+    var ycTaskChip = $('ycTaskChip');
+    if (ycTaskChip) ycTaskChip.addEventListener('click', onYardTaskChip);
 
     /* 마당·빠른 연결에서 캐릭터 대화 창 열기 */
     each(document.querySelectorAll('[data-open-char]'), function (b) {
