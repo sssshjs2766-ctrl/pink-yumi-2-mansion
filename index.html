@@ -1128,6 +1128,150 @@
   }
   .report-edit:focus { box-shadow: 0 0 0 2px var(--key); }
 
+  /* ---------- 실시간 시트·드라이브 브릿지 ---------- */
+  .hud-right { display: flex; align-items: center; gap: 8px; flex: none; }
+  .hud-live {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #9AA0A8; flex: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .16);
+    transition: background-color 180ms ease-out;
+  }
+  .hud-live[data-state="on"] { background: #22C55E; box-shadow: 0 0 0 2px rgba(34, 197, 94, .3), 0 0 10px rgba(34, 197, 94, .7); }
+  .hud-live[data-state="loading"] { background: #F5B72E; animation: lampPulse 1.1s ease-in-out infinite alternate; }
+  .hud-live[data-state="stale"] { background: #F5B72E; }
+  .hud-live[data-state="off"] { background: #EF4444; }
+
+  .sync-line {
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--fill);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--quiet);
+  }
+  .sync-line[data-state="on"] { color: #15803D; }
+  .sync-line[data-state="off"] { color: #B42318; }
+  .sync-line[data-state="stale"] { color: #B45309; }
+  @media (prefers-color-scheme: dark) {
+    .sync-line[data-state="on"] { color: #86EFAC; }
+    .sync-line[data-state="off"] { color: #FDA29B; }
+    .sync-line[data-state="stale"] { color: #FCD34D; }
+  }
+
+  .bridge-state {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bridge-state[data-state="on"] { background: #DCFCE7; color: #166534; }
+  .bridge-state[data-state="stale"] { background: #FEF3C7; color: #92400E; }
+  .bridge-state[data-state="off"] { background: #FEE4E2; color: #B42318; }
+  @media (prefers-color-scheme: dark) {
+    .bridge-state[data-state="on"] { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+    .bridge-state[data-state="stale"] { background: rgba(245, 183, 46, .2); color: #FCD34D; }
+    .bridge-state[data-state="off"] { background: rgba(239, 68, 68, .2); color: #FDA29B; }
+  }
+  .bridge-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+  .bridge-actions .key-btn, .bridge-actions .ghost-btn { margin-top: 0; }
+  .bridge-card .ghost-btn { margin-top: 8px; }
+  .bridge-help {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--quiet);
+    word-break: break-word;
+  }
+
+  /* 드라이브 폴더·파일 (브릿지 실시간 목록) */
+  .bridge-drive:not(:empty) { margin-top: 4px; }
+  .folder-item { border-radius: 12px; background: var(--fill); overflow: hidden; }
+  .folder-item + .folder-item { margin-top: 6px; }
+  .folder-sum {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 10px 8px 6px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .folder-sum::-webkit-details-marker { display: none; }
+  .folder-item[open] .folder-sum { border-bottom: 1px solid var(--fill-2, rgba(0, 0, 0, .06)); }
+  .folder-body { padding: 8px 12px 12px; }
+  .open-folder {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .file-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .file-link {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    text-decoration: none;
+    min-width: 0;
+  }
+  .file-link:active { transform: scale(.99); }
+  .file-name { font-size: 13.5px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+  .file-meta { font-size: 11.5px; color: var(--quiet); line-height: 1.3; }
+
+  /* 보고·메모 저장 상태 */
+  .blk-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .blk-note { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+  .blk-note.err { color: #B42318; }
+  @media (prefers-color-scheme: dark) { .blk-note.err { color: #FDA29B; } }
+  .task-pending { color: #B45309; }
+  @media (prefers-color-scheme: dark) { .task-pending { color: #FCD34D; } }
+
+  /* Code.gs 모달 */
+  .code-sheet { max-width: 620px; }
+  .code-steps { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--text); }
+  .code-steps b { font-weight: 700; }
+  .code-actions { margin-top: 12px; }
+  .code-hint { margin: 8px 0 0; min-height: 18px; font-size: 12.5px; font-weight: 600; color: var(--quiet); }
+  .code-hint.err { color: #B42318; }
+  @media (prefers-color-scheme: dark) { .code-hint.err { color: #FDA29B; } }
+  .code-view {
+    margin: 10px 0 0;
+    padding: 12px;
+    max-height: 42vh;
+    max-height: 42dvh;
+    overflow: auto;
+    border-radius: 14px;
+    background: #0F172A;
+    color: #E2E8F0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre;
+    -webkit-overflow-scrolling: touch;
+    tab-size: 2;
+  }
+  .code-view:focus { outline: 2px solid var(--key); }
+
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
     .pet-bob, .view.enter, .refresh-btn.busy .glyph, .hud-refresh.busy .glyph { animation: none !important; }
@@ -1181,9 +1325,12 @@
           <span class="hud-item hud-doing"><b data-stat="doing">0</b><i>처리중</i></span>
           <span class="hud-item hud-done"><b data-stat="done">0</b><i>완료</i></span>
         </div>
-        <button type="button" class="hud-refresh js-refresh" aria-label="새로고침">
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
-        </button>
+        <div class="hud-right">
+          <span class="hud-live" id="hudLive" data-state="local" role="img" aria-label="시트 연결: 로컬 모드" title="시트 연결: 로컬 모드"></span>
+          <button type="button" class="hud-refresh js-refresh" aria-label="새로고침">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+          </button>
+        </div>
       </div>
 
       <div class="toast" id="notice" data-notice hidden role="status">
@@ -1271,7 +1418,7 @@
     <header class="room-head">
       <div class="room-head-main">
         <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📋</span>작전 회의실</h2>
-        <p class="room-desc">로컬 작업실의 작업 현황과 새 지시를 여기서 봐요. 기록은 이 기기 브라우저에 저장돼요.</p>
+        <p class="room-desc" id="meetDesc">로컬 작업실의 작업 현황과 새 지시를 여기서 봐요. 자료 창고에서 시트를 연결하면 실제 시트와 실시간으로 동기화돼요.</p>
       </div>
       <div class="room-badge" aria-label="담당 핑크 1호">
         <img class="badge-art" src="char_pink1.png" alt="">
@@ -1295,6 +1442,7 @@
             <div class="stat"><span class="stat-num" data-stat="doing">0</span><span class="stat-lbl">처리중</span></div>
             <div class="stat"><span class="stat-num" data-stat="done">0</span><span class="stat-lbl">완료</span></div>
           </div>
+          <p class="sync-line" id="meetSync" data-state="local">⚪ 로컬 모드 · 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
         </section>
 
         <section class="card" aria-label="작업 목록">
@@ -1316,7 +1464,7 @@
       <div>
         <section class="card compose" aria-label="새 지시 보내기">
           <h3 class="card-title">새 지시 보내기</h3>
-          <p class="card-sub">여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 '대기'로 올라가요.</p>
+          <p class="card-sub" id="composeSub">여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 '대기'로 올라가요.</p>
           <label class="f-label" for="draftTitle">제목</label>
           <input class="f-input" id="draftTitle" data-draft="title" type="text" placeholder="예: 상세페이지 문구 다듬기" autocomplete="off">
           <label class="f-label" for="draftBody">내용</label>
@@ -1352,6 +1500,24 @@
 
     <div class="room-cols">
       <div>
+        <section class="card bridge-card" aria-label="실시간 시트·드라이브 브릿지 연결">
+          <div class="card-head">
+            <h3 class="card-title">🔗 실시간 시트·드라이브 브릿지 연결</h3>
+            <span class="bridge-state" id="bridgeState" data-state="local">로컬 모드</span>
+          </div>
+          <p class="card-sub">구글 Apps Script(무료) 웹앱 주소를 넣으면 저택이 실제 구글 시트 <b>‘핑크유미2’</b> 작업 목록과 드라이브 4종 폴더·파일을 실시간으로 불러오고, 새 지시는 시트 다음 행에 상태 <b>‘대기’</b>로 바로 올려요. 주소는 이 기기 브라우저(localStorage)에만 저장돼요.</p>
+          <label class="f-label" for="setBridgeUrl">Apps Script 배포 주소 (…/exec)</label>
+          <input class="f-input" id="setBridgeUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="save-row"><span class="saved" id="bridgeSavedHint" aria-live="polite"></span></div>
+          <div class="bridge-actions">
+            <button type="button" class="ghost-btn" id="testBridgeBtn">연결 테스트</button>
+            <button type="button" class="key-btn" id="saveBridgeBtn">저장</button>
+          </div>
+          <button type="button" class="ghost-btn" id="clearBridgeBtn">연결 해제 (로컬 모드로)</button>
+          <button type="button" class="ghost-btn" id="openCodeBtn"><span aria-hidden="true">📋</span><span>시트 연결 코드(Code.gs) 보기/복사</span></button>
+          <p class="bridge-help" id="bridgeHelp" aria-live="polite">아직 브릿지를 연결하지 않았어요. 지금은 이 기기 브라우저(localStorage) 로컬 작업실 모드로 동작해요.</p>
+        </section>
+
         <section class="card" aria-label="시트">
           <div class="card-head"><h3 class="card-title">공유 시트</h3></div>
           <div class="link-list" id="sheetLinks"></div>
@@ -1359,9 +1525,10 @@
         </section>
 
         <section class="card" aria-label="드라이브 폴더">
-          <div class="card-head"><h3 class="card-title">드라이브 폴더</h3></div>
+          <div class="card-head"><h3 class="card-title">드라이브 폴더</h3><span class="count" id="driveCount"></span></div>
           <div class="link-list" id="driveLinks"></div>
-          <p class="link-empty" id="driveEmpty">아직 드라이브 폴더 주소를 저장하지 않았어요.</p>
+          <div class="link-list bridge-drive" id="bridgeDriveLinks"></div>
+          <p class="link-empty" id="driveEmpty">아직 드라이브 폴더 주소를 저장하지 않았어요. 브릿지를 연결하면 실제 폴더와 파일이 여기에 실시간으로 떠요.</p>
         </section>
 
         <section class="card" aria-label="시트·드라이브 주소 설정">
@@ -1576,6 +1743,30 @@
   </div>
 </div>
 
+<!-- ===================== 📋 시트 연결 코드 (Code.gs) 모달 ===================== -->
+<div class="sheet-backdrop" id="codeBackdrop" hidden>
+  <div class="sheet code-sheet" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="codeTitle"><span aria-hidden="true">📋</span> 시트 연결 코드 (Code.gs)</h2>
+      <button type="button" class="sheet-close" data-code-close aria-label="시트 연결 코드 창 닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <p class="sheet-sub">구글 Apps Script 편집기에 그대로 붙여넣는 무료 연결 코드예요. 개인정보(시트 ID·폴더 ID·이메일)는 들어 있지 않아요.</p>
+    <ol class="code-steps">
+      <li><b>복사하기</b>를 누르고, 구글 시트를 연 상태에서 <b>확장 프로그램 → Apps Script</b>를 엽니다.</li>
+      <li>편집기의 기존 내용을 모두 지우고 <b>붙여넣은 뒤 저장(💾)</b>합니다.</li>
+      <li>오른쪽 위 <b>배포 → 새 배포 → 웹 앱</b> · 실행: <b>나</b> · 액세스: <b>모든 사용자</b> → 배포 후 나온 <b>/exec 주소</b>를 자료 창고의 <b>🔗 실시간 시트·드라이브 브릿지 연결</b>에 붙여넣고 <b>연결 테스트 → 저장</b>.</li>
+    </ol>
+    <div class="code-actions">
+      <button type="button" class="key-btn" id="copyCodeBtn" disabled><span>복사하기</span></button>
+    </div>
+    <p class="code-hint" id="codeHint" aria-live="polite"></p>
+    <pre class="code-view" id="codeView" tabindex="0" aria-label="Code.gs 코드">Code.gs를 불러오는 중…</pre>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1587,6 +1778,10 @@
   var CHAT_PREFIX = 'pinkyumi2_chat_';
   var DIRECT_TARGET_KEY = 'pinkyumi2_direct_target';
   var DIRECT_MSG_KEY = 'pinkyumi2_direct_msg';
+  var BRIDGE_KEY = 'pinkyumi2_bridge_url';              /* Apps Script 배포 주소 (이 기기 localStorage에만 저장) */
+  var BRIDGE_CACHE_KEY = 'pinkyumi2_bridge_cache_v1';   /* 마지막으로 불러온 시트·드라이브 스냅샷 (오프라인 표시용) */
+  var BRIDGE_POLL_MS = 120000;                          /* 화면이 떠 있을 때만 2분마다 조용히 새로고침 */
+  var CODE_URL = 'apps-script/Code.gs';
   var ALL_PETS = ['pink1', 'pink2', 'yumi'];
   var EXEC_LINE = '네! 작업실에 등록할게요!';
   var RELAY_BOSS_MS = 3600;        /* 대장님 말풍선 유지 (약 3.5~4초) */
@@ -1598,7 +1793,7 @@
   var STATUS_CLASS = { '대기': 'wait', '처리중': 'doing', '완료': 'done', '안내': 'info', '보류': 'hold' };
   var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
 
-  var state = { tasks: [], filter: '전체', ok: true, loaded: false };
+  var state = { tasks: [], filter: '전체', ok: true, loaded: false, source: 'local' };
   var openSet = new Set();
   var currentView = 'mansion';
   var refreshing = false;
@@ -1608,6 +1803,17 @@
   var charOpen = false;
   var charWho = null;
   var charReturnFocus = null;
+  var bridge = {
+    url: '', connected: false, loading: false, stale: false, error: '',
+    lastSync: 0, lastAttempt: 0, sheet: null, root: null, rootFiles: [], folders: [], warnings: []
+  };
+  var pendingPosts = 0;
+  var bridgeQuietUntil = 0;
+  var codeOpen = false;
+  var codeText = '';
+  var codeReturnFocus = null;
+
+  function p2(n) { return n < 10 ? '0' + n : '' + n; }
 
   var $ = function (id) { return document.getElementById(id); };
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1647,6 +1853,7 @@
     currentView = id;
     if (id !== 'mansion' && bossOpen) closeBoss(false);
     if (id !== 'mansion' && charOpen) closeChar(false);
+    if (id !== 'storage' && codeOpen) closeCodeModal(false);
 
     var mansion = $('view-mansion');
     var wrap = $('roomWrap');
@@ -1692,7 +1899,10 @@
       content: t.content != null ? String(t.content) : '',
       report: t.report != null ? String(t.report) : '',
       reported_at: t.reported_at != null ? String(t.reported_at) : '',
-      note: t.note != null ? String(t.note) : ''
+      note: t.note != null ? String(t.note) : '',
+      row: t.row != null ? Number(t.row) || 0 : 0,
+      source: t.source != null ? String(t.source) : 'local',
+      pending: !!t.pending
     };
   }
 
@@ -1707,15 +1917,25 @@
   }
 
   function saveTasks() {
+    if (loadBridgeUrl()) return;   /* 브릿지 모드에서는 구글 시트가 원본이라 로컬 작업실 목록을 건드리지 않는다 */
     try { localStorage.setItem(TASKS_KEY, JSON.stringify(state.tasks)); } catch (e) {}
   }
 
   function applyData(d) {
     if (!d || typeof d !== 'object') return;
-    if (Array.isArray(d.tasks)) state.tasks = d.tasks.map(normalizeTask);
+    if (Array.isArray(d.tasks)) {
+      state.tasks = d.tasks.map(function (t, i) {
+        var n = normalizeTask(t, i);
+        n.source = 'local';
+        n.pending = false;
+        return n;
+      });
+    }
     state.ok = d.ok !== false;
     state.loaded = true;
+    state.source = 'local';
     renderAll();
+    updateBridgeUI();
   }
 
   function loadLocal() {
@@ -1737,17 +1957,22 @@
     return String(m + 1);
   }
 
-  function addTask(text, target) {
+  function addTask(text, target, opts) {
     var body = String(text || '').trim();
     if (!body) return null;
+    opts = opts || {};
+    var inBridge = !!loadBridgeUrl();
     var t = {
-      id: 't' + Date.now() + Math.floor(Math.random() * 1000),
+      id: (opts.pending ? 'pending-' : 't') + Date.now() + Math.floor(Math.random() * 1000),
       no: nextNo(),
       status: '대기',
       content: body,
       report: '',
       reported_at: nowStamp(),
-      note: target ? ('대상 · ' + target) : ''
+      note: target ? ('대상 · ' + target) : '',
+      row: 0,
+      source: inBridge ? 'bridge-local' : 'local',
+      pending: !!opts.pending
     };
     state.tasks.push(t);
     saveTasks();
@@ -1818,8 +2043,9 @@
     var spotStore = document.querySelector('.spot-storage');
     if (spotStore) {
       var lk = loadLinks();
+      var bTxt = loadBridgeUrl() ? (bridge.connected ? '실시간 시트 연결됨' : '브릿지 연결됨') : '로컬 모드';
       var fTxt = (safeHttps(lk.sheetUrl) || safeHttps(lk.driveUrl)) ? '저장한 주소 있음' : '저장한 주소 없음';
-      spotStore.setAttribute('aria-label', '자료 창고 들어가기 — ' + fTxt);
+      spotStore.setAttribute('aria-label', '자료 창고 들어가기 — ' + bTxt + ', ' + fTxt);
     }
   }
 
@@ -1853,6 +2079,7 @@
     var top = el('span', 'task-top');
     top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
     if (t.no) top.appendChild(el('span', 'task-no', /^\d+$/.test(t.no) ? t.no + '번' : t.no));
+    if (t.pending) top.appendChild(el('span', 'task-no task-pending', '시트 등록 중…'));
     if (t.reported_at) {
       var time = el('span', 'task-time');
       time.appendChild(icon('clock'));
@@ -1877,9 +2104,13 @@
     var noteText = String(t.note || '').trim();
     if (noteText) body.appendChild(block('비고', noteText, false));
 
-    /* 보고·메모 (입력하면 바로 이 기기에 저장) */
+    /* 보고·메모 (입력하면 바로 이 기기에 저장, 브릿지 모드면 구글 시트에도 저장) */
     var repWrap = el('div', 'blk');
-    repWrap.appendChild(el('div', 'blk-label', '보고·메모'));
+    var repLab = el('div', 'blk-label blk-label-row');
+    repLab.appendChild(document.createTextNode('보고·메모'));
+    var repHint = el('span', 'blk-note');
+    repLab.appendChild(repHint);
+    repWrap.appendChild(repLab);
     var repEdit = el('textarea', 'report-edit');
     repEdit.rows = 2;
     repEdit.placeholder = '보고나 메모를 여기에 적어 두세요';
@@ -1887,11 +2118,20 @@
     repEdit.value = reportText;
     repEdit.addEventListener('input', function () {
       updateTask(t.id, { report: repEdit.value });
+      if (loadBridgeUrl() && t.source === 'sheet' && !t.pending) {
+        repHint.textContent = '입력 중…';
+        repHint.classList.remove('err');
+        bridgeQuietUntil = Date.now() + 6000;
+        clearTimeout(repEdit._t);
+        repEdit._t = setTimeout(function () {
+          sendBridgeUpdate(t, { report: repEdit.value }, repHint);
+        }, 900);
+      }
     });
     repWrap.appendChild(repEdit);
     body.appendChild(repWrap);
 
-    /* 상태 바꾸기 (대기 → 처리중 → 완료) */
+    /* 상태 바꾸기 (대기 → 처리중 → 완료) — 브릿지 모드면 시트에도 바로 저장 */
     var stWrap = el('div', 'blk');
     stWrap.appendChild(el('div', 'blk-label', '상태 바꾸기'));
     var stRow = el('div', 'status-row');
@@ -1902,23 +2142,28 @@
       b.addEventListener('click', function () {
         updateTask(t.id, { status: s });
         renderAll();
+        if (loadBridgeUrl() && t.source === 'sheet' && !t.pending) {
+          sendBridgeUpdate(t, { status: s });
+        }
       });
       stRow.appendChild(b);
     });
     stWrap.appendChild(stRow);
     body.appendChild(stWrap);
 
-    var delRow = el('div', 'status-row');
-    var del = el('button', 'mini-btn danger', '이 작업 삭제');
-    del.type = 'button';
-    del.addEventListener('click', function () {
-      if (window.confirm('이 작업을 삭제할까요? 되돌릴 수 없어요.')) {
-        openSet.delete(key);
-        removeTask(t.id);
-      }
-    });
-    delRow.appendChild(del);
-    body.appendChild(delRow);
+    if (!loadBridgeUrl()) {
+      var delRow = el('div', 'status-row');
+      var del = el('button', 'mini-btn danger', '이 작업 삭제');
+      del.type = 'button';
+      del.addEventListener('click', function () {
+        if (window.confirm('이 작업을 삭제할까요? 되돌릴 수 없어요.')) {
+          openSet.delete(key);
+          removeTask(t.id);
+        }
+      });
+      delRow.appendChild(del);
+      body.appendChild(delRow);
+    }
 
     head.addEventListener('click', function () {
       var willOpen = !art.classList.contains('open');
@@ -2012,6 +2257,7 @@
     if (sheetEmpty) sheetEmpty.hidden = hasSheet;
     var driveEmpty = $('driveEmpty');
     if (driveEmpty) driveEmpty.hidden = hasDrive;
+    renderBridgeFolders();
 
     var sn = $('setSheetName'), su = $('setSheetUrl'), du = $('setDriveUrl');
     if (sn && document.activeElement !== sn) sn.value = lk.sheetName;
@@ -2078,19 +2324,719 @@
     setLamp('pink1', online ? 'on' : 'off');
   }
 
-  /* ---------- 새로고침 (이 기기 localStorage에서 다시 읽기) ---------- */
+  /* ---------- 새로고침 (브릿지가 있으면 실제 구글 시트·드라이브에서, 없으면 이 기기 localStorage에서 다시 읽기) ---------- */
   function refresh(manual) {
     if (refreshing) return;
     refreshing = true;
     var btns = document.querySelectorAll('.js-refresh');
     each(btns, function (b) { b.disabled = true; b.classList.add('busy'); });
-    loadLocal();
     checkBackend();
-    setNotice('');
-    setTimeout(function () {
+    function done() {
       refreshing = false;
       each(btns, function (b) { b.disabled = false; b.classList.remove('busy'); });
-    }, 250);
+    }
+    if (loadBridgeUrl()) {
+      bridgeLoad(manual !== false).then(done, done);
+    } else {
+      loadLocal();
+      updateBridgeUI();
+      setNotice('');
+      setTimeout(done, 250);
+    }
+  }
+
+  /* ============================================================
+     🔗 실시간 시트·드라이브 브릿지 (Google Apps Script 웹앱)
+     - 브릿지 주소는 이 기기 localStorage(pinkyumi2_bridge_url)에만 저장
+     - GET  : 시트 '핑크유미2' 작업 목록 + 드라이브 4종 폴더·파일
+     - POST : 새 지시 추가(add) / 상태·보고 수정(update)
+     - 주소가 비어 있으면 기존 로컬 작업실(localStorage) 모드로 동작
+     ============================================================ */
+  function loadBridgeUrl() {
+    try { return String(localStorage.getItem(BRIDGE_KEY) || '').trim(); } catch (e) { return ''; }
+  }
+
+  function saveBridgeUrl(u) {
+    try {
+      if (u) localStorage.setItem(BRIDGE_KEY, u);
+      else localStorage.removeItem(BRIDGE_KEY);
+    } catch (e) {}
+  }
+
+  function syncBridgeInput() {
+    var inp = $('setBridgeUrl');
+    if (inp) inp.value = loadBridgeUrl();
+  }
+
+  /* Apps Script 배포 주소(…/exec 또는 …/dev)만 허용. 빈 값은 '', 잘못된 주소는 null */
+  function normalizeBridgeUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    var m = u.match(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/(exec|dev)/i);
+    if (!m) return null;
+    return m[0];
+  }
+
+  function makeErr_(kind, msg) {
+    var e = new Error(msg || kind);
+    e.kind = kind;
+    return e;
+  }
+
+  function bridgeErrorText(msg) {
+    var m = String((msg && msg.message) ? msg.message : (msg || ''));
+    if (!m) return '알 수 없는 오류';
+    if (m === 'timeout') return '시간 초과';
+    if (m === 'bad-json') return '응답 형식 오류 — 배포 액세스가 ‘모든 사용자’인지 확인';
+    if (m === 'no-bridge') return '브릿지 주소 없음';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return '네트워크 오류';
+    return m;
+  }
+
+  function bridgeFetchJson(url, opts, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(makeErr_('timeout', 'timeout'));
+      }, timeoutMs || 15000);
+      var o = {};
+      if (opts) Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
+      if (ctrl) o.signal = ctrl.signal;
+      var p;
+      try { p = fetch(url, o); } catch (err0) {
+        clearTimeout(timer);
+        reject(makeErr_('network', 'Failed to fetch'));
+        return;
+      }
+      p.then(function (res) {
+        return res.text().then(function (txt) { return { status: res.status, txt: txt }; });
+      }).then(function (r) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        var data;
+        try { data = JSON.parse(r.txt); } catch (e) {
+          reject(makeErr_('bad-json', 'bad-json'));
+          return;
+        }
+        resolve(data);
+      }).catch(function (err) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (err && err.kind) reject(err);
+        else reject(makeErr_('network', (err && err.message) || 'Failed to fetch'));
+      });
+    });
+  }
+
+  /* JSONP 대체 경로 — 브라우저 fetch 가 막혔을 때 GET 만 사용 */
+  function bridgeJsonp(baseUrl, params) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'pinkyumi2BridgeCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(makeErr_('timeout', 'timeout'));
+      }, 15000);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+      }
+      window[cb] = function (data) {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve(data);
+      };
+      s.onerror = function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(makeErr_('network', 'network'));
+      };
+      var q = ['callback=' + encodeURIComponent(cb)];
+      if (params) Object.keys(params).forEach(function (k) {
+        q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+      });
+      s.src = baseUrl + (baseUrl.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
+      document.body.appendChild(s);
+    });
+  }
+
+  function bridgeGet(baseUrl, params) {
+    var base = baseUrl || loadBridgeUrl();
+    if (!base) return Promise.reject(makeErr_('no-bridge', 'no-bridge'));
+    var q = ['_=' + Date.now()];
+    if (params) Object.keys(params).forEach(function (k) {
+      q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+    });
+    var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
+    return bridgeFetchJson(url, { method: 'GET', cache: 'no-store', redirect: 'follow' }, 15000).catch(function (err) {
+      if (err && err.kind === 'bad-json') throw err;
+      return bridgeJsonp(base, params).catch(function () { throw err; });
+    });
+  }
+
+  /* POST 는 Content-Type 을 text/plain 으로 보내 CORS 사전요청(OPTIONS)을 피한다.
+     Apps Script 가 302 로 googleusercontent.com 으로 넘겨도 redirect: 'follow' 로 따라간다. */
+  function bridgePost(baseUrl, payload) {
+    var base = baseUrl || loadBridgeUrl();
+    if (!base) return Promise.reject(makeErr_('no-bridge', 'no-bridge'));
+    return bridgeFetchJson(base, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload || {})
+    }, 25000).then(function (data) {
+      if (!data || data.ok !== true) {
+        throw makeErr_('server', (data && data.error) || '시트 응답 오류');
+      }
+      return data;
+    });
+  }
+
+  /* 사전요청 없는 일반 HTML 폼 전송 — fetch POST 가 네트워크/CORS 로 막혔을 때의 마지막 대체 경로 */
+  function bridgeFormPost(baseUrl, payload) {
+    var frameName = 'pinkyumi2BridgeFrame';
+    var frame = document.getElementById(frameName);
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = frameName;
+      frame.name = frameName;
+      frame.style.display = 'none';
+      frame.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(frame);
+    }
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = baseUrl;
+    form.target = frameName;
+    form.acceptCharset = 'UTF-8';
+    form.style.display = 'none';
+    [['action', payload.action || 'add'], ['content', payload.content || ''], ['target', payload.target || ''], ['note', payload.note || '']].forEach(function (pair) {
+      var inp = document.createElement('input');
+      inp.type = 'hidden';
+      inp.name = pair[0];
+      inp.value = pair[1];
+      form.appendChild(inp);
+    });
+    document.body.appendChild(form);
+    try { form.submit(); } catch (e) {}
+    setTimeout(function () { if (form.parentNode) form.parentNode.removeChild(form); }, 1200);
+  }
+
+  function waitMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function findWebappTask_(tasks, content) {
+    var needle = String(content || '').trim();
+    if (!needle) return null;
+    for (var i = (tasks || []).length - 1; i >= 0; i--) {
+      var t = tasks[i];
+      if (String(t.content || '').indexOf(needle) >= 0) return t;
+    }
+    return null;
+  }
+
+  function firstCode_(content) {
+    var m = String(content || '').match(/^\[[^\]]+\]/);
+    return m ? m[0] : '';
+  }
+
+  /* add 요청: 응답을 못 읽어도 실제로 시트에 들어갔는지 GET 으로 확인하고,
+     안 들어갔으면 폼 전송으로 한 번 더 시도한 뒤 다시 확인한다. */
+  function bridgeAdd(baseUrl, payload) {
+    return bridgePost(baseUrl, payload).catch(function (err) {
+      if (!err || err.kind !== 'network') throw err;
+      return bridgeGet(baseUrl).then(function (data) {
+        if (data && data.ok) {
+          var hit = findWebappTask_(data.tasks, payload.content);
+          if (hit) return { ok: true, task: hit, code: firstCode_(hit.content), recovered: true };
+        }
+        throw err;
+      }).catch(function () {
+        bridgeFormPost(baseUrl, payload);
+        return waitMs(4500).then(function () {
+          return bridgeGet(baseUrl).then(function (data2) {
+            var hit2 = (data2 && data2.ok) ? findWebappTask_(data2.tasks, payload.content) : null;
+            if (hit2) return { ok: true, task: hit2, code: firstCode_(hit2.content), recovered: true };
+            throw err;
+          });
+        });
+      });
+    });
+  }
+
+  function sendBridgeAdd(payload, localId) {
+    var base = loadBridgeUrl();
+    if (!base) return;
+    pendingPosts++;
+    bridgeAdd(base, payload).then(function (res) {
+      pendingPosts--;
+      var task = res && res.task;
+      var code = (res && res.code) || firstCode_(task && task.content);
+      var noTxt = (task && task.no) ? (task.no + '번') : '새 행';
+      setNotice('구글 시트에 ' + noTxt + '(대기)으로 등록했어요' + (code ? ' · ' + code : ''));
+      return bridgeLoad(false);
+    }).catch(function (err) {
+      pendingPosts--;
+      var mark = '시트 등록 실패 · 이 화면에만 남음';
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === localId) {
+          state.tasks[i].pending = false;
+          state.tasks[i].note = state.tasks[i].note ? (state.tasks[i].note + ' · ' + mark) : mark;
+          break;
+        }
+      }
+      renderAll();
+      updateBridgeUI();
+      setNotice('구글 시트에 등록하지 못했어요. (' + bridgeErrorText(err) + ') 이 화면에만 남겨 뒀어요.');
+    });
+  }
+
+  function sendBridgeUpdate(task, patch, hintEl) {
+    var base = loadBridgeUrl();
+    if (!base || !task || task.pending || task.source !== 'sheet') return Promise.resolve(false);
+    var payload = { action: 'update', no: String(task.no || ''), row: task.row || 0 };
+    if (patch.status !== undefined) payload.status = patch.status;
+    if (patch.report !== undefined) payload.report = patch.report;
+    if (hintEl) { hintEl.textContent = '시트에 저장 중…'; hintEl.classList.remove('err'); }
+    return bridgePost(base, payload).then(function (res) {
+      var rt = res && res.task;
+      if (rt) {
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (state.tasks[i].id === task.id) {
+            state.tasks[i].status = rt.status || state.tasks[i].status;
+            state.tasks[i].report = rt.report != null ? rt.report : state.tasks[i].report;
+            state.tasks[i].reported_at = rt.reported_at != null ? rt.reported_at : state.tasks[i].reported_at;
+            break;
+          }
+        }
+      }
+      updateStats();
+      renderBossRecent();
+      if (hintEl) {
+        hintEl.textContent = '시트에 저장됨 ✓';
+        clearTimeout(hintEl._t);
+        hintEl._t = setTimeout(function () {
+          if (hintEl.textContent === '시트에 저장됨 ✓') hintEl.textContent = '';
+        }, 2200);
+      }
+      if (patch.status !== undefined) setNotice('구글 시트 ' + task.no + '번 상태를 ‘' + patch.status + '’(으)로 바꿨어요.');
+      return true;
+    }).catch(function (err) {
+      if (hintEl) {
+        hintEl.textContent = '시트 저장 실패 — 이 기기에만 반영';
+        hintEl.classList.add('err');
+      }
+      setNotice('구글 시트에 저장하지 못했어요. (' + bridgeErrorText(err) + ')');
+      return false;
+    });
+  }
+
+  function readBridgeCache() {
+    try {
+      var raw = localStorage.getItem(BRIDGE_CACHE_KEY);
+      if (!raw) return null;
+      var c = JSON.parse(raw);
+      if (!c || typeof c !== 'object' || !Array.isArray(c.tasks)) return null;
+      return c;
+    } catch (e) { return null; }
+  }
+
+  function saveBridgeCache(snap) {
+    try { localStorage.setItem(BRIDGE_CACHE_KEY, JSON.stringify(snap)); } catch (e) {}
+  }
+
+  function taskSig(list) {
+    return (list || []).map(function (t) {
+      return [t.id, t.no, t.status, t.content, t.report, t.reported_at, t.note, t.pending ? '1' : '0', t.source].join('\u0001');
+    }).join('\u0002');
+  }
+
+  function applyBridgeData(d, opts) {
+    opts = opts || {};
+    var rawTasks = Array.isArray(d.tasks) ? d.tasks : [];
+    var prevSig = taskSig(state.tasks);
+    var tasks = rawTasks.map(function (t, i) {
+      var n = normalizeTask(t, i);
+      n.id = t.id ? String(t.id) : ('sheet-' + (t.row != null ? t.row : (t.no != null ? t.no : i)));
+      n.row = t.row != null ? (Number(t.row) || 0) : 0;
+      n.source = 'sheet';
+      n.pending = false;
+      return n;
+    });
+    state.tasks = tasks;
+    state.ok = true;
+    state.loaded = true;
+    state.source = 'bridge';
+
+    bridge.folders = Array.isArray(d.folders) ? d.folders : [];
+    bridge.root = d.root || null;
+    bridge.rootFiles = Array.isArray(d.rootFiles) ? d.rootFiles : [];
+    bridge.sheet = d.sheet || bridge.sheet;
+    bridge.warnings = Array.isArray(d.warnings) ? d.warnings : [];
+
+    var changed = prevSig !== taskSig(tasks);
+    if (changed || opts.forceRender) {
+      renderAll();
+    } else {
+      updateStats();
+      renderBossRecent();
+      renderFolders();
+    }
+    renderBridgeFolders();
+    updateBridgeUI();
+
+    if (!opts.skipSave) {
+      saveBridgeCache({
+        url: loadBridgeUrl(),
+        ts: bridge.lastSync || Date.now(),
+        sheet: bridge.sheet,
+        root: bridge.root,
+        rootFiles: bridge.rootFiles,
+        folders: bridge.folders,
+        warnings: bridge.warnings,
+        tasks: tasks.map(function (t) {
+          return { no: t.no, status: t.status, content: t.content, report: t.report, reported_at: t.reported_at, note: t.note, row: t.row };
+        })
+      });
+    }
+  }
+
+  function bridgeLoad(manual) {
+    var url = loadBridgeUrl();
+    bridge.url = url;
+    if (!url) {
+      bridge.connected = false; bridge.stale = false; bridge.error = ''; bridge.loading = false;
+      bridge.folders = []; bridge.root = null; bridge.rootFiles = []; bridge.warnings = [];
+      loadLocal();
+      renderBridgeFolders();
+      updateBridgeUI();
+      return Promise.resolve(false);
+    }
+    if (bridge.loading) { bridge.needReload = true; return Promise.resolve(false); }
+    bridge.loading = true;
+    bridge.lastAttempt = Date.now();
+    updateBridgeUI();
+    return bridgeGet(url, null).then(function (data) {
+      bridge.loading = false;
+      if (!data || data.ok !== true) throw makeErr_('server', (data && data.error) || '시트 응답 오류');
+      bridge.connected = true;
+      bridge.stale = false;
+      bridge.error = '';
+      bridge.lastSync = Date.now();
+      applyBridgeData(data, { forceRender: !!manual });
+      if (manual) setNotice('실시간 시트에서 작업 ' + state.tasks.length + '건, 드라이브 폴더 ' + bridge.folders.length + '개를 불러왔어요.');
+      var again = !!bridge.needReload;
+      bridge.needReload = false;
+      if (again) setTimeout(function () { bridgeLoad(false); }, 60);
+      return true;
+    }).catch(function (err) {
+      bridge.loading = false;
+      bridge.connected = false;
+      bridge.error = (err && err.message) ? err.message : String(err || 'error');
+      var cache = readBridgeCache();
+      if (cache && cache.url === url && Array.isArray(cache.tasks)) {
+        bridge.stale = true;
+        bridge.lastSync = Number(cache.ts) || 0;
+        applyBridgeData(cache, { skipSave: true, forceRender: !!manual });
+        setNotice('시트에 지금 연결하지 못해 마지막으로 불러온 데이터를 보여주고 있어요. (' + bridgeErrorText(bridge.error) + ')');
+      } else {
+        updateBridgeUI();
+        renderBridgeFolders();
+        setNotice('시트 브릿지에 연결하지 못했어요. (' + bridgeErrorText(bridge.error) + ')');
+      }
+      var again2 = !!bridge.needReload;
+      bridge.needReload = false;
+      if (again2) setTimeout(function () { bridgeLoad(false); }, 60);
+      return false;
+    });
+  }
+
+  function bridgePoll() {
+    if (!loadBridgeUrl() || bridge.loading || refreshing || pendingPosts > 0) return;
+    if (Date.now() < bridgeQuietUntil) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (charOpen || bossOpen || codeOpen) return;
+    var ae = document.activeElement;
+    if (ae && ae.closest && (ae.closest('#taskList') || ae.closest('.f-input') || ae.closest('.f-textarea'))) return;
+    bridgeLoad(false);
+  }
+
+  function updateBridgeUI() {
+    var url = loadBridgeUrl();
+    var kind = 'local';
+    if (url) kind = bridge.loading ? 'loading' : (bridge.connected ? 'on' : (bridge.stale ? 'stale' : 'off'));
+    var label = {
+      local: '로컬 모드',
+      loading: '연결 중…',
+      on: '🟢 실시간 연결',
+      stale: '🟠 오프라인 캐시',
+      off: '🔴 연결 오류'
+    }[kind];
+
+    var st = $('bridgeState');
+    if (st) {
+      st.textContent = label;
+      st.dataset.state = kind;
+    }
+    var live = $('hudLive');
+    if (live) {
+      live.dataset.state = kind;
+      var lt = '시트 연결: ' + label;
+      live.setAttribute('aria-label', lt);
+      live.setAttribute('title', lt);
+    }
+    var help = $('bridgeHelp');
+    if (help) {
+      if (!url) {
+        help.textContent = '아직 브릿지를 연결하지 않았어요. 지금은 이 기기 브라우저(localStorage) 로컬 작업실 모드로 동작해요.';
+      } else if (bridge.loading) {
+        help.textContent = '구글 시트·드라이브에서 작업을 불러오는 중이에요…';
+      } else if (bridge.connected) {
+        var t = bridge.lastSync ? new Date(bridge.lastSync) : null;
+        var hm = t ? (p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds())) : '';
+        help.textContent = '구글 시트 작업 ' + state.tasks.length + '건 · 드라이브 폴더 ' + bridge.folders.length + '개'
+          + (bridge.sheet && bridge.sheet.name ? ' · 시트 탭 ‘' + bridge.sheet.name + '’' : '')
+          + (hm ? ' · 마지막 동기화 ' + hm : '')
+          + (bridge.warnings && bridge.warnings.length ? ' · ' + bridge.warnings.join(' / ') : '');
+      } else if (bridge.stale) {
+        help.textContent = '시트에 지금 연결하지 못해 마지막으로 불러온 데이터를 보여주고 있어요.'
+          + (bridge.error ? ' (' + bridgeErrorText(bridge.error) + ')' : '');
+      } else {
+        help.textContent = '연결 오류: ' + bridgeErrorText(bridge.error)
+          + ' — 배포 주소(…/exec)와 배포 설정(실행: 나 · 액세스: 모든 사용자)을 확인해 주세요.';
+      }
+    }
+
+    var sync = $('meetSync');
+    if (sync) {
+      if (!url) {
+        sync.textContent = '⚪ 로컬 모드 · 기록은 이 기기 브라우저(localStorage)에 저장돼요.';
+        sync.dataset.state = 'local';
+      } else if (bridge.connected) {
+        var t2 = bridge.lastSync ? new Date(bridge.lastSync) : null;
+        var hm2 = t2 ? (p2(t2.getHours()) + ':' + p2(t2.getMinutes())) : '';
+        sync.textContent = '🟢 구글 시트 ‘' + ((bridge.sheet && bridge.sheet.name) || '핑크유미2') + '’ 실시간 연결 · 작업 ' + state.tasks.length + '건 · 드라이브 폴더 ' + bridge.folders.length + '개' + (hm2 ? ' · ' + hm2 + ' 동기화' : '');
+        sync.dataset.state = 'on';
+      } else if (bridge.loading) {
+        sync.textContent = '🔄 구글 시트·드라이브에서 불러오는 중…';
+        sync.dataset.state = 'loading';
+      } else {
+        sync.textContent = (bridge.stale ? '🟠 마지막 데이터 표시 중 (오프라인 캐시)' : '🔴 시트 연결 오류') + ' · 새로고침을 눌러 다시 시도해 주세요.';
+        sync.dataset.state = bridge.stale ? 'stale' : 'off';
+      }
+    }
+    var desc = $('meetDesc');
+    if (desc) desc.textContent = (url && bridge.connected)
+      ? '실제 구글 시트 ‘핑크유미2’ 작업 현황을 실시간으로 보고, 새 지시는 시트에 바로 올려요.'
+      : '로컬 작업실의 작업 현황과 새 지시를 여기서 봐요. 자료 창고에서 시트를 연결하면 실제 시트와 실시간으로 동기화돼요.';
+    var csub = $('composeSub');
+    if (csub) csub.textContent = (url && bridge.connected)
+      ? '여기 적어 등록하면 실제 구글 시트 ‘핑크유미2’ 다음 행에 상태 ‘대기’로 바로 올라가요.'
+      : '여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 ‘대기’로 올라가요.';
+  }
+
+  function renderBridgeFolders() {
+    var box = $('bridgeDriveLinks');
+    var cnt = $('driveCount');
+    var url = loadBridgeUrl();
+    if (!box) return;
+    box.textContent = '';
+    var folders = (url && Array.isArray(bridge.folders)) ? bridge.folders : [];
+    var totalFiles = 0;
+
+    if (url && bridge.root && bridge.root.url) {
+      box.appendChild(makeLinkRow(bridge.root.url, bridge.root.name || '핑크유미2', '드라이브 루트 폴더 · 실시간', '📁'));
+    }
+    if (url && bridge.rootFiles && bridge.rootFiles.length) {
+      var rootDet = el('details', 'folder-item');
+      var rootSum = el('summary', 'folder-sum');
+      rootSum.appendChild(el('span', 'pic pic-emoji', '📄'));
+      var rootTxt = el('span', 'link-txt');
+      rootTxt.appendChild(el('span', 'link-name', '루트 파일'));
+      rootTxt.appendChild(el('span', 'link-sub', '파일 ' + bridge.rootFiles.length + '개 · 눌러서 펼치기'));
+      rootSum.appendChild(rootTxt);
+      rootDet.appendChild(rootSum);
+      rootDet.appendChild(buildFileList_(bridge.rootFiles));
+      box.appendChild(rootDet);
+      totalFiles += bridge.rootFiles.length;
+    }
+
+    folders.forEach(function (f) {
+      var files = Array.isArray(f.files) ? f.files : [];
+      totalFiles += files.length;
+      var det = el('details', 'folder-item');
+      var sum = el('summary', 'folder-sum');
+      sum.appendChild(el('span', 'pic pic-emoji', '📁'));
+      var txt = el('span', 'link-txt');
+      txt.appendChild(el('span', 'link-name', f.name || '폴더'));
+      txt.appendChild(el('span', 'link-sub', files.length ? ('파일 ' + files.length + '개 · 눌러서 펼치기') : '아직 파일이 없어요'));
+      sum.appendChild(txt);
+      det.appendChild(sum);
+      var inner = el('div', 'folder-body');
+      if (f.url) {
+        var open = el('a', 'open-folder');
+        open.href = f.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        open.textContent = '드라이브에서 폴더 열기 ↗';
+        inner.appendChild(open);
+      }
+      if (files.length) inner.appendChild(buildFileList_(files));
+      det.appendChild(inner);
+      box.appendChild(det);
+    });
+
+    if (cnt) {
+      cnt.textContent = folders.length
+        ? ('폴더 ' + folders.length + '개 · 파일 ' + totalFiles + '개' + (bridge.stale ? ' · 캐시' : ''))
+        : '';
+    }
+    var driveEmpty = $('driveEmpty');
+    if (driveEmpty) {
+      var hasDrive = safeHttps(loadLinks().driveUrl);
+      driveEmpty.hidden = hasDrive || folders.length > 0 || !!(url && bridge.root);
+      if (!driveEmpty.hidden) {
+        driveEmpty.textContent = url
+          ? '브릿지가 연결되면 드라이브 폴더 목록이 여기에 실시간으로 떠요.'
+          : '아직 드라이브 폴더 주소를 저장하지 않았어요. 브릿지를 연결하면 실제 폴더와 파일이 여기에 실시간으로 떠요.';
+      }
+    }
+  }
+
+  function buildFileList_(files) {
+    var ul = el('ul', 'file-list');
+    (files || []).forEach(function (file) {
+      var li = el('li', 'file-item');
+      var a = el('a', 'file-link');
+      a.href = file.url || '#';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.appendChild(el('span', 'file-name', file.name || '이름 없음'));
+      var meta = [file.mime || '', file.updated || ''].filter(Boolean).join(' · ');
+      a.appendChild(el('span', 'file-meta', meta));
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  /* ---------- 시트 연결 코드(Code.gs) 모달 + 복사 ---------- */
+  function openCodeModal() {
+    var bd = $('codeBackdrop');
+    if (!bd) return;
+    codeReturnFocus = document.activeElement || null;
+    bd.hidden = false;
+    codeOpen = true;
+    document.body.classList.add('no-scroll');
+    var view = $('codeView');
+    var hint = $('codeHint');
+    var cb = $('copyCodeBtn');
+    if (hint) { hint.textContent = ''; hint.classList.remove('err'); }
+    if (cb) cb.textContent = '복사하기';
+    if (codeText) {
+      if (view) view.textContent = codeText;
+      if (cb) cb.disabled = false;
+    } else if (view) {
+      view.textContent = 'Code.gs를 불러오는 중…';
+      if (cb) cb.disabled = true;
+      fetch(CODE_URL, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (txt) {
+        if (!txt || txt.length < 100) throw new Error('empty');
+        codeText = txt;
+        if (view && codeOpen) view.textContent = txt;
+        if (cb) cb.disabled = false;
+      }).catch(function () {
+        if (view) {
+          view.textContent = 'Code.gs를 불러오지 못했어요.\nGitHub 저장소의 apps-script/Code.gs 파일을 열어 복사해 주세요.\n\n'
+            + location.origin + location.pathname.replace(/[^/]*$/, '') + CODE_URL;
+        }
+        if (cb) cb.disabled = true;
+      });
+    }
+    var closeBtn = bd.querySelector('.sheet-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeCodeModal(restoreFocus) {
+    var bd = $('codeBackdrop');
+    if (!bd || bd.hidden) return;
+    bd.hidden = true;
+    codeOpen = false;
+    if (!bossOpen && !charOpen) document.body.classList.remove('no-scroll');
+    if (restoreFocus && codeReturnFocus && typeof codeReturnFocus.focus === 'function') codeReturnFocus.focus();
+    codeReturnFocus = null;
+  }
+
+  function copyTextToClipboard(txt) {
+    return new Promise(function (resolve, reject) {
+      function fallback() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, txt.length);
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject(new Error('copy-failed'));
+        } catch (e2) { reject(e2); }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(resolve, fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  function onCopyCode() {
+    var view = $('codeView');
+    var hint = $('codeHint');
+    var btn = $('copyCodeBtn');
+    var txt = codeText || (view ? view.textContent : '');
+    if (!codeText || !txt) {
+      if (hint) { hint.textContent = '복사할 코드가 아직 준비되지 않았어요.'; hint.classList.add('err'); }
+      return;
+    }
+    copyTextToClipboard(txt).then(function () {
+      if (btn) btn.textContent = '복사됨 ✓ 붙여넣기 하세요';
+      if (hint) { hint.textContent = '복사 완료! 구글 시트 [확장 프로그램 → Apps Script]에 붙여넣어 주세요.'; hint.classList.remove('err'); }
+      clearTimeout(btn && btn._t);
+      if (btn) btn._t = setTimeout(function () { btn.textContent = '복사하기'; }, 2600);
+    }).catch(function () {
+      if (hint) { hint.textContent = '자동 복사가 막혔어요. 코드 칸을 길게 눌러 전체 선택 → 복사해 주세요.'; hint.classList.add('err'); }
+      if (view) {
+        try {
+          var range = document.createRange();
+          range.selectNodeContents(view);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } catch (e) {}
+      }
+    });
   }
 
   /* ---------- 초안 저장 (localStorage, 회의실·대장님방 공유) ---------- */
@@ -2390,8 +3336,9 @@
     var who = charWho;
     saveDirect(cfg.target, text);
 
-    /* 이 기기 로컬 작업실에 '대기'로 등록 */
-    var t = addTask(text, cfg.target);
+    /* 이 기기 작업실에 '대기'로 먼저 올리고(브릿지 모드면 '시트 등록 중…'), 구글 시트에도 보낸다 */
+    var useBridge = !!loadBridgeUrl();
+    var t = addTask(text, cfg.target, { pending: useBridge });
 
     /* 마당 말풍선 릴레이 + 로컬 채팅 기록 */
     var replies;
@@ -2410,7 +3357,12 @@
     directDraftWho = null;
     closeChar(false);
     relaySpeech(text, replies);
-    if (t) setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요 · 대상 ' + cfg.target);
+    if (useBridge) {
+      setNotice('구글 시트에 올리는 중… (대상 ' + cfg.target + ')');
+      sendBridgeAdd({ action: 'add', content: text, target: cfg.target, note: '' }, t ? t.id : null);
+    } else if (t) {
+      setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요 · 대상 ' + cfg.target);
+    }
   }
 
   function openChar(who, pet) {
@@ -3048,18 +4000,113 @@
       flashHint('setSavedHint', '지웠어요');
     });
 
+    /* 실시간 시트·드라이브 브릿지 연결 (Apps Script 배포 주소) */
+    var saveBridgeBtn = $('saveBridgeBtn');
+    if (saveBridgeBtn) saveBridgeBtn.addEventListener('click', function () {
+      var inp = $('setBridgeUrl');
+      var norm = normalizeBridgeUrl(inp ? inp.value : '');
+      if (norm === null) {
+        setNotice('Apps Script 배포 주소(https://script.google.com/macros/s/.../exec)를 넣어 주세요.');
+        if (inp) inp.focus();
+        return;
+      }
+      saveBridgeUrl(norm);
+      bridge.url = norm;
+      bridge.connected = false; bridge.stale = false; bridge.error = ''; bridge.loading = false;
+      if (inp) inp.value = norm;
+      flashHint('bridgeSavedHint', norm ? '저장됨 · 연결 확인 중…' : '해제됨');
+      setNotice('');
+      if (norm) {
+        bridgeLoad(true);
+      } else {
+        bridge.folders = []; bridge.root = null; bridge.rootFiles = []; bridge.warnings = [];
+        loadLocal();
+        renderBridgeFolders();
+        updateBridgeUI();
+        setNotice('브릿지 주소를 비웠어요. 이 기기의 로컬 작업실로 동작해요.');
+      }
+    });
+    var testBridgeBtn = $('testBridgeBtn');
+    if (testBridgeBtn) testBridgeBtn.addEventListener('click', function () {
+      var inp = $('setBridgeUrl');
+      var norm = normalizeBridgeUrl(inp ? inp.value : '');
+      if (!norm) {
+        setNotice('테스트할 Apps Script 배포 주소(.../exec)를 먼저 입력해 주세요.');
+        if (inp) inp.focus();
+        return;
+      }
+      var help = $('bridgeHelp');
+      if (help) help.textContent = '연결을 확인하는 중이에요…';
+      var oldTxt = testBridgeBtn.textContent;
+      testBridgeBtn.disabled = true;
+      testBridgeBtn.textContent = '확인 중…';
+      bridgeGet(norm, { action: 'ping' }).then(function (data) {
+        if (!data || data.ok !== true) throw makeErr_('server', (data && data.error) || '시트 응답 오류');
+        var nt = Array.isArray(data.tasks) ? data.tasks.length : 0;
+        var nf = Array.isArray(data.folders) ? data.folders.length : 0;
+        var files = 0;
+        (data.folders || []).forEach(function (f) { files += Array.isArray(f.files) ? f.files.length : 0; });
+        var msg = '연결 성공! 시트 작업 ' + nt + '건 · 드라이브 폴더 ' + nf + '개 · 파일 ' + files + '개를 확인했어요.';
+        if (help) help.textContent = msg + ' 아래 [저장]을 누르면 이 기기에 저장돼요.';
+        flashHint('bridgeSavedHint', '테스트 성공 ✓');
+        setNotice(msg);
+      }).catch(function (err) {
+        var em = '연결 실패: ' + bridgeErrorText(err) + ' — 배포가 [웹 앱 · 실행: 나 · 액세스: 모든 사용자]인지, 주소가 …/exec 인지 확인해 주세요.';
+        if (help) help.textContent = em;
+        flashHint('bridgeSavedHint', '테스트 실패');
+        setNotice(em);
+      }).then(function () {
+        testBridgeBtn.disabled = false;
+        testBridgeBtn.textContent = oldTxt || '연결 테스트';
+      });
+    });
+    var clearBridgeBtn = $('clearBridgeBtn');
+    if (clearBridgeBtn) clearBridgeBtn.addEventListener('click', function () {
+      if (!loadBridgeUrl()) { setNotice('이미 로컬 모드예요.'); return; }
+      if (!window.confirm('브릿지 연결을 해제하고 이 기기의 로컬 작업실로 돌아갈까요?')) return;
+      saveBridgeUrl('');
+      var inp = $('setBridgeUrl');
+      if (inp) inp.value = '';
+      bridge.url = ''; bridge.connected = false; bridge.stale = false; bridge.error = ''; bridge.loading = false;
+      bridge.folders = []; bridge.root = null; bridge.rootFiles = []; bridge.warnings = [];
+      try { localStorage.removeItem(BRIDGE_CACHE_KEY); } catch (e) {}
+      loadLocal();
+      renderBridgeFolders();
+      updateBridgeUI();
+      flashHint('bridgeSavedHint', '해제됨');
+      setNotice('브릿지 연결을 해제했어요. 이 기기의 로컬 작업실로 동작해요.');
+    });
+    var openCodeBtn = $('openCodeBtn');
+    if (openCodeBtn) openCodeBtn.addEventListener('click', openCodeModal);
+    each(document.querySelectorAll('[data-code-close]'), function (b) {
+      b.addEventListener('click', function () { closeCodeModal(true); });
+    });
+    var codeBackdrop = $('codeBackdrop');
+    if (codeBackdrop) codeBackdrop.addEventListener('click', function (e) {
+      if (e.target === codeBackdrop) closeCodeModal(true);
+    });
+    var copyCodeBtn = $('copyCodeBtn');
+    if (copyCodeBtn) copyCodeBtn.addEventListener('click', onCopyCode);
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        if (codeOpen) { closeCodeModal(true); return; }
         if (charOpen) { closeChar(true); return; }
         if (bossOpen) { closeBoss(true); return; }
       }
-      if (charOpen) trapFocus(e, document.querySelector('#charBackdrop .sheet'));
+      if (codeOpen) trapFocus(e, document.querySelector('#codeBackdrop .sheet'));
+      else if (charOpen) trapFocus(e, document.querySelector('#charBackdrop .sheet'));
       else if (bossOpen) trapFocus(e, document.querySelector('#bossBackdrop .sheet'));
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
       checkBackend();
-      loadLocal();
+      if (loadBridgeUrl()) {
+        /* 앱으로 다시 돌아왔을 때만 최신 시트로 동기화 (짧은 간격의 중복 요청은 피함) */
+        if (Date.now() - bridge.lastAttempt > 15000 && pendingPosts === 0) bridgeLoad(false);
+      } else {
+        loadLocal();
+      }
     });
     window.addEventListener('online', checkBackend);
     window.addEventListener('offline', checkBackend);
@@ -3083,13 +4130,19 @@
       return;
     }
     var content = title && bodyText ? (title + '\n' + bodyText) : (title || bodyText);
-    var t = addTask(content, '');
+    var useBridge = !!loadBridgeUrl();
+    var t = addTask(content, '', { pending: useBridge });
     try {
       localStorage.removeItem(DRAFT_TITLE);
       localStorage.removeItem(DRAFT_BODY);
     } catch (e) {}
     each(inputs, function (inp) { inp.value = ''; });
-    if (t) setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요.');
+    if (useBridge) {
+      setNotice('구글 시트에 올리는 중…');
+      sendBridgeAdd({ action: 'add', content: content, target: '', note: '' }, t ? t.id : null);
+    } else if (t) {
+      setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요.');
+    }
   }
 
   function flashHint(id, text) {
@@ -3108,9 +4161,24 @@
     setLamp('pink2', 'relay');
     setLamp('yumi', 'ext');
     checkBackend();
-    loadLocal();
     setNotice('');
+    bridge.url = loadBridgeUrl();
+    syncBridgeInput();
+    if (bridge.url) {
+      /* 먼저 마지막으로 불러온 스냅샷을 보여 주고, 바로 최신 시트·드라이브를 요청한다 */
+      var cache = readBridgeCache();
+      if (cache && cache.url === bridge.url && Array.isArray(cache.tasks)) {
+        bridge.stale = true;
+        bridge.lastSync = Number(cache.ts) || 0;
+        applyBridgeData(cache, { skipSave: true, forceRender: true });
+      }
+      bridgeLoad(false);
+    } else {
+      loadLocal();
+      updateBridgeUI();
+    }
     setInterval(checkBackend, 45000);
+    setInterval(bridgePoll, BRIDGE_POLL_MS);
     syncFromHash();
     lastAutoRefresh = Date.now();
     /* PWA 서비스 워커 등록 (오프라인 캐시) */

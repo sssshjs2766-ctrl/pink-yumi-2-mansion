@@ -2,10 +2,11 @@
    - 앱 셸(HTML·manifest·이미지)을 캐시해서 오프라인에서도 열린다.
    - HTML·manifest·sw는 네트워크 우선(업데이트 즉시 반영), 이미지는 캐시 우선.
    - 코드를 고쳐 push하면 CACHE 버전을 올려 새 캐시로 바꾼다. */
-const CACHE = 'pinkyumi2-mansion-v1';
+const CACHE = 'pinkyumi2-mansion-v2';
 const ASSETS = [
   './',
   './index.html',
+  './apps-script/Code.gs',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
