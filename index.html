@@ -2660,6 +2660,31 @@
     return m[0];
   }
 
+  /* 원터치 연결 링크(#bridge=<encodeURIComponent(exec_url)>) —
+     해시의 주소를 읽어 이 기기 localStorage에 저장하고, 주소창 해시는 즉시 지운다. */
+  function applyBridgeHash() {
+    var h = String(location.hash || '');
+    var m = h.match(/^#bridge=(.+)$/);
+    if (!m) return false;
+    var raw = '';
+    try { raw = decodeURIComponent(m[1]); } catch (e) { raw = m[1]; }
+    var norm = normalizeBridgeUrl(raw);
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {
+      try { location.hash = ''; } catch (e2) {}
+    }
+    if (!norm) return false;
+    var changed = loadBridgeUrl() !== norm;
+    saveBridgeUrl(norm);
+    bridge.url = norm;
+    if (changed) {
+      bridge.connected = false; bridge.stale = false; bridge.error = ''; bridge.loading = false;
+    }
+    syncBridgeInput();
+    return true;
+  }
+
   function makeErr_(kind, msg) {
     var e = new Error(msg || kind);
     e.kind = kind;
@@ -5187,7 +5212,14 @@
     });
     window.addEventListener('online', checkBackend);
     window.addEventListener('offline', checkBackend);
-    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('hashchange', function () {
+      if (applyBridgeHash()) {
+        showView(roomFromHash());
+        bridgeLoad(true);
+        return;
+      }
+      syncFromHash();
+    });
     window.addEventListener('resize', measurePets);
     window.addEventListener('load', measurePets);
     window.addEventListener('orientationchange', function () { setTimeout(measurePets, 220); });
@@ -5232,6 +5264,7 @@
   }
 
   function boot() {
+    var viaBridgeLink = applyBridgeHash();
     initDrafts();
     bindStatic();
     initPets();
@@ -5249,7 +5282,8 @@
         bridge.lastSync = Number(cache.ts) || 0;
         applyBridgeData(cache, { skipSave: true, forceRender: true });
       }
-      bridgeLoad(false);
+      if (viaBridgeLink) flashHint('bridgeSavedHint', '연결됨 · 연결 확인 중…');
+      bridgeLoad(viaBridgeLink);
     } else {
       loadLocal();
       updateBridgeUI();
