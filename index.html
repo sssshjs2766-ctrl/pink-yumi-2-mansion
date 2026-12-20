@@ -1006,6 +1006,21 @@
   }
   .task-peek.none { color: var(--faint); }
   .task-peek .peek-label { font-weight: 700; margin-right: 4px; }
+  .task-result-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--done-bg);
+    color: var(--done-fg);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .task-result-link:active { transform: scale(.98); }
+  .task.open .task-result-link { margin-top: 0; border-radius: 0; }
   .task.open .task-content, .task.open .task-peek { display: none; }
   .task-body {
     display: flex;
@@ -2915,6 +2930,16 @@
     });
 
     art.appendChild(head);
+    /* 보고에 드라이브 등 https 주소가 있으면(예: [AI 즉석 완료] 결과물) 바로 열 수 있는 링크 줄 */
+    var resultUrl = extractHttps_(reportText);
+    if (resultUrl) {
+      var resultA = el('a', 'task-result-link');
+      resultA.href = resultUrl;
+      resultA.target = '_blank';
+      resultA.rel = 'noopener noreferrer';
+      resultA.textContent = '📄 드라이브 결과물 열기 ↗';
+      art.appendChild(resultA);
+    }
     art.appendChild(body);
     return art;
   }
@@ -3369,7 +3394,7 @@
 
   /* POST 는 Content-Type 을 text/plain 으로 보내 CORS 사전요청(OPTIONS)을 피한다.
      Apps Script 가 302 로 googleusercontent.com 으로 넘겨도 redirect: 'follow' 로 따라간다. */
-  function bridgePost(baseUrl, payload) {
+  function bridgePost(baseUrl, payload, timeoutMs) {
     var base = baseUrl || loadBridgeUrl();
     if (!base) return Promise.reject(makeErr_('no-bridge', 'no-bridge'));
     return bridgeFetchJson(base, {
@@ -3378,7 +3403,7 @@
       cache: 'no-store',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload || {})
-    }, 25000).then(function (data) {
+    }, timeoutMs || 25000).then(function (data) {
       if (!data || data.ok !== true) {
         throw makeErr_('server', (data && data.error) || '시트 응답 오류');
       }
@@ -3435,11 +3460,14 @@
     return m ? m[0] : '';
   }
 
-  /* add 요청: 응답을 못 읽어도 실제로 시트에 들어갔는지 GET 으로 확인하고,
-     안 들어갔으면 폼 전송으로 한 번 더 시도한 뒤 다시 확인한다. */
-  function bridgeAdd(baseUrl, payload) {
-    return bridgePost(baseUrl, payload).catch(function (err) {
-      if (!err || err.kind !== 'network') throw err;
+  /* add / instant 요청: 응답을 못 읽어도 실제로 시트에 들어갔는지 GET 으로 확인하고,
+     안 들어갔으면 폼 전송으로 한 번 더 시도한 뒤 다시 확인한다.
+     · 시간 초과(timeout)는 서버에서 이미 처리 중일 수 있으므로 중복 전송하지 않고 GET 확인만 한다. */
+  function bridgeAdd(baseUrl, payload, opts) {
+    opts = opts || {};
+    var timeoutMs = opts.timeoutMs || 25000;
+    return bridgePost(baseUrl, payload, timeoutMs).catch(function (err) {
+      if (!err || (err.kind !== 'network' && err.kind !== 'timeout')) throw err;
       return bridgeGet(baseUrl).then(function (data) {
         if (data && data.ok) {
           var hit = findWebappTask_(data.tasks, payload.content);
@@ -3447,6 +3475,7 @@
         }
         throw err;
       }).catch(function () {
+        if (err.kind === 'timeout') throw err;
         bridgeFormPost(baseUrl, payload);
         return waitMs(4500).then(function () {
           return bridgeGet(baseUrl).then(function (data2) {
@@ -3459,17 +3488,101 @@
     });
   }
 
+  /* 보고·메모 글에서 https 주소 하나를 찾는다 (드라이브 결과물 링크 등) */
+  function extractHttps_(s) {
+    var m = String(s || '').match(/https:\/\/[^\s"'<>]+/);
+    return m ? m[0].replace(/[),.;]+$/, '') : '';
+  }
+
+  /* action=instant 응답이 즉석 완료인지 (직접 응답이든 GET 재확인으로 찾은 행이든) */
+  function isInstantResult_(res) {
+    if (!res) return false;
+    if (res.mode === 'instant') return true;
+    var t = res.task || {};
+    return String(t.status || '') === '완료' && String(t.report || '').indexOf('[AI 즉석 완료]') >= 0;
+  }
+
+  /* 즉석 완료 결과를 이 화면의 임시 작업(진행 중) 칸에 바로 반영 — 상태 '완료' + 드라이브 링크 */
+  function applyInstantToLocalTask_(localId, res) {
+    if (!localId) return;
+    var task = res && res.task;
+    var driveUrl = (res && res.driveUrl) || extractHttps_(task && task.report) || '';
+    var report = (task && task.report) || ('[AI 즉석 완료] ' + ((res && res.summary) || '') + (driveUrl ? ' · ' + driveUrl : ''));
+    for (var i = 0; i < state.tasks.length; i++) {
+      if (state.tasks[i].id === localId) {
+        var t = state.tasks[i];
+        t.pending = false;
+        t.status = '완료';
+        if (res && res.taskNum) t.no = String(res.taskNum);
+        t.report = report;
+        t.reported_at = (res && res.ts) || nowStamp();
+        if (task && task.note) t.note = task.note;
+        if (res && res.code && String(t.content).indexOf(res.code) !== 0) t.content = res.code + ' ' + t.content;
+        break;
+      }
+    }
+    renderAll();
+  }
+
+  /* 마당·회의실 로그의 '처리 중…' 안내(sys) 줄을 실제 결과로 바꾼다 */
+  function updateMeetSysForLocal_(localId, newText) {
+    if (!localId) return;
+    var cur = loadMeet();
+    var changed = false;
+    for (var i = cur.length - 1; i >= 0; i--) {
+      if (cur[i].type === 'sys' && cur[i].act === localId) {
+        cur[i].text = newText;
+        changed = true;
+        break;
+      }
+    }
+    if (changed) { saveMeet(cur); renderMeetLog(); }
+  }
+
+  /* 회의실 [시트로 바로 보내기] 지시 칩이 즉석 완료된 경우 표시를 바꾼다 */
+  function markMeetActionInstant_(localId, res) {
+    if (!localId) return;
+    var cur = loadMeet();
+    for (var i = cur.length - 1; i >= 0; i--) {
+      if (cur[i].type === 'action' && cur[i].actLocalId === localId) {
+        cur[i].instant = true;
+        if (res && res.taskNum) cur[i].no = String(res.taskNum);
+        saveMeet(cur);
+        break;
+      }
+    }
+  }
+
   function sendBridgeAdd(payload, localId) {
     var base = loadBridgeUrl();
-    if (!base) return;
+    if (!base) return Promise.resolve(null);
+    var wantInstant = !!(payload && payload.action === 'instant');
     pendingPosts++;
-    bridgeAdd(base, payload).then(function (res) {
+    return bridgeAdd(base, payload, { timeoutMs: wantInstant ? 45000 : 25000 }).then(function (res) {
       pendingPosts--;
-      var task = res && res.task;
-      var code = (res && res.code) || firstCode_(task && task.content);
-      var noTxt = (task && task.no) ? (task.no + '번') : '새 행';
-      setNotice('구글 시트에 ' + noTxt + '(대기)으로 등록했어요' + (code ? ' · ' + code : ''));
-      return bridgeLoad(false);
+      res = res || {};
+      var task = res.task || null;
+      var code = res.code || firstCode_(task && task.content);
+      var noTxt = res.taskNum ? (res.taskNum + '번') : ((task && task.no) ? (task.no + '번') : '새 행');
+      if (isInstantResult_(res)) {
+        /* ⚡ 1단계 즉석 완료 — 저택에서 바로 완성해 드라이브에 저장 */
+        var title = res.title || '';
+        applyInstantToLocalTask_(localId, res);
+        updateMeetSysForLocal_(localId, '⚡ 저택에서 바로 완성 → 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)');
+        markMeetActionInstant_(localId, res);
+        setNotice('⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' · ' + noTxt + ' 완료 · ' + title : ' · ' + noTxt + ' 완료'));
+        if (currentView === 'mansion') {
+          var bub = '⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' 「' + title + '」' : '');
+          showBubble('pink1', bub, RELAY_REPLY_MS, relayGen);
+          setYcHint(bub, false);
+        }
+        renderMeetLog();
+        return bridgeLoad(false).then(function () { return res; });
+      }
+      /* 📋 2단계 넘김 — 시트에 '대기' 행으로 올려 핑크 1호(5분 감시)·유미가 처리 */
+      setNotice('📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리)' + (code ? ' · ' + code : ''));
+      updateMeetSysForLocal_(localId, '📋 시트에 ' + noTxt + '(대기)으로 올렸어요 (핑크 1호가 처리) · 대상 ' + ((payload && payload.target) || '전체'));
+      return bridgeLoad(false).then(function () { return res; });
     }).catch(function (err) {
       pendingPosts--;
       var mark = '시트 등록 실패 · 이 화면에만 남음';
@@ -3483,6 +3596,7 @@
       renderAll();
       updateBridgeUI();
       setNotice('구글 시트에 등록하지 못했어요. (' + bridgeErrorText(err) + ') 이 화면에만 남겨 뒀어요.');
+      return null;
     });
   }
 
@@ -3734,11 +3848,11 @@
     }
     var desc = $('meetDesc');
     if (desc) desc.textContent = (url && bridge.connected)
-      ? '구글 시트 ‘핑크유미2’와 실시간 연결 중이에요. 대화에서 작업으로 확정하면 시트에 바로 올라가요.'
+      ? '구글 시트 ‘핑크유미2’와 실시간 연결 중이에요. 글·문서 지시는 저택에서 즉시 완성하고, 코드·영상처럼 실제 도구가 필요한 일은 시트에 대기로 올려요.'
       : '핑크 1호 · 핑크 2호 · 유미와 함께 이야기하는 4인 회의방이에요. 멤버를 콕 누르면 그 친구를 불러요.';
     var csub = $('composeSub');
     if (csub) csub.textContent = (url && bridge.connected)
-      ? '여기 적어 등록하면 실제 구글 시트 ‘핑크유미2’ 다음 행에 상태 ‘대기’로 바로 올라가요.'
+      ? '여기 적어 등록하면 글·문서는 저택에서 바로 완성해 드라이브에 저장하고, 코드·영상 등은 시트 ‘핑크유미2’에 ‘대기’로 올려요.'
       : '여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 ‘대기’로 올라가요.';
     updateYumiStatus();
   }
@@ -4595,14 +4709,17 @@
     if (h) { h.classList.remove('warn'); h.textContent = TALK_HINT_DEFAULT; }
   }
 
-  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · [이 내용 작업실로 올리기] 공용 */
+  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · [이 내용 작업실로 올리기] 공용
+     브릿지가 연결돼 있으면 2단 고속 구조(v11) action=instant 로 보낸다:
+       · 텍스트 생성만으로 끝나는 지시 → 저택에서 바로 완성해 드라이브에 저장(완료)
+       · 실제 도구가 필요한 지시 → 시트에 ‘대기’로 등록해 핑크 1호·유미에게 넘김 */
   function pushTaskToWorkroom(text, cfg, updateChatAfter) {
     var useBridge = !!loadBridgeUrl();
     var t = addTask(text, cfg.target, { pending: useBridge });
     if (typeof updateChatAfter === 'function') updateChatAfter(t);
     if (useBridge) {
-      setNotice('구글 시트에 올리는 중… (대상 ' + cfg.target + ')');
-      sendBridgeAdd({ action: 'add', content: text, target: cfg.target, note: '' }, t ? t.id : null);
+      setNotice('저택에서 처리 중… (대상 ' + cfg.target + ')');
+      sendBridgeAdd({ action: 'instant', content: text, target: cfg.target, note: '' }, t ? t.id : null);
     } else if (t) {
       setNotice('작업실에 ' + t.no + '번(대기)으로 등록했어요 · 대상 ' + cfg.target);
     }
@@ -5097,9 +5214,11 @@
   function meetActionNode(m, compact) {
     var wrap = el('div', 'mt-action');
     if (m.done) {
-      var doneTxt = compact
-        ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : ''))
-        : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : ''));
+      var doneTxt = m.instant
+        ? ('✓ 저택에서 즉시 완료' + (m.no ? ' · ' + m.no + '번' : ''))
+        : (compact
+          ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + '번 대기' : ''))
+          : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + '번 대기' : '')));
       wrap.appendChild(el('span', 'mt-confirm done', doneTxt));
     } else {
       var b = el('button', 'mt-confirm', compact ? '📋 시트로 바로 보내기 (실행)' : '📋 이 내용 작업으로 확정');
@@ -5346,8 +5465,11 @@
       meetScheduleBank(text, order, { fromYard: fromYard, direct: true, exec: exec, cat: cat, pick: pick, targetName: targetName });
       pushTaskToWorkroom(text, { target: targetName }, function (t) {
         var cur = loadMeet();
-        var dest = loadBridgeUrl() ? '시트' : '작업실';
-        cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 ' + dest + '에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName });
+        var bridgeOn = !!loadBridgeUrl();
+        var sysTxt = bridgeOn
+          ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + targetName)
+          : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + targetName);
+        cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
         saveMeet(cur);
         renderMeetLog();
       });
@@ -5632,7 +5754,7 @@
     }, 1400);
   }
 
-  /* [이 내용 작업으로 확정 / 시트로 바로 보내기] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 '대기'로 등록 */
+  /* [이 내용 작업으로 확정 / 시트로 바로 보내기] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 등록 */
   function confirmMeetAction(id) {
     var list = loadMeet();
     var act = null;
@@ -5640,17 +5762,22 @@
       if (list[i].id === id && list[i].type === 'action') { act = list[i]; break; }
     }
     if (!act || act.done) return;
-    pushTaskToWorkroom(act.t, { target: act.target || '전체' }, function (t) {
+    var actTarget = act.target || '전체';
+    pushTaskToWorkroom(act.t, { target: actTarget }, function (t) {
       var cur = loadMeet();
       for (var j = cur.length - 1; j >= 0; j--) {
         if (cur[j].type === 'action' && cur[j].id === id) {
           cur[j].done = true;
           if (t && t.no) cur[j].no = t.no;
+          cur[j].actLocalId = t ? t.id : '';
           break;
         }
       }
-      var dest = loadBridgeUrl() ? '시트' : '작업실';
-      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: '📋 ' + dest + '에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + (act.target || '전체') });
+      var bridgeOn = !!loadBridgeUrl();
+      var sysTxt = bridgeOn
+        ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + actTarget)
+        : ('📋 작업실에 ' + (t && t.no ? t.no + '번(대기)' : '작업') + '으로 올렸어요 · 대상 ' + actTarget);
+      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
       saveMeet(cur);
       renderMeetLog();
     });

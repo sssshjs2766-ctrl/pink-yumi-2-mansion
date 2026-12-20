@@ -43,6 +43,16 @@
  *            GEMINI_API_KEY 에 저장합니다. (이 파일·저장소에는 키가 들어 있지 않습니다.)
  *          · 앞 모델(gemini-3.5-flash-lite)이 실패하면 gemini-3.1-flash-lite → gemini-flash-lite-latest
  *            순서로 자동 재시도합니다. (무료 등급에서 빠르게 답하는 flash-lite 계열)
+ *      { "action": "instant", "content": "지시 내용", "target": "담당 대상", "dryRun": false }
+ *        → 3초 즉석 처리(2단 고속 구조)
+ *          · Gemini가 먼저 이 지시가 AI 텍스트 생성만으로 끝나는 작업(instant)인지,
+ *            실제 외부 도구가 필요한 작업(handoff)인지 판별합니다.
+ *          · instant: 완성본 한국어 마크다운 문서를 만들어 드라이브 '03_최종·산출물' 폴더에
+ *            'YYYY-MM-DD_제목.md' 로 저장하고, 시트에 상태 '완료'·보고 '[AI 즉석 완료] 요약 · 링크'
+ *            행을 자동 기록 → { ok, mode:'instant', taskNum, title, summary, driveUrl, ... }
+ *          · handoff: 기존처럼 시트에 상태 '대기' 행으로 등록해 핑크 1호·유미에게 넘김
+ *            → { ok, mode:'handoff', taskNum, ... }
+ *          · dryRun=true 이면 시트·드라이브에 아무것도 쓰지 않고 판별·생성 결과만 돌려줍니다. (검증용)
  *
  *   브라우저 POST 는 CORS 사전요청(OPTIONS)을 피하려고 Content-Type 을 text/plain 으로 보냅니다.
  *   (Apps Script 웹앱은 doGet/doPost 만 지원하고 OPTIONS 를 지원하지 않습니다.)
@@ -112,6 +122,7 @@ function doPost(e) {
     var body = parsePostBody_(e);
     var action = String(body.action || 'add');
     if (action === 'chat') return output_(handleChatAction_(body));   /* AI 대화는 잠금 없이 처리 */
+    if (action === 'instant') return output_(handleInstantAction_(body));   /* 즉석 처리는 AI 호출 뒤 쓰기에서만 잠금 */
 
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
@@ -535,6 +546,379 @@ function errorMessage_(err) {
   if (!err) return '알 수 없는 오류';
   if (typeof err === 'string') return err;
   return err.message ? String(err.message) : String(err);
+}
+
+/* ========================================================================== */
+/* action=instant : 3초 즉석 처리 (2단 고속 구조)                              */
+/*   1) Gemini(gemini-3.5-flash-lite → gemini-3.1-flash-lite)가 지시를 판별        */
+/*      - instant : 문서·기획·글쓰기·요약·체크리스트·아이디어·대본 등             */
+/*                  AI 텍스트 생성만으로 끝나는 작업                             */
+/*      - handoff : GitHub 코드 수정·웹 검색·외부 앱/파일/영상 제작 등           */
+/*                  실제 외부 도구가 필요한 작업                                 */
+/*   2) instant → 완성 마크다운 문서를 드라이브 03_최종·산출물에 저장하고        */
+/*      시트에 상태 '완료'·보고 '[AI 즉석 완료] 요약 · 링크' 행을 자동 기록       */
+/*   3) handoff → 기존처럼 시트에 상태 '대기' 행으로 등록해 핑크 1호·유미에게 넘김  */
+/* ========================================================================== */
+
+var INSTANT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];   // 앞 모델이 실패하면 다음 모델로 자동 재시도
+var INSTANT_TEXT_MAX = 1500;      // 즉석 지시 최대 길이
+var INSTANT_OUTPUT_FOLDER = '03_최종·산출물';
+
+function handleInstantAction_(body) {
+  body = body || {};
+  var text = trim_(body.content || body.text || body.q || '').replace(/\s+/g, ' ');
+  if (!text) return { ok: false, error: '지시 내용(content)이 비어 있어요.' };
+  text = text.slice(0, INSTANT_TEXT_MAX);
+  var target = trim_(body.target);
+  var noteIn = trim_(body.note);
+  var dryRun = (body.dryRun === true || body.dryRun === 'true' || body.dryRun === '1');
+
+  var apiKey = '';
+  try { apiKey = trim_(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || ''); } catch (errProp) {}
+
+  /* 1) 판별 — 키가 없거나 AI 판별이 실패하면 지시를 잃지 않게 handoff(시트 대기)로 넘긴다 */
+  var cls = null;
+  if (apiKey) cls = classifyInstantTask_(apiKey, text);
+  if (!cls || !cls.ok || cls.type !== 'instant') {
+    var handoff = registerHandoff_(text, target, noteIn, dryRun);
+    if (cls && cls.ok) {
+      if (cls.title) handoff.title = cls.title;
+      if (cls.reason) handoff.reason = cls.reason;
+    } else if (!dryRun) {
+      handoff.fallback = !apiKey ? 'GEMINI_API_KEY 없음' : (cls && cls.error ? String(cls.error).slice(0, 120) : 'AI 판별 실패');
+    }
+    return handoff;
+  }
+
+  /* 2) instant → 완성본 문서 생성 */
+  var doc = generateInstantDoc_(apiKey, text, cls.title);
+  if (!doc || !doc.ok) {
+    var handoff2 = registerHandoff_(text, target, noteIn, dryRun);
+    handoff2.fallback = doc && doc.error ? String(doc.error).slice(0, 120) : 'AI 즉석 생성 실패';
+    return handoff2;
+  }
+
+  if (dryRun) {
+    return {
+      ok: true, mode: 'instant', dryRun: true,
+      title: doc.title, summary: doc.summary,
+      driveUrl: '', model: doc.model,
+      contentLength: doc.content.length,
+      contentPreview: doc.content.slice(0, 1200)
+    };
+  }
+
+  /* 3) 드라이브 저장 + 시트 '완료' 행 기록 (쓰기에서만 잠금) */
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = getTaskSheet_(ss);
+    var layout = readLayout_(sheet);
+    var tz = getTimeZone_(ss);
+    var now = new Date();
+    var file = saveInstantDoc_(doc.title, doc.content, tz);
+    var slot = nextTaskSlot_(sheet, layout, tz, now);
+    var rowOut = writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now);
+    return {
+      ok: true,
+      mode: 'instant',
+      taskNum: rowOut.no,
+      title: doc.title,
+      summary: doc.summary,
+      driveUrl: file.url,
+      docName: file.name,
+      folderName: file.folderName,
+      code: rowOut.code,
+      row: rowOut.row,
+      ts: rowOut.reported_at,
+      model: doc.model,
+      task: rowOut.task
+    };
+  } finally {
+    try { lock.releaseLock(); } catch (errLock) {}
+  }
+}
+
+/* handoff: 기존 addTask_ 와 똑같이 시트에 상태 '대기' 행으로 등록한다. */
+function registerHandoff_(text, target, noteIn, dryRun) {
+  if (dryRun) return { ok: true, mode: 'handoff', dryRun: true };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = getTaskSheet_(ss);
+    var layout = readLayout_(sheet);
+    var added = addTask_(ss, sheet, layout, { content: text, target: target, note: noteIn });
+    if (!added || added.ok !== true) return added || { ok: false, error: '시트에 대기 행을 등록하지 못했어요.' };
+    return {
+      ok: true,
+      mode: 'handoff',
+      taskNum: added.task.no,
+      code: added.code,
+      ts: added.ts,
+      task: added.task
+    };
+  } finally {
+    try { lock.releaseLock(); } catch (errLock) {}
+  }
+}
+
+/* Gemini 판별: 이 지시가 instant(텍스트 생성만) 인지 handoff(외부 도구 필요) 인지. */
+function classifyInstantTask_(apiKey, text) {
+  var schema = {
+    type: 'OBJECT',
+    properties: {
+      type: { type: 'STRING' },
+      title: { type: 'STRING' },
+      reason: { type: 'STRING' }
+    },
+    required: ['type', 'title']
+  };
+  var lines = [];
+  lines.push('너는 현정섭 대장님의 협업실 "핑크유미2 저택"의 지시 분류기다.');
+  lines.push('아래 [대장님 지시]만 보고, 이 지시가 지금 여기서 AI 텍스트 생성만으로 끝까지 완성할 수 있는 작업인지, 실제 외부 도구가 있어야만 하는 작업인지 판별한다.');
+  lines.push('');
+  lines.push('- "instant": 문서·기획서·글쓰기·요약·체크리스트·아이디어·제안서·대본·스크립트·이메일 초안·설명문·목차·질문지 등 AI가 바로 완성본 텍스트를 만들어 낼 수 있는 작업.');
+  lines.push('- "handoff": GitHub 코드 수정·배포·버그 수정, 웹 검색·실시간 정보 조사, 외부 앱/파일/영상/이미지/음성 제작, 드라이브·시트·메일·캘린더·전화·결제 등 실제 외부 도구나 계정이 필요한 작업.');
+  lines.push('');
+  lines.push('[판단 규칙]');
+  lines.push('- 조금이라도 실제 외부 도구·계정·파일·검색·코드 수정·영상/이미지 제작이 필요하면 "handoff".');
+  lines.push('- "조사해줘", "검색해줘", "찾아봐" 처럼 인터넷·실시간 자료가 필요하면 "handoff".');
+  lines.push('- 확실하지 않으면 "handoff".');
+  lines.push('- title은 지시 내용을 알기 쉬운 한국어 제목(20자 이내, 파일 이름에 못 쓰는 특수문자 없이)으로 적는다.');
+  lines.push('- reason은 판단 이유를 한국어 1문장으로 적는다.');
+  lines.push('');
+  lines.push('[대장님 지시]');
+  lines.push(text);
+  lines.push('');
+  lines.push('반드시 아래 JSON 형식으로만 답한다: {"type":"instant" 또는 "handoff","title":"...","reason":"..."}');
+
+  var r = geminiJsonCall_(apiKey, lines.join('\n'), schema, 300, 0.1);
+  if (!r.ok) return r;
+  var p = r.parsed || {};
+  var rawType = String(p.type || '').toLowerCase();
+  var type = (rawType.indexOf('instant') >= 0) ? 'instant' : 'handoff';
+  var title = cleanDocTitle_(p.title) || cleanDocTitle_(text) || '즉석 작업';
+  return {
+    ok: true,
+    type: type,
+    title: title,
+    reason: String(p.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+    model: r.model
+  };
+}
+
+/* instant 판별된 지시 → 완성본 한국어 마크다운 문서 생성 */
+function generateInstantDoc_(apiKey, text, clsTitle) {
+  var schema = {
+    type: 'OBJECT',
+    properties: {
+      title: { type: 'STRING' },
+      summary: { type: 'STRING' },
+      content: { type: 'STRING' }
+    },
+    required: ['title', 'summary', 'content']
+  };
+  var lines = [];
+  lines.push('너는 현정섭 대장님의 "꿈꾸는 다락방(핑크유미2 저택)"에서 일하는 실무 AI 비서 "핑크 1호"다.');
+  lines.push('대장님의 지시를 지금 바로 쓸 수 있는 완성본 한국어 마크다운 문서로 작성한다.');
+  lines.push('');
+  lines.push('[작성 규칙]');
+  lines.push('- 인사말·변명·메타 설명 없이, 문서 제목(# ...)과 결과물 본문부터 바로 쓴다.');
+  lines.push('- 깔끔한 한국어 마크다운(# 제목, ## 소제목, 번호·글머리 목록, 표, 체크박스 등)으로 읽기 쉽게 정리한다.');
+  lines.push('- 바로 복사해 쓸 수 있을 만큼 구체적으로 쓰되, 군더더기 없이 핵심만 담는다.');
+  lines.push('- 확인되지 않은 사실은 지어내지 말고, 필요한 가정이나 확인할 점은 짧게 표시한다.');
+  lines.push('- 대장님을 부를 때는 "대장님"이라 하고, 친근한 해요체로 쓴다.');
+  lines.push('- 분량은 지시에 맞게: 간단한 지시는 짧게, 기획서·대본은 충분히 자세히.');
+  lines.push('');
+  lines.push('[대장님 지시]');
+  lines.push(text);
+  lines.push('');
+  lines.push('반드시 아래 JSON 형식으로만 답한다: {"title":"문서 제목(20자 내외)","summary":"결과 요약 1~2문장(120자 이내)","content":"완성된 마크다운 문서 전체"}');
+
+  var r = geminiJsonCall_(apiKey, lines.join('\n'), schema, 4096, 0.75);
+  if (!r.ok) return r;
+  var p = r.parsed || {};
+  var content = String(p.content || '').replace(/\r\n/g, '\n').replace(/^\s+|\s+$/g, '');
+  if (!content) return { ok: false, error: 'Gemini 응답에 문서 내용이 없어요.' };
+  var title = cleanDocTitle_(p.title) || cleanDocTitle_(clsTitle) || '즉석_결과물';
+  var summary = String(p.summary || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '').slice(0, 200) || (title + ' 완성');
+  return { ok: true, title: title, summary: summary, content: content, model: r.model };
+}
+
+/* Gemini JSON 호출 공용 — INSTANT_MODELS 순서로 재시도하고 JSON 객체를 돌려준다. */
+function geminiJsonCall_(apiKey, prompt, schema, maxTokens, temperature) {
+  var lastErr = '';
+  for (var i = 0; i < INSTANT_MODELS.length; i++) {
+    var model = INSTANT_MODELS[i];
+    try {
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+      var payload = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: temperature,
+          maxOutputTokens: maxTokens,
+          responseMimeType: 'application/json',
+          responseSchema: schema
+        }
+      };
+      var res = UrlFetchApp.fetch(url, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true
+      });
+      var code = res.getResponseCode();
+      var raw = res.getContentText();
+      if (code < 200 || code >= 300) {
+        var msg = raw;
+        try { var ej = JSON.parse(raw); if (ej && ej.error && ej.error.message) msg = ej.error.message; } catch (e1) {}
+        lastErr = model + ' HTTP ' + code + ' · ' + String(msg).slice(0, 160);
+        continue;
+      }
+      var data = null;
+      try { data = JSON.parse(raw); } catch (e2) { lastErr = model + ' 응답 JSON 해석 실패'; continue; }
+      var cand = (data && data.candidates && data.candidates[0]) ? data.candidates[0] : null;
+      var outText = '';
+      if (cand && cand.content && cand.content.parts) {
+        for (var p = 0; p < cand.content.parts.length; p++) {
+          if (cand.content.parts[p] && cand.content.parts[p].text) outText += cand.content.parts[p].text;
+        }
+      }
+      outText = String(outText || '').replace(/^\s+|\s+$/g, '');
+      if (!outText) {
+        var fr = (cand && cand.finishReason) ? (' (' + cand.finishReason + ')') : '';
+        lastErr = model + ' 빈 응답' + fr;
+        continue;
+      }
+      var parsed = null;
+      try { parsed = JSON.parse(outText); } catch (e3) { parsed = null; }
+      if (!parsed || typeof parsed !== 'object') { lastErr = model + ' 응답이 JSON 형식이 아니에요'; continue; }
+      return { ok: true, model: model, parsed: parsed };
+    } catch (errCall) {
+      lastErr = errorMessage_(errCall);
+    }
+  }
+  return { ok: false, error: lastErr || '무료 Gemini 응답을 받지 못했어요' };
+}
+
+/* 문서 제목 → 파일 이름에 쓸 수 있게 정리 (특수문자·줄바꿈 제거, 40자 제한) */
+function cleanDocTitle_(s) {
+  var t = String(s == null ? '' : s).replace(/\r|\n|\t/g, ' ');
+  t = t.replace(/^[#*\s"'“”‘’]+|[#*\s"'“”‘’]+$/g, '');
+  t = t.replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ');
+  t = t.replace(/^[.\s]+|[.\s]+$/g, '');
+  if (t.length > 40) t = trim_(t.slice(0, 40));
+  return t;
+}
+
+/* 완성 문서를 DRIVE_FOLDER_ID 안의 '03_최종·산출물'(없으면 루트)에 YYYY-MM-DD_제목.md 로 저장.
+   공유 설정은 건드리지 않고 드라이브 파일 URL(getUrl)만 확보한다. */
+function saveInstantDoc_(title, content, tz) {
+  var root = findRootFolder_();
+  if (!root) throw new Error("드라이브에서 '" + CONFIG.DRIVE_FOLDER_NAME + "' 폴더를 찾지 못했어요. CONFIG.DRIVE_FOLDER_ID를 확인해 주세요.");
+  var dest = root;
+  var it = root.getFolders();
+  var guard = 0;
+  while (it.hasNext() && guard < 100) {
+    guard++;
+    var f = it.next();
+    try { if (f.isTrashed && f.isTrashed()) continue; } catch (errT) {}
+    var nm = trim_(f.getName());
+    if (nm === INSTANT_OUTPUT_FOLDER || nm.indexOf('03_') === 0) { dest = f; break; }
+  }
+  var ymd = Utilities.formatDate(new Date(), tz || 'Asia/Seoul', 'yyyy-MM-dd');
+  var base = cleanDocTitle_(title) || '즉석_결과물';
+  var fileName = ymd + '_' + base + '.md';
+  var file = dest.createFile(fileName, content, MimeType.PLAIN_TEXT);
+  return { name: fileName, url: file.getUrl(), id: file.getId(), folderName: dest.getName(), folderId: dest.getId() };
+}
+
+/* 다음 빈 행·다음 번호·오늘 순번([웹앱-YYYYMMDD-NN])을 addTask_ 와 같은 규칙으로 찾는다. */
+function nextTaskSlot_(sheet, layout, tz, now) {
+  var startRow = layout.headerRow + 1;
+  var lastRow = sheet.getLastRow();
+  var count = lastRow >= startRow ? Math.min(lastRow - startRow + 1, CONFIG.MAX_ROWS) : 0;
+  var width = layout.width;
+  var c = layout.cols;
+  var rows = count > 0 ? sheet.getRange(startRow, 1, count, width).getValues() : [];
+  var today = Utilities.formatDate(now, tz, 'yyyyMMdd');
+  var prefix = '[' + CONFIG.WEBAPP_CODE + '-' + today + '-';
+  var maxNo = 0;
+  var seqToday = 0;
+  var firstEmptyRow = 0;
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var allEmpty = true;
+    for (var j = 0; j < width; j++) {
+      if (trim_(cellText_(r[j], tz))) { allEmpty = false; break; }
+    }
+    if (allEmpty && !firstEmptyRow) firstEmptyRow = startRow + i;
+    var noDigits = trim_(cellText_(r[c.no], tz)).replace(/[^0-9]/g, '');
+    if (noDigits) {
+      var num = parseInt(noDigits, 10);
+      if (!isNaN(num) && num > maxNo) maxNo = num;
+    }
+    var ct = trim_(cellText_(r[c.content], tz));
+    if (ct && ct.indexOf(prefix) >= 0) seqToday++;
+  }
+
+  var targetRow = firstEmptyRow || (startRow + rows.length);
+  if (sheet.getMaxRows() < targetRow) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), targetRow - sheet.getMaxRows());
+  }
+  var seq = ('0' + (seqToday + 1)).slice(-2);
+  return {
+    targetRow: targetRow,
+    nextNo: String(maxNo + 1),
+    today: today,
+    code: '[' + CONFIG.WEBAPP_CODE + '-' + today + '-' + seq + ']'
+  };
+}
+
+/* 즉석 완료 행 기록: 상태 '완료', 보고 '[AI 즉석 완료] 요약 · 드라이브 링크', 보고 시각 현재 시각. */
+function writeInstantTask_(sheet, layout, slot, text, target, noteIn, doc, file, tz, now) {
+  var width = layout.width;
+  var c = layout.cols;
+  var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
+  var contentOut = slot.code + ' ' + text;
+  var summary = String(doc.summary || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  var reportOut = '[AI 즉석 완료] ' + (summary ? summary + ' · ' : '') + file.url;
+  var noteParts = [];
+  noteParts.push('담당');
+  if (target) noteParts.push('대상 · ' + target);
+  noteParts.push('저택2 AI 즉석 처리');
+  if (noteIn) noteParts.push(noteIn);
+  var noteOut = noteParts.join(' · ');
+
+  var out = [];
+  for (var k = 0; k < width; k++) out.push('');
+  out[c.no] = slot.nextNo;
+  out[c.status] = '완료';
+  out[c.content] = contentOut;
+  out[c.report] = reportOut;
+  out[c.time] = stamp;
+  out[c.note] = noteOut;
+  sheet.getRange(slot.targetRow, 1, 1, width).setValues([out]);
+
+  return {
+    ok: true,
+    no: slot.nextNo,
+    code: slot.code,
+    row: slot.targetRow,
+    reported_at: stamp,
+    task: {
+      no: slot.nextNo,
+      status: '완료',
+      content: contentOut,
+      report: reportOut,
+      reported_at: stamp,
+      note: noteOut,
+      row: slot.targetRow
+    }
+  };
 }
 
 /* ========================================================================== */
