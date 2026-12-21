@@ -1129,7 +1129,7 @@
   .rule-v { font-size: 14px; line-height: 1.5; }
 
   /* ============================================================
-     👑 대장님방 모달 (작업 요약 + 새 지시 빠른 작성)
+     시트(모달) 공통 — 대표방 · 캐릭터 대화 · AI 팀 보드 · 코드 모달
      ============================================================ */
   .sheet-backdrop {
     position: fixed;
@@ -1193,42 +1193,6 @@
   .sheet-close:active { transform: scale(.94); }
   .sheet-close .glyph { width: 20px; height: 20px; }
   .sheet-sub { margin: 4px 0 0; font-size: 13px; color: var(--quiet); }
-
-  .boss-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
-  .boss-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 10px 4px;
-    border-radius: 14px;
-    background: var(--fill);
-    min-width: 0;
-  }
-  .boss-stat b { font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
-  .boss-stat span { font-size: 12px; color: var(--quiet); font-weight: 600; }
-  .boss-stat .bs-wait { color: var(--wait-fg); }
-  .boss-stat .bs-doing { color: var(--doing-fg); }
-  .boss-stat .bs-done { color: var(--done-fg); }
-  .boss-stat .bs-need { color: var(--need-fg); }
-
-  .boss-block { margin-top: 18px; }
-  .boss-block h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
-  .boss-block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .boss-block-head h3 { margin: 0; }
-  .boss-recent { display: flex; flex-direction: column; gap: 6px; }
-  .boss-task { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--fill); min-width: 0; }
-  .boss-task-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .boss-task-content {
-    font-size: 13.5px;
-    font-weight: 600;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    white-space: pre-wrap;
-  }
 
   /* ============================================================
      4인 캐릭터 대화·지시 시트
@@ -2046,6 +2010,265 @@
     .tb-state[data-led="on"] { color: #86EFAC; }
     .tb-state[data-led="relay"] { color: #FCD34D; }
   }
+  /* ============================================================
+     👑 대표방 (v17) — 총괄 비서 핑크 1호와 1:1 피클 기본 채팅방
+     ============================================================ */
+  .ceo-sheet {
+    display: flex; flex-direction: column;
+    height: 86vh; height: 86dvh; max-height: 86dvh;
+    padding: 8px 0 0; overflow: hidden;
+  }
+  @media (min-width: 640px) { .ceo-sheet { height: min(720px, 88dvh); } }
+  .ceo-sheet .sheet-grab { flex: none; margin-bottom: 4px; }
+  .ceo-head {
+    flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 2px 14px 9px; border-bottom: 1px solid var(--fill-2);
+  }
+  .ceo-ava {
+    position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%;
+    background: var(--fill); display: grid; place-items: center;
+  }
+  .ceo-ava img { width: 42px; height: 42px; object-fit: contain; display: block; }
+  .ceo-ava .lamp-dot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; }
+  .ceo-id { flex: 1; min-width: 0; }
+  .ceo-name {
+    margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25;
+    display: flex; align-items: baseline; gap: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ceo-role { font-size: 12.5px; font-weight: 700; color: #C2610A; }
+  .ceo-status { margin: 2px 0 0; font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ceo-status[data-state="on"] { color: #15803D; }
+  .ceo-status[data-state="stale"], .ceo-status[data-state="loading"] { color: #B45309; }
+  .ceo-status[data-state="off"] { color: #B42318; }
+  @media (prefers-color-scheme: dark) {
+    .ceo-role { color: #F5B26B; }
+    .ceo-status[data-state="on"] { color: #86EFAC; }
+    .ceo-status[data-state="stale"], .ceo-status[data-state="loading"] { color: #FCD34D; }
+    .ceo-status[data-state="off"] { color: #FDA29B; }
+  }
+  .ceo-head .sheet-close { width: 38px; height: 38px; }
+  .ceo-brief {
+    flex: none; display: flex; align-items: center; gap: 6px;
+    width: calc(100% - 24px); margin: 8px 12px 0; min-height: 38px; padding: 0 12px;
+    border: 0; border-radius: 12px; background: var(--fill); color: var(--text);
+    font: inherit; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
+  }
+  .ceo-brief:active { transform: scale(.985); }
+  .ceo-brief-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ceo-brief-go { margin-left: auto; flex: none; color: var(--quiet); font-size: 11.5px; font-weight: 800; }
+  .ceo-log {
+    flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 8px; padding: 12px 12px 10px; background: var(--fill);
+    border-top: 1px solid var(--fill-2);
+  }
+  .ceo-day {
+    align-self: center; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .07);
+    font-size: 11px; font-weight: 700; color: var(--quiet); text-align: center;
+  }
+  .ceo-row { display: flex; align-items: flex-end; gap: 6px; max-width: 92%; }
+  .ceo-row.them { align-self: flex-start; }
+  .ceo-row.me { align-self: flex-end; }
+  .ceo-mini {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--card);
+    display: grid; place-items: center; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  }
+  .ceo-mini img { width: 28px; height: 28px; object-fit: contain; display: block; }
+  .ceo-bub-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ceo-row.me .ceo-bub-col { align-items: flex-end; }
+  .ceo-time { padding: 0 3px; font-size: 10px; font-weight: 700; color: var(--quiet); }
+  .ceo-bub {
+    padding: 9px 13px; border-radius: 17px; font-size: 14px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .ceo-row.them .ceo-bub { background: var(--card); color: var(--text); border-bottom-left-radius: 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, .07); }
+  .ceo-row.me .ceo-bub { background: #FEE500; color: #191600; border-bottom-right-radius: 5px; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .07); }
+  .ceo-bub .ceo-bub-txt { padding: 4px 4px 2px; }
+  .ceo-bub.has-img { padding: 4px; }
+  .ceo-bub-img { display: block; max-width: 190px; max-height: 220px; border-radius: 13px; object-fit: cover; }
+  .ceo-linkbtn {
+    display: inline-flex; align-items: center; align-self: flex-start; gap: 5px;
+    margin-top: 2px; padding: 7px 11px; border-radius: 10px;
+    background: #DCFCE7; color: #166534; font-size: 12px; font-weight: 800; text-decoration: none;
+  }
+  .ceo-linkbtn:active { transform: scale(.98); }
+  .ceo-sys {
+    align-self: center; max-width: 94%; padding: 4px 12px; border-radius: 999px;
+    background: rgba(0, 0, 0, .07); font-size: 11.5px; font-weight: 600; color: var(--quiet); text-align: center;
+  }
+  .ceo-sys a { color: #1D4ED8; font-weight: 800; text-decoration: none; }
+  .ceo-typing { display: inline-flex; align-items: center; gap: 4px; padding: 12px 13px; }
+  .ceo-typing i, .char-typing i {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--faint);
+    animation: mtDot 900ms ease-in-out infinite;
+  }
+  .ceo-typing i:nth-child(2), .char-typing i:nth-child(2) { animation-delay: 150ms; }
+  .ceo-typing i:nth-child(3), .char-typing i:nth-child(3) { animation-delay: 300ms; }
+  .char-typing { display: inline-flex; align-items: center; gap: 4px; padding: 12px 13px; }
+  .ceo-photo-prev {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; background: var(--card); border-top: 1px solid var(--fill-2);
+  }
+  .ceo-photo-prev img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; }
+  .ceo-photo-name { min-width: 0; flex: 1; font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ceo-photo-clear {
+    flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--text); font-size: 13px; cursor: pointer;
+  }
+  .ceo-compose {
+    flex: none; display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--card); border-top: 1px solid var(--fill-2);
+  }
+  .ceo-photo-btn {
+    flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--text); font-size: 19px; line-height: 1;
+    display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .ceo-photo-btn:active { transform: scale(.94); }
+  .ceo-input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 15px; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text); font: inherit; font-size: 16px; outline: none;
+  }
+  .ceo-input::placeholder { color: var(--faint); font-size: 13px; }
+  .ceo-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .ceo-send {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; padding: 0 15px; border: 0; border-radius: 999px;
+    background: #FEE500; color: #191600; font: inherit; font-size: 14px; font-weight: 800;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .ceo-send:active { transform: scale(.96); }
+  .ceo-send .glyph { width: 16px; height: 16px; }
+  @media (prefers-color-scheme: dark) {
+    .ceo-row.me .ceo-bub, .ceo-send { background: #E6CF00; color: #171400; }
+    .ceo-sys, .ceo-day { background: rgba(255, 255, 255, .1); }
+    .ceo-sys a { color: #93C5FD; }
+    .ceo-linkbtn { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+  }
+
+  /* ---------- 캐릭터 대화 시트: 입력칸 하나(전송) ---------- */
+  .char-compose {
+    display: flex; align-items: center; gap: 6px; margin-top: 10px;
+  }
+  .char-input {
+    flex: 1; min-width: 0; min-height: 46px; padding: 0 15px; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text); font: inherit; font-size: 16px; outline: none;
+  }
+  .char-input::placeholder { color: var(--faint); font-size: 13px; }
+  .char-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .char-send {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 46px; padding: 0 15px; border: 0; border-radius: 999px;
+    background: var(--key); color: var(--on-key); font: inherit; font-size: 14px; font-weight: 800;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .char-send:active { transform: scale(.96); }
+  .char-send .glyph { width: 16px; height: 16px; }
+  .char-hint { margin: 8px 2px 0; font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.45; }
+  .char-hint.warn { color: #C2410C; font-weight: 700; }
+
+  /* ============================================================
+     📁 자료실 (v17) — 유미·핑크 2호가 건별로 정리하는 작업상황 보드
+     ============================================================ */
+  #view-storage { max-width: 720px; width: 100%; margin: 0 auto; }
+  .arc-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .arc-stat {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 10px 6px; border-radius: 16px; background: var(--card); min-width: 0;
+  }
+  .arc-stat b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .arc-stat span { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .arc-stat.arc-done b { color: var(--done-fg); }
+  .arc-stat.arc-active b { color: var(--wait-fg); }
+  .arc-chips { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+  .arc-chips::-webkit-scrollbar { display: none; }
+  .arc-chip {
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px;
+    background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .arc-chip b { font-weight: 800; color: var(--quiet); }
+  .arc-chip.on { background: var(--key); color: var(--on-key); }
+  .arc-chip.on b { color: inherit; }
+  .arc-when { margin-left: auto; flex: none; padding-right: 2px; font-size: 11px; font-weight: 600; color: var(--quiet); white-space: nowrap; }
+  .arc-list { display: flex; flex-direction: column; gap: 10px; }
+  .arc-empty { padding: 26px 8px; text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--quiet); }
+  .arc-card {
+    border-radius: 18px; background: var(--card); overflow: hidden;
+    border-left: 4px solid var(--fill-2);
+  }
+  .arc-card.st-done { border-left-color: #22C55E; }
+  .arc-card.st-doing { border-left-color: #3B82F6; }
+  .arc-card.st-wait, .arc-card.st-need { border-left-color: #F5B72E; }
+  .arc-head {
+    display: block; width: 100%; padding: 12px 14px 10px; border: 0; background: transparent;
+    color: var(--text); font: inherit; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .arc-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .arc-id { flex: none; font-size: 12.5px; font-weight: 800; color: var(--quiet); }
+  .arc-pending { color: #B45309; font-weight: 700; }
+  .arc-who {
+    flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border-radius: 7px; font-size: 11px; font-weight: 800; white-space: nowrap;
+  }
+  .arc-who.who-pink1 { background: #FFF0DE; color: #A24F08; }
+  .arc-who.who-pink2 { background: #EAF3FF; color: #1D4ED8; }
+  .arc-who.who-yumi { background: #F4ECFF; color: #7E22CE; }
+  .arc-who.who-all { background: var(--fill); color: var(--quiet); }
+  .arc-time {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; color: var(--quiet); white-space: nowrap;
+  }
+  .arc-time .glyph { width: 13px; height: 13px; }
+  .arc-head .chev { flex: none; width: 16px; height: 16px; color: var(--quiet); transition: transform 150ms ease-out; }
+  .arc-card.open .arc-head .chev { transform: rotate(180deg); }
+  .arc-title {
+    display: block; margin-top: 7px; font-size: 15px; font-weight: 800; line-height: 1.42;
+    letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .arc-sum {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    margin-top: 5px; font-size: 13px; line-height: 1.48; color: var(--quiet);
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .arc-sum.none { color: var(--faint); }
+  .arc-sum-lbl { margin-right: 4px; font-weight: 800; color: var(--text); }
+  .arc-card.open .arc-title, .arc-card.open .arc-sum { display: none; }
+  .arc-link {
+    display: flex; align-items: center; gap: 6px; margin: 0 14px 12px; padding: 10px 12px;
+    border-radius: 11px; background: #DCFCE7; color: #166534;
+    font-size: 12.5px; font-weight: 800; text-decoration: none;
+  }
+  .arc-link:active { transform: scale(.98); }
+  .arc-body {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 10px 14px 14px; border-top: 1px solid var(--fill-2);
+    background: var(--fill);
+  }
+  .arc-settings { padding: 0; border-radius: 18px; }
+  .arc-settings-sum {
+    display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px;
+    cursor: pointer; list-style: none; font-size: 14px; font-weight: 800; color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .arc-settings-sum::-webkit-details-marker { display: none; }
+  .arc-settings-sum .bridge-state { margin-left: auto; }
+  .arc-settings-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+  .arc-sub { padding: 12px; border-radius: 14px; background: var(--fill); }
+  .arc-sub .card-sub { margin: 2px 0 8px; }
+  .arc-sub .card-head { margin-bottom: 4px; }
+  @media (prefers-color-scheme: dark) {
+    .arc-who.who-pink1 { background: rgba(245, 158, 66, .18); color: #FFC284; }
+    .arc-who.who-pink2 { background: rgba(96, 150, 255, .18); color: #A8C8FF; }
+    .arc-who.who-yumi { background: rgba(168, 112, 255, .18); color: #D9B8FF; }
+    .arc-link { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+    .arc-pending { color: #FCD34D; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
     .pet-bob, .view.enter, .refresh-btn.busy .glyph, .tb-refresh.busy .glyph { animation: none !important; }
@@ -2102,11 +2325,11 @@
       <button type="button" class="spot spot-meeting" data-room="meeting" aria-label="작전 회의실 들어가기">
         <span class="pill"><span class="pill-emoji" aria-hidden="true">📋</span><span>작전 회의실</span><span class="pill-dot" data-wait-dot hidden>0</span></span>
       </button>
-      <button type="button" class="spot spot-boss" data-boss aria-haspopup="dialog" aria-label="대장님방 — 작업 요약과 새 지시 빠른 작성">
-        <span class="pill"><span class="pill-emoji" aria-hidden="true">👑</span><span>대장님방</span></span>
+      <button type="button" class="spot spot-boss" data-boss aria-haspopup="dialog" aria-label="대표방 — 총괄 비서 핑크 1호와 1:1 대화">
+        <span class="pill"><span class="pill-emoji" aria-hidden="true">👑</span><span>대표방</span></span>
       </button>
-      <button type="button" class="spot spot-storage" data-room="storage" aria-label="자료 창고 들어가기">
-        <span class="pill"><span class="pill-emoji" aria-hidden="true">📁</span><span>자료 창고</span></span>
+      <button type="button" class="spot spot-storage" data-room="storage" aria-label="자료실 — 건별 작업상황 보기">
+        <span class="pill"><span class="pill-emoji" aria-hidden="true">📁</span><span>자료실</span></span>
       </button>
       <button type="button" class="spot spot-members" data-room="members" aria-label="3인 멤버방 들어가기">
         <span class="pill"><span class="pill-emoji" aria-hidden="true">🛋️</span><span>3인 멤버방</span></span>
@@ -2299,60 +2522,71 @@
       </form>
     </div>
   </section>
-  <!-- ===================== 📁 자료 창고 ===================== -->
+  <!-- ===================== 📁 자료실 — 건별 작업상황 보드 (v17) ===================== -->
   <section id="view-storage" class="view view-room" hidden>
     <div class="room-top">
       <button class="back-btn" type="button" data-back>
         <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-left"></use></svg>
         <span>마당으로 나가기</span>
       </button>
+      <button type="button" class="refresh-btn js-refresh" aria-label="시트에서 작업상황 새로고침">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+        <span>새로고침</span>
+      </button>
     </div>
     <header class="room-head">
       <div class="room-head-main">
-        <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📁</span>자료 창고</h2>
-        <p class="room-desc">시트·드라이브 주소를 앱 안 설정에서 직접 넣어 이 기기에 저장해 두고 바로 가요.</p>
+        <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📁</span>자료실</h2>
+        <p class="room-desc">유미·핑크 2호가 건별로 정리해 올리는 작업상황이에요. 시트 ‘핑크유미2’와 자동으로 맞춰져요.</p>
       </div>
-      <div class="room-badge" aria-label="정리 유미">
+      <div class="room-badge" aria-label="정리 유미 · 핑크 2호">
         <img class="badge-art" src="char_yumi.png" alt="">
-        <span class="badge-txt">정리 · 유미</span>
+        <span class="badge-txt">정리 · 유미·핑크 2호</span>
       </div>
     </header>
 
-    <div class="room-cols">
-      <div>
-        <section class="card bridge-card" aria-label="실시간 시트·드라이브 브릿지 연결">
-          <div class="card-head">
-            <h3 class="card-title">🔗 실시간 시트·드라이브 브릿지 연결</h3>
-            <span class="bridge-state" id="bridgeState" data-state="local">로컬 모드</span>
-          </div>
-          <p class="card-sub">구글 Apps Script(무료) 웹앱 주소를 넣으면 저택이 실제 구글 시트 <b>‘핑크유미2’</b> 작업 목록과 드라이브 4종 폴더·파일을 실시간으로 불러오고, 새 지시는 시트 다음 행에 상태 <b>‘대기’</b>로 바로 올려요. 주소는 이 기기 브라우저(localStorage)에만 저장돼요.</p>
-          <label class="f-label" for="setBridgeUrl">Apps Script 배포 주소 (…/exec)</label>
-          <input class="f-input" id="setBridgeUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <div class="save-row"><span class="saved" id="bridgeSavedHint" aria-live="polite"></span></div>
-          <div class="bridge-actions">
-            <button type="button" class="ghost-btn" id="testBridgeBtn">연결 테스트</button>
-            <button type="button" class="key-btn" id="saveBridgeBtn">저장</button>
-          </div>
-          <button type="button" class="ghost-btn" id="clearBridgeBtn">연결 해제 (로컬 모드로)</button>
-          <button type="button" class="ghost-btn" id="openCodeBtn"><span aria-hidden="true">📋</span><span>시트 연결 코드(Code.gs) 보기/복사</span></button>
-          <p class="bridge-help" id="bridgeHelp" aria-live="polite">아직 브릿지를 연결하지 않았어요. 지금은 이 기기 브라우저(localStorage) 로컬 작업실 모드로 동작해요.</p>
-        </section>
+    <div class="arc-summary" id="arcSummary" aria-label="작업 현황 요약"></div>
+    <div class="arc-chips" id="arcChips" role="group" aria-label="작업상황 필터">
+      <button type="button" class="arc-chip on" data-arc-filter="전체" aria-pressed="true">전체 <b data-arc-count="전체">0</b></button>
+      <button type="button" class="arc-chip" data-arc-filter="완료" aria-pressed="false">✅ 완료 <b data-arc-count="완료">0</b></button>
+      <button type="button" class="arc-chip" data-arc-filter="진행·대기" aria-pressed="false">⏳ 진행·대기 <b data-arc-count="진행·대기">0</b></button>
+      <span class="arc-when" id="arcWhen"></span>
+    </div>
+    <p class="sync-line" id="arcSync" data-state="local">⚪ 로컬 모드 · 이 기기에 저장된 작업을 보여줘요.</p>
+    <div class="arc-list" id="arcList" aria-live="polite"></div>
 
-        <section class="card" aria-label="시트">
-          <div class="card-head"><h3 class="card-title">공유 시트</h3></div>
+    <details class="card arc-settings" id="arcSettings">
+      <summary class="arc-settings-sum">
+        <span aria-hidden="true">🔗</span><span>시트·드라이브 연결 설정</span>
+        <span class="bridge-state" id="bridgeState" data-state="local">로컬 모드</span>
+      </summary>
+      <div class="arc-settings-body">
+        <p class="bridge-help" id="bridgeHelp" aria-live="polite">아직 브릿지를 연결하지 않았어요. 지금은 이 기기 브라우저(localStorage) 로컬 작업실 모드로 동작해요.</p>
+        <label class="f-label" for="setBridgeUrl">Apps Script 배포 주소 (…/exec)</label>
+        <input class="f-input" id="setBridgeUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="save-row"><span class="saved" id="bridgeSavedHint" aria-live="polite"></span></div>
+        <div class="bridge-actions">
+          <button type="button" class="ghost-btn" id="testBridgeBtn">연결 테스트</button>
+          <button type="button" class="key-btn" id="saveBridgeBtn">저장</button>
+        </div>
+        <button type="button" class="ghost-btn" id="clearBridgeBtn">연결 해제 (로컬 모드로)</button>
+        <button type="button" class="ghost-btn" id="openCodeBtn"><span aria-hidden="true">📋</span><span>시트 연결 코드(Code.gs) 보기/복사</span></button>
+
+        <section class="arc-sub" aria-label="공유 시트">
+          <h3 class="card-title">공유 시트</h3>
           <div class="link-list" id="sheetLinks"></div>
-          <p class="link-empty" id="sheetEmpty">아직 시트 주소를 저장하지 않았어요. 아래 '시트·드라이브 주소 설정'에서 넣어 주세요.</p>
+          <p class="link-empty" id="sheetEmpty">아직 시트 주소를 저장하지 않았어요. 아래 주소 설정에서 넣어 주세요.</p>
         </section>
 
-        <section class="card" aria-label="드라이브 폴더">
+        <section class="arc-sub" aria-label="드라이브 폴더">
           <div class="card-head"><h3 class="card-title">드라이브 폴더</h3><span class="count" id="driveCount"></span></div>
           <div class="link-list" id="driveLinks"></div>
           <div class="link-list bridge-drive" id="bridgeDriveLinks"></div>
           <p class="link-empty" id="driveEmpty">아직 드라이브 폴더 주소를 저장하지 않았어요. 브릿지를 연결하면 실제 폴더와 파일이 여기에 실시간으로 떠요.</p>
         </section>
 
-        <section class="card" aria-label="시트·드라이브 주소 설정">
-          <div class="card-head"><h3 class="card-title">시트·드라이브 주소 설정</h3></div>
+        <section class="arc-sub" aria-label="시트·드라이브 주소 설정">
+          <h3 class="card-title">시트·드라이브 주소 설정</h3>
           <p class="card-sub">여기에 넣은 주소는 이 기기 브라우저(localStorage)에만 저장돼요. 공개 저장소에는 올라가지 않아요.</p>
           <label class="f-label" for="setSheetName">시트 이름</label>
           <input class="f-input" id="setSheetName" type="text" placeholder="예: 꿈꾸는 다락방 피클 우편함" autocomplete="off">
@@ -2364,12 +2598,10 @@
           <button type="button" class="key-btn" id="saveLinksBtn">주소 저장</button>
           <button type="button" class="ghost-btn" id="clearLinksBtn">저장한 주소 지우기</button>
         </section>
-      </div>
 
-      <div>
-        <section class="card" aria-label="폴더 안내">
+        <section class="arc-sub" aria-label="폴더 안내">
           <h3 class="card-title">폴더 쓰는 법</h3>
-          <ul class="rules" style="margin-top:12px;">
+          <ul class="rules" style="margin-top:8px;">
             <li class="rule-item"><span class="rule-k">01_기획·안건</span><span class="rule-v">안건과 기획 정리</span></li>
             <li class="rule-item"><span class="rule-k">02_진행·시안</span><span class="rule-v">진행 중인 시안</span></li>
             <li class="rule-item"><span class="rule-k">03_최종·산출물</span><span class="rule-v">완성된 결과물</span></li>
@@ -2377,7 +2609,7 @@
           </ul>
         </section>
       </div>
-    </div>
+    </details>
   </section>
 
   <!-- ===================== 🛋️ 3인 멤버방 ===================== -->
@@ -2472,110 +2704,73 @@
 
 </div>
 
-<!-- ===================== 👑 대장님방 모달 ===================== -->
+<!-- ===================== 👑 대표방 (v17) — 총괄 비서 핑크 1호와 1:1 피클 기본 채팅방 ===================== -->
 <div class="sheet-backdrop" id="bossBackdrop" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bossTitle">
+  <div class="sheet ceo-sheet" role="dialog" aria-modal="true" aria-labelledby="bossTitle">
     <div class="sheet-grab" aria-hidden="true"></div>
-    <div class="sheet-head">
-      <h2 class="sheet-title" id="bossTitle"><span aria-hidden="true">👑</span> 대장님방</h2>
-      <button type="button" class="sheet-close" data-boss-close aria-label="대장님방 닫기">
+    <header class="ceo-head">
+      <span class="ceo-ava">
+        <img src="stand_pink1.png" alt="">
+        <span class="lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
+      </span>
+      <div class="ceo-id">
+        <h2 class="ceo-name" id="bossTitle">핑크 1호 <span class="ceo-role">· 총괄 비서</span></h2>
+        <p class="ceo-status" id="ceoStatus">⚪ 로컬 모드 · 이 기기에서 바로 답해요</p>
+      </div>
+      <button type="button" class="sheet-close" data-boss-close aria-label="대표방 닫기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
       </button>
-    </div>
-    <p class="sheet-sub">오늘 작업 요약을 보고, 새 지시를 작업실에 바로 등록해요.</p>
+    </header>
 
-    <div class="boss-stats" aria-label="작업 요약">
-      <div class="boss-stat"><b data-stat="total">0</b><span>전체</span></div>
-      <div class="boss-stat"><b class="bs-wait" data-stat="wait">0</b><span>대기</span></div>
-      <div class="boss-stat"><b class="bs-doing" data-stat="doing">0</b><span>진행중</span></div>
-      <div class="boss-stat"><b class="bs-done" data-stat="done">0</b><span>완료</span></div>
-      <div class="boss-stat"><b class="bs-need" data-stat="need">0</b><span>확인필요</span></div>
-    </div>
+    <button type="button" class="ceo-brief" id="ceoBrief" title="작업 현황 — 탭하면 자료실로 이동해요">
+      <span class="ceo-brief-t">📊 작업 현황을 불러오는 중…</span>
+      <span class="ceo-brief-go">자료실 →</span>
+    </button>
 
-    <div class="boss-block">
-      <div class="boss-block-head">
-        <h3>최근 작업</h3>
-        <span class="count" id="bossCount"></span>
-      </div>
-      <div class="boss-recent" id="bossRecent"></div>
-    </div>
+    <div class="ceo-log" id="ceoLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="핑크 1호 총괄 비서와의 대화"></div>
 
-    <div class="boss-block">
-      <h3>새 지시 빠르게 적기</h3>
-      <label class="f-label" for="bossTitleInput">제목</label>
-      <input class="f-input" id="bossTitleInput" data-draft="title" type="text" placeholder="예: 상세페이지 문구 다듬기" autocomplete="off">
-      <label class="f-label" for="bossBodyInput">내용</label>
-      <textarea class="f-textarea" id="bossBodyInput" data-draft="body" rows="3" placeholder="적어 두면 이 기기에 저장되고, 아래 버튼으로 작업실에 올라가요."></textarea>
-      <div class="save-row"><span class="saved" data-saved-hint aria-live="polite"></span></div>
-      <button type="button" class="key-btn" data-add-task>
-        <span>작업실에 지시 등록</span>
+    <div class="ceo-photo-prev" id="ceoPhotoPrev" hidden>
+      <img id="ceoPhotoThumb" alt="첨부할 사진 미리보기">
+      <span class="ceo-photo-name" id="ceoPhotoName">사진</span>
+      <button type="button" class="ceo-photo-clear" id="ceoPhotoClear" aria-label="첨부한 사진 빼기">✕</button>
+    </div>
+    <form class="ceo-compose" id="ceoForm" autocomplete="off">
+      <button type="button" class="ceo-photo-btn" id="ceoPhotoBtn" aria-label="사진 첨부" title="사진 첨부">📷</button>
+      <input type="file" id="ceoPhotoInput" accept="image/*" hidden>
+      <input class="ceo-input" id="ceoInput" type="text" placeholder="핑크 1호에게 할 말을 적어 주세요" autocomplete="off" enterkeyhint="send" aria-label="핑크 1호에게 할 말·지시 입력">
+      <button type="submit" class="ceo-send" id="ceoSend" aria-label="보내기">
+        <span>전송</span>
         <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
       </button>
-      <button type="button" class="ghost-btn" data-goto-meeting>
-        <span aria-hidden="true">📋</span>
-        <span>작전 회의실 가기</span>
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-      </button>
-    </div>
+    </form>
   </div>
 </div>
 
-<!-- ===================== 4인 캐릭터 대화·지시 시트 ===================== -->
+<!-- ===================== 4인 캐릭터 대화 시트 (v17 — 입력칸 하나로 말·지시, 버튼 없이 자동 처리) ===================== -->
 <div class="sheet-backdrop" id="charBackdrop" hidden>
   <div class="sheet char-sheet" role="dialog" aria-modal="true" aria-labelledby="charName">
     <div class="sheet-grab" aria-hidden="true"></div>
     <div class="char-head">
-      <span class="char-avatar"><img id="charAvatar" src="stand_boss.png" alt=""></span>
+      <span class="char-avatar"><img id="charAvatar" src="stand_pink2.png" alt=""></span>
       <div class="char-id">
-        <h2 class="char-name" id="charName">📢 전체에게 말하기</h2>
-        <p class="char-role" id="charRole">핑크 1호 · 핑크 2호 · 유미에게 한 번에</p>
-        <span class="char-target" id="charTarget">대화 상대 · 전체</span>
+        <h2 class="char-name" id="charName">핑크 2호</h2>
+        <p class="char-role" id="charRole">조사·초안·교차검증</p>
       </div>
-      <button type="button" class="sheet-close" data-char-close aria-label="대화·지시 창 닫기">
+      <button type="button" class="sheet-close" data-char-close aria-label="대화 창 닫기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
       </button>
     </div>
 
     <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="대화 내용"></div>
 
-    <input class="f-input chat-input" id="chatInput" type="text" placeholder="할 말을 적어 주세요 (Enter = 말하기)" autocomplete="off" enterkeyhint="send" aria-label="할 말·지시 입력">
-
-    <div class="direct-box">
-      <p class="direct-hint" id="directHint">💬 말하기(대화)로 “~해줘”처럼 일을 시키면 버튼 없이 작업실에 자동으로 올라가요. 📋 작업실에 지시는 바로 등록해요.</p>
-      <div class="char-actions">
-        <button type="button" class="key-btn" id="charTalk">
-          <span aria-hidden="true">💬</span>
-          <span>말하기(대화)</span>
-        </button>
-        <button type="button" class="ghost-btn" id="charDirect">
-          <span aria-hidden="true">📋</span>
-          <span>작업실에 지시</span>
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="quick-box" role="group" aria-label="3인 직통 연결">
-      <h3 class="quick-title">빠른 연결 <span class="quick-sub">대화·지시는 이 기기에 저장</span></h3>
-      <div class="quick-list">
-        <button type="button" class="qc-btn" data-open-char="pink1">
-          <span class="lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
-          <span class="qc-txt"><span class="qc-name">핑크 1호</span><span class="qc-desc">탭하면 대화·지시 창이 열려요</span></span>
-          <svg class="glyph chev-r" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="qc-btn" data-open-char="pink2">
-          <span class="lamp-dot" data-lamp="pink2" data-led="relay" aria-hidden="true"></span>
-          <span class="qc-txt"><span class="qc-name">핑크 2호</span><span class="qc-desc">탭하면 대화·지시 창이 열려요</span></span>
-          <svg class="glyph chev-r" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-        </button>
-        <a class="qc-btn" href="https://muse.ai" target="_blank" rel="noopener noreferrer">
-          <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
-          <span class="qc-txt"><span class="qc-name">유미 직통 (외부 Muse) ↗</span><span class="qc-desc">새 창으로 muse.ai 열림 · 로그인 후 대화</span></span>
-          <svg class="glyph chev-r" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-        </a>
-      </div>
-      <p class="quick-legend">전구 안내: 핑크 1호 초록=온라인·빨강=오프라인 / 핑크 2호 노랑=대기·중계 가능 / 유미 초록=시트 실시간 연동 확인, 노랑=시트 연결됨(활동 기록 대기), 회색=외부 링크(브릿지 미연결), 빨강=시트 연결 오류 — 유미 초록은 시트에 유미 보고가 있거나 AI 실시간 대답이 확인될 때만 켜져요. 작업실과 대화 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
-    </div>
+    <form class="char-compose" id="charForm" autocomplete="off">
+      <input class="char-input" id="chatInput" type="text" placeholder="할 말을 적어 주세요 (Enter = 보내기)" autocomplete="off" enterkeyhint="send" aria-label="할 말·지시 입력">
+      <button type="submit" class="char-send" id="charTalk" aria-label="보내기">
+        <span>전송</span>
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>
+      </button>
+    </form>
+    <p class="char-hint" id="directHint">말로 시키면 버튼 없이 바로 처리해서 결과를 여기에 보여 드려요.</p>
   </div>
 </div>
 
@@ -2619,7 +2814,7 @@
     <ol class="code-steps">
       <li><b>복사하기</b>를 누르고, 구글 시트를 연 상태에서 <b>확장 프로그램 → Apps Script</b>를 엽니다.</li>
       <li>편집기의 기존 내용을 모두 지우고 <b>붙여넣은 뒤 저장(💾)</b>합니다.</li>
-      <li>오른쪽 위 <b>배포 → 새 배포 → 웹 앱</b> · 실행: <b>나</b> · 액세스: <b>모든 사용자</b> → 배포 후 나온 <b>/exec 주소</b>를 자료 창고의 <b>🔗 실시간 시트·드라이브 브릿지 연결</b>에 붙여넣고 <b>연결 테스트 → 저장</b>.</li>
+      <li>오른쪽 위 <b>배포 → 새 배포 → 웹 앱</b> · 실행: <b>나</b> · 액세스: <b>모든 사용자</b> → 배포 후 나온 <b>/exec 주소</b>를 자료실 아래 <b>시트·드라이브 연결 설정</b>에 붙여넣고 <b>연결 테스트 → 저장</b>.</li>
     </ol>
     <div class="code-actions">
       <button type="button" class="key-btn" id="copyCodeBtn" disabled><span>복사하기</span></button>
@@ -2635,8 +2830,7 @@
 
   var TASKS_KEY = 'pinkyumi2_tasks_v1';
   var LINKS_KEY = 'pinkyumi2_links_v1';
-  var DRAFT_TITLE = 'pinkyumi2_draft_title';
-  var DRAFT_BODY = 'pinkyumi2_draft_body';
+  var CEO_KEY = 'pinkyumi2_ceo_chat_v1';   /* v17: 대표방(핑크 1호 총괄 비서 1:1 채팅) 기록 */
   var CHAT_PREFIX = 'pinkyumi2_chat_';
   var DIRECT_TARGET_KEY = 'pinkyumi2_direct_target';
   var DIRECT_MSG_KEY = 'pinkyumi2_direct_msg';
@@ -2646,7 +2840,7 @@
   var CODE_URL = 'apps-script/Code.gs';
   var ALL_PETS = ['pink1', 'pink2', 'yumi'];
   var EXEC_LINE = '네, 바로 작업실에서 진행할게요!';
-  var TALK_HINT_DEFAULT = '💬 말하기(대화)로 “~해줘”처럼 일을 시키면 버튼 없이 작업실에 자동으로 올라가요. 📋 작업실에 지시는 바로 등록해요.';
+  var TALK_HINT_DEFAULT = '말로 시키면 버튼 없이 바로 처리해서 결과를 여기에 보여 드려요. (입력칸 하나로 대화·지시 모두)';
   /* 대화 중 '작업해/진행해/처리해/만들어/해줘/다듬어줘/바꿔줘' 같은 실행 요청 감지 → v16: 칩 없이 자동으로 작업실에 올린다(대화 탭의 팁 문구용) 퀵 버튼 */
   var EXEC_RE = /(작업해|진행해|처리해|만들어|해\s?줘|해\s?주세요|실행해|수정해|고쳐|다듬|바꿔|정리해|등록해|올려\s?줘|올려\s?주세요|시작해|[어아여워써]줘)/;
   var RELAY_BOSS_MS = 5000;        /* 대장님 말풍선 유지 (5초) */
@@ -2682,6 +2876,14 @@
   var codeOpen = false;
   var codeText = '';
   var codeReturnFocus = null;
+  /* v17: 대표방(총괄 비서)·캐릭터 대화·자료실 상태 */
+  var ceoPhoto = null;
+  var ceoTyping = false;
+  var ceoAiSeq = 0;
+  var charTyping = null;
+  var charAiSeq = 0;
+  var arcFilter = '전체';
+  var arcOpen = new Set();
 
   function p2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -2749,6 +2951,11 @@
     window.scrollTo(0, 0);
     if (id === 'mansion') { renderMeetLog(); measurePets(); }
     if (id === 'meeting') { showMeetingRoom(); updateStats(); }
+    if (id === 'storage') {
+      renderArchive();
+      /* 자료실을 열면 오래된 데이터일 때만 조용히 최신 시트로 맞춘다 */
+      if (loadBridgeUrl() && !bridge.loading && Date.now() - (bridge.lastAttempt || 0) > 15000 && pendingPosts === 0) bridgeLoad(false);
+    }
   }
 
   function roomFromHash() {
@@ -2921,6 +3128,7 @@
     renderTasks();
     renderFolders();
     renderBossRecent();
+    renderArchive();
     if (boardOpen) renderTeamBoard();
   }
 
@@ -2960,7 +3168,7 @@
       var lk = loadLinks();
       var bTxt = loadBridgeUrl() ? (bridge.connected ? '실시간 시트 연결됨' : '브릿지 연결됨') : '로컬 모드';
       var fTxt = (safeHttps(lk.sheetUrl) || safeHttps(lk.driveUrl)) ? '저장한 주소 있음' : '저장한 주소 없음';
-      spotStore.setAttribute('aria-label', '자료 창고 들어가기 — ' + bTxt + ', ' + fTxt);
+      spotStore.setAttribute('aria-label', '자료실 들어가기 — ' + bTxt + ', ' + fTxt);
     }
   }
 
@@ -3205,35 +3413,167 @@
     if (du && document.activeElement !== du) du.value = lk.driveUrl;
   }
 
-  function renderBossRecent() {
-    var box = $('bossRecent');
-    if (!box) return;
-    var cnt = $('bossCount');
-    if (cnt) cnt.textContent = state.tasks.length + '건';
-    box.textContent = '';
-    var list = sortedTasks().slice(0, 3);
+  /* ---------- 👑 대표방 브리핑 1줄 (renderBossRecent 이름은 예전 호출부와 호환용) ---------- */
+  function renderBossRecent() { renderCeoBrief(); }
+
+  /* ---------- 📁 자료실 (v17) — 유미·핑크 2호가 건별로 정리하는 작업상황 보드 ----------
+     시트 ‘핑크유미2’의 실제 작업(T-0NN)을 건별 카드로 보여 준다:
+     작업ID · 상태(완료/진행중/대기/확인필요) · 핵심 내용 · 결과 요약 · 결과물 링크 · 담당자/시각.
+     브릿지가 새 데이터를 불러오면 renderAll() → renderArchive() 로 자동 갱신된다. */
+  var ARC_STATUS_GROUPS = ['전체', '완료', '진행·대기'];
+  var ARC_WHO_NAME = { '핑크1': '핑크 1호', '핑크2': '핑크 2호', '유미': '유미', '전체': '전체' };
+  var ARC_WHO_KEY = { '핑크1': 'pink1', '핑크2': 'pink2', '유미': 'yumi', '전체': 'all' };
+
+  function arcGroupOf_(status) {
+    return String(status || '').trim() === '완료' ? '완료' : '진행·대기';
+  }
+
+  function arcClip_(str, max) {
+    var t = String(str || '').replace(/\s+/g, ' ').trim();
+    return t.length > max ? (t.slice(0, max - 1) + '…') : t;
+  }
+
+  function arcWhenText_(t) {
+    var doneRaw = String(t.completedAt || '').trim();
+    var raw = doneRaw || String(t.createdAt || '').trim();
+    if (!raw) return '';
+    return (doneRaw ? '완료 ' : '등록 ') + fmtTime(raw);
+  }
+
+  function renderArchive() {
+    var listBox = $('arcList');
+    if (!listBox) return;
+    var all = sortedTasks();
+
+    var counts = { '전체': all.length, '완료': 0, '진행·대기': 0 };
+    all.forEach(function (t) { counts[arcGroupOf_(t.status)]++; });
+    each(document.querySelectorAll('#arcChips [data-arc-filter]'), function (b) {
+      var k = b.dataset.arcFilter;
+      if (ARC_STATUS_GROUPS.indexOf(k) < 0) return;
+      var on = k === arcFilter;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var c = b.querySelector('[data-arc-count]');
+      if (c) c.textContent = String(counts[k]);
+    });
+
+    var sum = $('arcSummary');
+    if (sum) {
+      sum.textContent = '';
+      [['전체', counts['전체'], ''], ['✅ 완료', counts['완료'], 'arc-done'], ['⏳ 진행·대기', counts['진행·대기'], 'arc-active']].forEach(function (r) {
+        var box = el('div', 'arc-stat' + (r[2] ? ' ' + r[2] : ''));
+        box.appendChild(el('b', '', String(r[1])));
+        box.appendChild(el('span', '', r[0]));
+        sum.appendChild(box);
+      });
+    }
+
+    var when = $('arcWhen');
+    if (when) when.textContent = all.length ? ('기준 ' + boardNowText_()) : '';
+
+    var sync = $('arcSync');
+    var url = loadBridgeUrl();
+    if (sync) {
+      if (!url) {
+        sync.textContent = '⚪ 로컬 모드 · 이 기기에 저장된 작업을 보여줘요. 브릿지를 연결하면 시트 ‘핑크유미2’와 자동으로 맞춰져요.';
+        sync.dataset.state = 'local';
+      } else if (bridge.connected) {
+        var d = new Date(bridge.lastSync || Date.now());
+        sync.textContent = '🟢 시트 ‘핑크유미2’ 실시간 연결 · ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' 동기화 · 새 작업이 올라오면 자동으로 정리돼요.';
+        sync.dataset.state = 'on';
+      } else if (bridge.loading) {
+        sync.textContent = '🔄 시트에서 작업상황을 불러오는 중…';
+        sync.dataset.state = 'loading';
+      } else if (bridge.stale) {
+        sync.textContent = '🟠 마지막으로 불러온 데이터를 보여주고 있어요 · 새로고침을 눌러 다시 시도해 주세요.';
+        sync.dataset.state = 'stale';
+      } else {
+        sync.textContent = '🔴 시트 연결 오류 (' + bridgeErrorText(bridge.error) + ') · 새로고침을 눌러 다시 시도해 주세요.';
+        sync.dataset.state = 'off';
+      }
+    }
+
+    listBox.textContent = '';
+    var list = arcFilter === '전체' ? all : all.filter(function (t) { return arcGroupOf_(t.status) === arcFilter; });
     if (!list.length) {
-      box.appendChild(el('div', 'empty', state.loaded ? '아직 올라온 작업이 없어요.' : '불러오는 중이에요.'));
+      listBox.appendChild(el('div', 'arc-empty', all.length
+        ? (arcFilter + ' 작업이 없어요.')
+        : '아직 정리된 작업상황이 없어요. 시트 ‘핑크유미2’와 연결되면 건별로 자동 정리돼요.'));
       return;
     }
-    list.forEach(function (t) {
-      var row = el('div', 'boss-task');
-      var top = el('div', 'boss-task-top');
-      var status = String(t.status || '').trim() || '기타';
-      top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
-      if (t.id) top.appendChild(el('span', 'task-no', String(t.id)));
-      if (t.assignee) top.appendChild(el('span', 'task-who', String(t.assignee)));
-      var timeVal = taskTimeText_(t);
-      if (timeVal) {
-        var time = el('span', 'task-time');
-        time.appendChild(icon('clock'));
-        time.appendChild(el('span', '', fmtTime(timeVal)));
-        top.appendChild(time);
-      }
-      row.appendChild(top);
-      row.appendChild(el('div', 'boss-task-content', String(t.task || '').trim() || '내용이 비어 있어요.'));
-      box.appendChild(row);
+    list.forEach(function (t) { listBox.appendChild(arcCardNode_(t)); });
+  }
+
+  function arcCardNode_(t) {
+    var status = String(t.status || '').trim() || '대기';
+    var who = normAssignee_(t.assignee);
+    var whoKey = ARC_WHO_KEY[who] || 'all';
+    var whoName = ARC_WHO_NAME[who] || who;
+    var title = boardTaskText_(t) || '내용이 없어요.';
+    var summary = String(t.summary || '').trim();
+    var link = safeHttps(t.link) ? String(t.link).trim() : extractHttps_(summary);
+    var key = String(t.id);
+    var open = arcOpen.has(key);
+
+    var art = el('article', 'arc-card st-' + (STATUS_CLASS[status] || 'info') + (open ? ' open' : ''));
+    var head = el('button', 'arc-head');
+    head.type = 'button';
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    head.setAttribute('aria-label', (t.id || '') + ' ' + status + ' — ' + arcClip_(title, 60) + (open ? ' · 접기' : ' · 자세히 보기'));
+
+    var top = el('span', 'arc-top');
+    top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
+    if (t.id) top.appendChild(el('span', 'arc-id', String(t.id)));
+    if (t.pending) top.appendChild(el('span', 'arc-id arc-pending', '시트 등록 중…'));
+    top.appendChild(el('span', 'arc-who who-' + whoKey, whoName));
+    var tt = arcWhenText_(t);
+    if (tt) {
+      var time = el('span', 'arc-time');
+      time.appendChild(icon('clock'));
+      time.appendChild(el('span', '', tt));
+      top.appendChild(time);
+    }
+    top.appendChild(icon('chevron-down', 'chev'));
+    head.appendChild(top);
+    head.appendChild(el('span', 'arc-title', title));
+    var sumEl = el('span', 'arc-sum' + (summary ? '' : ' none'));
+    sumEl.appendChild(el('span', 'arc-sum-lbl', '결과요약'));
+    sumEl.appendChild(document.createTextNode(summary ? summary : '아직 없음'));
+    head.appendChild(sumEl);
+
+    var body = el('div', 'arc-body');
+    if (!open) body.hidden = true;
+
+    head.addEventListener('click', function () {
+      var willOpen = !art.classList.contains('open');
+      art.classList.toggle('open', willOpen);
+      head.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      body.hidden = !willOpen;
+      if (willOpen) arcOpen.add(key); else arcOpen.delete(key);
     });
+
+    art.appendChild(head);
+
+    if (link) {
+      var a = el('a', 'arc-link');
+      a.href = link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = /^https:\/\/(drive|docs)\.google\.com\//i.test(link) ? '📄 결과물 열기 · 드라이브 ↗' : '🔗 결과물 열기 ↗';
+      art.appendChild(a);
+    }
+
+    body.appendChild(block('핵심 내용', String(t.task || '').trim() || '내용이 없어요.', false));
+    body.appendChild(block('결과 요약', summary || '아직 없음', !summary));
+    var meta = [];
+    if (whoName) meta.push('담당 ' + whoName);
+    if (t.createdAt) meta.push('등록 ' + fmtTime(t.createdAt));
+    if (t.completedAt) meta.push('완료 ' + fmtTime(t.completedAt));
+    body.appendChild(block('담당자 · 시각', meta.join(' · '), false));
+    var note = String(t.note || '').trim();
+    if (note) body.appendChild(block('비고', note, false));
+    art.appendChild(body);
+    return art;
   }
 
   /* ---------- 상태 전구 (정적 웹앱 · 로컬 모드) ----------
@@ -3524,14 +3864,14 @@
       grid.appendChild(card);
     });
 
-    /* 4번째 칸: 새 지시 보내기 → 대장님방(새 지시 빠른 작성) */
+    /* 4번째 칸: 핑크 1호에게 말하기 → 대표방(총괄 비서 1:1 채팅방) */
     var add = el('button', 'tb-card tb-none');
     add.type = 'button';
     add.setAttribute('data-board-add', '');
-    add.setAttribute('aria-label', '새 지시 보내기 — 대장님방 열기');
+    add.setAttribute('aria-label', '대표방 열기 — 총괄 비서 핑크 1호에게 말하기');
     add.appendChild(el('span', 'tb-plus', '＋'));
-    add.appendChild(el('span', 'tb-none-t', '새 지시 보내기'));
-    add.appendChild(el('span', 'tb-none-s', '대장님방에서 바로 등록'));
+    add.appendChild(el('span', 'tb-none-t', '핑크 1호에게 말하기'));
+    add.appendChild(el('span', 'tb-none-s', '대표방 · 총괄 비서 채팅'));
     grid.appendChild(add);
   }
 
@@ -4215,6 +4555,8 @@
       ? '여기 적어 등록하면 글·문서는 저택에서 바로 완성해 드라이브에 저장하고, 코드·영상 등은 시트 ‘핑크유미2’에 ‘대기’로 올려요.'
       : '여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 ‘대기’로 올라가요.';
     updateYumiStatus();
+    renderCeoBrief();
+    if (currentView === 'storage') renderArchive();
     if (boardOpen) renderTeamBoard();
   }
 
@@ -4408,50 +4750,413 @@
     });
   }
 
-  /* ---------- 초안 저장 (localStorage, 회의실·대장님방 공유) ---------- */
-  function initDrafts() {
-    var inputs = Array.prototype.slice.call(document.querySelectorAll('[data-draft]'));
-    if (!inputs.length) return;
+  /* ---------- 👑 대표방 (v17) — 총괄 비서 핑크 1호와 대장님의 1:1 피클 기본 채팅방 ---------- */
+  function loadCeo() {
     try {
-      var t = localStorage.getItem(DRAFT_TITLE);
-      var b = localStorage.getItem(DRAFT_BODY);
-      inputs.forEach(function (inp) {
-        var v = inp.dataset.draft === 'title' ? t : b;
-        if (v !== null) inp.value = v;
-      });
-    } catch (e) { /* 저장소를 못 써도 화면은 그대로 */ }
+      var raw = localStorage.getItem(CEO_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (m) {
+        return m && typeof m === 'object' && (m.type === 'me' || m.type === 'pink1' || m.type === 'sys');
+      }).slice(-160);
+    } catch (e) { return []; }
+  }
 
-    var timer = null;
-    function showSaved() {
-      clearTimeout(timer);
-      each(document.querySelectorAll('[data-saved-hint]'), function (h) {
-        h.textContent = '저장됨';
-        h.classList.add('show');
-      });
-      timer = setTimeout(function () {
-        each(document.querySelectorAll('[data-saved-hint]'), function (h) { h.classList.remove('show'); });
-      }, 1400);
+  function saveCeo(arr) {
+    try { localStorage.setItem(CEO_KEY, JSON.stringify(arr.slice(-160))); } catch (e) {}
+  }
+
+  function patchCeo_(id, patch) {
+    if (!id) return;
+    var cur = loadCeo(), hit = false;
+    for (var i = cur.length - 1; i >= 0; i--) {
+      if (cur[i].id === id) {
+        for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cur[i][k] = patch[k];
+        hit = true; break;
+      }
+    }
+    if (hit) saveCeo(cur);
+  }
+
+  function ceoPushSys_(text, link, localId) {
+    var cur = loadCeo();
+    var m = { id: 'sys' + Date.now() + Math.floor(Math.random() * 1000), type: 'sys', text: text, ts: Date.now() };
+    if (link) m.link = link;
+    if (localId) m.localId = localId;
+    cur.push(m);
+    saveCeo(cur);
+    return m;
+  }
+
+  function updateCeoSys_(localId, text, link) {
+    if (!localId) return;
+    var cur = loadCeo(), hit = false;
+    for (var i = cur.length - 1; i >= 0; i--) {
+      if (cur[i].type === 'sys' && cur[i].localId === localId) {
+        cur[i].text = text;
+        if (link) cur[i].link = link; else delete cur[i].link;
+        hit = true; break;
+      }
+    }
+    if (hit) saveCeo(cur);
+  }
+
+  function ceoShortTitle_(t, max) {
+    return arcClip_(boardTaskText_(t) || '', max || 16);
+  }
+
+  /* 대표방 헤더 상태 + 최근 총괄 브리핑 1줄 (탭하면 자료실로) */
+  function renderCeoBrief() {
+    var st = $('ceoStatus');
+    var url = loadBridgeUrl();
+    if (st) {
+      var t = '', sKey = 'local';
+      if (!url) { t = '⚪ 로컬 모드 · 이 기기에서 바로 답해요'; sKey = 'local'; }
+      else if (bridge.connected) { t = '🟢 온라인 · 시트 ‘핑크유미2’ 실시간 연결'; sKey = 'on'; }
+      else if (bridge.loading) { t = '🔄 시트 연결 확인 중…'; sKey = 'loading'; }
+      else if (bridge.stale) { t = '🟠 오프라인 캐시 · 마지막 기록으로 답해요'; sKey = 'stale'; }
+      else { t = '🔴 시트 연결 오류 · 다시 확인해 주세요'; sKey = 'off'; }
+      st.textContent = t;
+      st.dataset.state = sKey;
+    }
+    var brief = $('ceoBrief');
+    if (!brief) return;
+    var all = state.tasks || [];
+    var doneList = all.filter(function (x) { return String(x.status || '').trim() === '완료'; });
+    var active = all.length - doneList.length;
+    var parts = [];
+    var latest = sortedTasks().filter(function (x) { return String(x.status || '').trim() === '완료'; })[0];
+    if (latest) parts.push('최근 완료 ' + latest.id + ' ' + ceoShortTitle_(latest, 14));
+    parts.push('전체 ' + all.length + '건 · 완료 ' + doneList.length + ' · 진행·대기 ' + active);
+    brief.textContent = '';
+    brief.appendChild(el('span', 'ceo-brief-t', '📊 ' + parts.join(' · ')));
+    brief.appendChild(el('span', 'ceo-brief-go', '자료실 →'));
+    brief.title = '작업 현황 — 탭하면 자료실로 이동해요';
+  }
+
+  function ceoTime_(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var h = d.getHours();
+    var ap = h < 12 ? '오전' : '오후';
+    h = h % 12; if (h === 0) h = 12;
+    return ap + ' ' + h + ':' + p2(d.getMinutes());
+  }
+
+  function ceoMiniAva_() {
+    var sp = el('span', 'ceo-mini');
+    var img = document.createElement('img');
+    img.src = 'stand_pink1.png'; img.alt = '';
+    sp.appendChild(img);
+    return sp;
+  }
+
+  function ceoLinkLabel_(link) {
+    return /^https:\/\/(drive|docs)\.google\.com\//i.test(link) ? '📄 결과물 열기 · 드라이브 ↗' : '🔗 결과물 열기 ↗';
+  }
+
+  function ceoThemNode_(text, ts, link, metaExtra) {
+    var row = el('div', 'ceo-row them');
+    row.appendChild(ceoMiniAva_());
+    var col = el('div', 'ceo-bub-col');
+    var meta = el('span', 'ceo-time');
+    meta.textContent = '핑크 1호' + (metaExtra ? ' · ' + metaExtra : '') + (ts ? ' · ' + ceoTime_(ts) : '');
+    col.appendChild(meta);
+    col.appendChild(el('div', 'ceo-bub', text));
+    if (link && safeHttps(link)) {
+      var a = el('a', 'ceo-linkbtn');
+      a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = ceoLinkLabel_(link);
+      col.appendChild(a);
+    }
+    row.appendChild(col);
+    return row;
+  }
+
+  function ceoMeNode_(m) {
+    var row = el('div', 'ceo-row me');
+    var col = el('div', 'ceo-bub-col');
+    col.appendChild(el('span', 'ceo-time', m.ts ? ceoTime_(m.ts) : ''));
+    var bub = el('div', 'ceo-bub' + (m.img ? ' has-img' : ''));
+    if (m.img) {
+      var im = document.createElement('img');
+      im.className = 'ceo-bub-img'; im.src = m.img; im.alt = m.text ? ('사진: ' + m.text) : '첨부한 사진';
+      if (m.imgUrl && safeHttps(m.imgUrl)) {
+        var ia = document.createElement('a'); ia.href = m.imgUrl; ia.target = '_blank'; ia.rel = 'noopener noreferrer';
+        ia.appendChild(im); bub.appendChild(ia);
+      } else bub.appendChild(im);
+      if (m.text) bub.appendChild(el('div', 'ceo-bub-txt', m.text));
+    } else {
+      bub.textContent = m.text || '';
+    }
+    col.appendChild(bub);
+    row.appendChild(col);
+    return row;
+  }
+
+  function ceoSysNode_(m) {
+    var box = el('div', 'ceo-sys');
+    box.appendChild(document.createTextNode(m.text || ''));
+    if (m.link && safeHttps(m.link)) {
+      box.appendChild(document.createTextNode(' '));
+      var a = document.createElement('a');
+      a.href = m.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = '🔗 결과 열기 ↗';
+      box.appendChild(a);
+    }
+    return box;
+  }
+
+  function ceoTypingNode_() {
+    var row = el('div', 'ceo-row them');
+    row.appendChild(ceoMiniAva_());
+    var col = el('div', 'ceo-bub-col');
+    col.appendChild(el('span', 'ceo-time', '핑크 1호 · 입력 중…'));
+    var bub = el('div', 'ceo-bub ceo-typing');
+    bub.appendChild(el('i')); bub.appendChild(el('i')); bub.appendChild(el('i'));
+    col.appendChild(bub);
+    row.appendChild(col);
+    return row;
+  }
+
+  /* 시트 완료 건을 핑크 1호의 완료 보고 말풍선으로 */
+  function ceoReportNode_(t) {
+    var title = boardTaskText_(t) || '작업';
+    var summary = arcClip_(String(t.summary || '').trim(), 120);
+    var text = '✅ ' + (t.id ? t.id + ' 완료 · ' : '') + title + (summary ? '\n' + summary : '');
+    var link = safeHttps(t.link) ? String(t.link).trim() : extractHttps_(t.summary);
+    return ceoThemNode_(text, 0, link, '완료 보고 · ' + fmtTime(t.completedAt || t.createdAt));
+  }
+
+  function renderCeoLog() {
+    var log = $('ceoLog');
+    if (!log) return;
+    log.textContent = '';
+    var reports = (state.tasks || []).filter(function (x) { return String(x.status || '').trim() === '완료'; });
+    reports.sort(function (a, b) { return (isNaN(taskNumOf_(a)) ? 0 : taskNumOf_(a)) - (isNaN(taskNumOf_(b)) ? 0 : taskNumOf_(b)); });
+    reports = reports.slice(-3);
+    if (reports.length) {
+      log.appendChild(el('div', 'ceo-day', '시트 완료 보고 · 최근 ' + reports.length + '건'));
+      reports.forEach(function (t) { log.appendChild(ceoReportNode_(t)); });
+    }
+    log.appendChild(el('div', 'ceo-day', '핑크 1호와의 대화'));
+    var list = loadCeo();
+    if (!list.length) {
+      log.appendChild(ceoThemNode_('대장님, 총괄 비서 핑크 1호입니다. 편하게 말씀해 주세요. 일을 시키시면 제가 바로 처리해서 결과 링크까지 여기에 올려 드릴게요.', 0, '', '총괄 비서'));
+    }
+    list.forEach(function (m) {
+      if (m.type === 'me') log.appendChild(ceoMeNode_(m));
+      else if (m.type === 'sys') log.appendChild(ceoSysNode_(m));
+      else log.appendChild(ceoThemNode_(m.text, m.ts, m.link));
+    });
+    if (ceoTyping) log.appendChild(ceoTypingNode_());
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function ceoHistory_() {
+    var list = loadCeo(), out = [];
+    for (var i = list.length - 1; i >= 0 && out.length < 10; i--) {
+      var m = list[i];
+      if (m.type !== 'me' && m.type !== 'pink1') continue;
+      var who = m.type === 'me' ? '대장님' : '핑크 1호';
+      var t = String(m.text || '').replace(/\s+/g, ' ').trim() || '[사진]';
+      out.unshift({ who: who, text: t });
+    }
+    return out;
+  }
+
+  function ceoLocalReply_(text, exec) {
+    if (exec) return '네, 대장님. 그건 제가 바로 맡아서 처리할게요. 작업실에 올려 두고 진행 상황을 여기에 알려 드릴게요.';
+    var rules = (CHAR.pink1 && CHAR.pink1.rules) || [];
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i].re.test(String(text || ''))) return rules[i].line;
+    }
+    var list = loadCeo();
+    var n = list.filter(function (m) { return m.type === 'pink1'; }).length;
+    var pool = (CHAR.pink1 && CHAR.pink1.replies) || ['네, 대장님. 잘 들었어요.'];
+    return pool[n % pool.length];
+  }
+
+  function setCeoPhoto(ph) { ceoPhoto = ph || null; renderCeoPhotoPrev(); }
+
+  function renderCeoPhotoPrev() {
+    var box = $('ceoPhotoPrev'), thumb = $('ceoPhotoThumb'), name = $('ceoPhotoName');
+    if (!box) return;
+    if (!ceoPhoto) { box.hidden = true; return; }
+    if (thumb) thumb.src = ceoPhoto.thumb || ceoPhoto.dataUrl;
+    if (name) name.textContent = '📷 ' + (ceoPhoto.name || '사진') + (ceoPhoto.width ? ' · ' + ceoPhoto.width + '×' + ceoPhoto.height : '');
+    box.hidden = false;
+  }
+
+  function onCeoPhotoPicked(input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    readPhotoFile(f).then(function (ph) {
+      setCeoPhoto(ph);
+      var inp = $('ceoInput');
+      if (inp) inp.focus();
+    }).catch(function (err) {
+      setNotice((err && err.message) || '사진을 읽지 못했어요.');
+    });
+  }
+
+  function sendCeoMessage() {
+    var inp = $('ceoInput');
+    if (!inp) return;
+    var text = inp.value.trim();
+    var ph = ceoPhoto;
+    if (!text && !ph) { inp.focus(); return; }
+    inp.value = '';
+    if (ph) setCeoPhoto(null);
+    ceoSend(text, ph);
+  }
+
+  /* 대표방에서 대장님이 말하면 핑크 1호(총괄 비서)가 1:1로 바로 답한다.
+     작업 지시면 버튼 없이 곧바로 action=instant(즉석 완료 또는 시트 대기)로 이어지고 결과 링크를 채팅에 띄운다. */
+  function ceoSend(text, ph) {
+    text = String(text || '').trim();
+    if (!text && !ph) return;
+    var url = loadBridgeUrl();
+    var now = Date.now();
+    var history = ceoHistory_();
+    var meId = 'me' + now + Math.floor(Math.random() * 1000);
+    var meMsg = { id: meId, type: 'me', text: text, ts: now };
+    if (ph) meMsg.img = ph.thumb;
+    var cur = loadCeo(); cur.push(meMsg); saveCeo(cur);
+    renderCeoLog();
+    var exec = !!text && EXEC_RE.test(text);
+
+    if (!url) {
+      ceoTyping = true; renderCeoLog();
+      setTimeout(function () {
+        ceoTyping = false;
+        var c = loadCeo();
+        c.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now() });
+        if (exec) {
+          var t = addTask(text, '핑크1', { pending: false });
+          c.push({ type: 'sys', text: '📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '새 작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : '핑크1'), ts: Date.now() });
+        }
+        saveCeo(c);
+        renderCeoLog();
+      }, 450);
+      return;
     }
 
-    inputs.forEach(function (inp) {
-      inp.addEventListener('input', function () {
-        var kind = inp.dataset.draft;
-        try { localStorage.setItem(kind === 'title' ? DRAFT_TITLE : DRAFT_BODY, inp.value); } catch (e) {}
-        inputs.forEach(function (o) {
-          if (o !== inp && o.dataset.draft === kind && o.value !== inp.value) o.value = inp.value;
-        });
-        showSaved();
+    var seq = ++ceoAiSeq;
+    ceoTyping = true; renderCeoLog();
+    var photoUrl = '';
+    var ready = Promise.resolve();
+    if (ph) {
+      ready = uploadChatPhoto(url, ph).then(function (data) {
+        photoUrl = data.driveUrl || '';
+        patchCeo_(meId, { imgUrl: photoUrl, imgName: data.fileName || '' });
+        ceoPushSys_('📷 사진을 드라이브 ‘' + (data.folderName || '02_진행·시안') + '’에 저장했어요 · ' + (data.fileName || '사진'));
+        renderCeoLog();
+      }).catch(function (err) {
+        ceoPushSys_('📷 사진 저장 실패 — ' + bridgeErrorText(err));
+        renderCeoLog();
+      });
+    }
+    ready.then(function () {
+      if (seq !== ceoAiSeq) return;
+      var payload = { action: 'chat', text: text || '방금 보낸 이 사진 어때?', history: history, target: 'pink1', direct: false };
+      if (ph && ph.b64) payload.image = { data: ph.b64, mime: ph.mime || 'image/jpeg' };
+      return bridgeChat(url, payload).then(function (data) {
+        if (seq !== ceoAiSeq) return;
+        ceoTyping = false;
+        var turns = normAiTurns_(data);
+        var my = null;
+        for (var i = 0; i < turns.length; i++) { if (turns[i].who === 'pink1') { my = turns[i]; break; } }
+        if (!my && turns.length) my = turns[0];
+        var reply = my ? my.text : '네, 대장님. 잘 들었어요.';
+        var c = loadCeo();
+        c.push({ type: 'pink1', text: reply, ts: Date.now() });
+        saveCeo(c);
+        renderCeoLog();
+        if (data.shouldCreateTask === true) {
+          var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text || '사진 확인·정리';
+          if (photoUrl) taskText += ' (사진: ' + photoUrl + ')';
+          ceoRunInstant_(taskText);
+        }
+      }).catch(function (err) {
+        if (seq !== ceoAiSeq) return;
+        ceoTyping = false;
+        var why = bridgeErrorText(err);
+        ceoPushSys_('⚠ AI 대답을 못 받았어요 (' + why + ') — 기본 대답으로 답했어요.');
+        var c2 = loadCeo();
+        c2.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now() });
+        saveCeo(c2);
+        renderCeoLog();
+        if (exec) ceoRunInstant_(text || '사진 확인·정리');
       });
     });
   }
 
-  /* ---------- 👑 대장님방 모달 ---------- */
+  /* 말로 시킨 일을 버튼 없이 대표방에서 바로 처리 — action=instant(즉석 완료 또는 시트 대기) */
+  function ceoRunInstant_(content) {
+    var base = loadBridgeUrl();
+    if (!base) {
+      var lt = addTask(content, '핑크1', { pending: false });
+      ceoPushSys_('📋 작업실에 ' + (lt && lt.id ? lt.id + '(대기)' : '새 작업') + '으로 올렸어요 · 담당 핑크1');
+      renderCeoLog();
+      return;
+    }
+    var local = addTask(content, '핑크1', { pending: true });
+    var localKey = (local && local.id) || ('sys' + Date.now());
+    ceoPushSys_('⚡ 총괄 비서가 바로 처리 중… 잠시만 기다려 주세요', '', localKey);
+    renderCeoLog();
+    pendingPosts++;
+    bridgeAdd(base, { action: 'instant', content: content, target: '핑크1', note: '' }, { timeoutMs: 45000 }).then(function (res) {
+      pendingPosts--;
+      res = res || {};
+      var task = res.task || null;
+      var noTxt = res.taskId || (task && task.id) || '새 작업';
+      if (isInstantResult_(res)) {
+        applyInstantToLocalTask_(local ? local.id : null, res);
+        var title = res.title || '';
+        var link = res.driveUrl || ((task && safeHttps(task.link)) ? String(task.link).trim() : '') || extractHttps_(task && task.summary) || '';
+        updateCeoSys_(localKey, '⚡ 바로 완성해서 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)', link);
+        var c = loadCeo();
+        c.push({
+          type: 'pink1',
+          ts: Date.now(),
+          text: '다 됐어요, 대장님.' + (title ? ' 「' + title + '」 완성해서 드라이브에 올려 뒀어요.' : ' 작업을 끝내서 드라이브에 저장했어요.') + ' (' + noTxt + ' 완료)',
+          link: link
+        });
+        saveCeo(c);
+      } else {
+        updateCeoSys_(localKey, '📋 시트에 ' + noTxt + '(대기)로 올렸어요 · 핑크 1호가 맡아서 처리할게요' + (res.teamSummary ? ' · 3인 총괄 의견 첨부' : ''), '');
+      }
+      renderCeoLog();
+      renderAll();
+      bridgeLoad(false).then(function () { renderCeoLog(); renderCeoBrief(); });
+    }).catch(function (err) {
+      pendingPosts--;
+      if (local) {
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (state.tasks[i].id === local.id) {
+            state.tasks[i].pending = false;
+            state.tasks[i].note = '시트 등록 실패 · 이 화면에만 남음';
+            break;
+          }
+        }
+      }
+      updateCeoSys_(localKey, '⚠ 시트에 올리지 못했어요 — ' + bridgeErrorText(err), '');
+      renderCeoLog();
+      renderAll();
+      setNotice('구글 시트에 등록하지 못했어요. (' + bridgeErrorText(err) + ')');
+    });
+  }
+
   function openBoss() {
     var bd = $('bossBackdrop');
     if (!bd) return;
     if (boardOpen) closeBoard(false);
+    if (charOpen) closeChar(false);
     bossReturnFocus = document.activeElement;
-    renderBossRecent();
+    renderCeoBrief();
+    renderCeoLog();
     bd.hidden = false;
     bossOpen = true;
     document.body.classList.add('no-scroll');
@@ -4464,6 +5169,7 @@
     if (!bd || bd.hidden) return;
     bd.hidden = true;
     bossOpen = false;
+    ceoTyping = false;
     if (!charOpen && !boardOpen) document.body.classList.remove('no-scroll');
     if (restoreFocus && bossReturnFocus && typeof bossReturnFocus.focus === 'function') {
       bossReturnFocus.focus();
@@ -4668,6 +5374,11 @@
       node.appendChild(el('span', 'msg-txt', m.t));
       log.appendChild(node);
     });
+    if (charTyping && charTyping === who) {
+      var tp = el('div', 'msg them char-typing');
+      tp.appendChild(el('i')); tp.appendChild(el('i')); tp.appendChild(el('i'));
+      log.appendChild(tp);
+    }
     log.scrollTop = log.scrollHeight;
   }
 
@@ -5060,21 +5771,9 @@
     saveChat(who, list);
   }
 
-  /* ---------- 지시 저장·전달 ----------
-     `#charTalk` = 💬 말하기(대화): 작업실에 올리지 않고 채팅·말풍선 대화만.
-     `#charDirect` = 📋 작업실에 지시: 진짜 일을 작업실(브릿지 시 시트 '대기' 행)에 등록. */
+  /* ---------- 말로만 소통·지시 (v17) — 입력칸 하나로 대화·지시, 버튼 없이 자동 처리 ---------- */
   function saveDirect(target, msg) {
-    try {
-      localStorage.setItem(DIRECT_TARGET_KEY, target);
-      localStorage.setItem(DIRECT_MSG_KEY, msg);
-    } catch (err) {}
-  }
-
-  function warnHint(msg) {
-    var h = $('directHint');
-    var input = $('chatInput');
-    if (h) { h.classList.add('warn'); h.textContent = msg; }
-    if (input) input.focus();
+    try { localStorage.setItem(DIRECT_TARGET_KEY, target); localStorage.setItem(DIRECT_MSG_KEY, msg); } catch (err) {}
   }
 
   function resetHint() {
@@ -5082,8 +5781,8 @@
     if (h) { h.classList.remove('warn'); h.textContent = TALK_HINT_DEFAULT; }
   }
 
-  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · 자동 처리(말로 한 지시) 공용
-     브릿지가 연결돼 있으면 2단 고속 구조(v11) action=instant 로 보낸다:
+  /* 작업실(시트)에 실제로 올리기 — 회의실 자동 처리(말로 한 지시) 공용
+     브릿지가 연결돼 있으면 action=instant 로 보낸다:
        · 텍스트 생성만으로 끝나는 지시 → 저택에서 바로 완성해 드라이브에 저장(완료)
        · 실제 도구가 필요한 지시 → 시트에 ‘대기’로 등록해 핑크 1호·유미에게 넘김 */
   function pushTaskToWorkroom(text, cfg, updateChatAfter) {
@@ -5099,120 +5798,123 @@
     return t;
   }
 
-  /* 💬 말하기(대화): 작업실 등록 없이 실시간 대화만 (모달 채팅창 + 마당 말풍선) */
+  var charTyping = null;
+  var charAiSeq = 0;
+
+  /* 이 캐릭터와의 최근 대화를 Gemini history 로 */
+  function charHistory_(who) {
+    var list = loadChat(who), out = [];
+    for (var i = list.length - 1; i >= 0 && out.length < 10; i--) {
+      var m = list[i];
+      if (m.f !== 'me' && m.f !== 'you') continue;
+      var nm = m.f === 'me' ? '대장님' : ((m.who && CHAR[m.who]) ? CHAR[m.who].name : (CHAR[who] ? CHAR[who].name : ''));
+      var t = String(m.t || '').replace(/\s+/g, ' ').trim();
+      if (!nm || !t) continue;
+      out.unshift({ who: nm, text: t });
+    }
+    return out;
+  }
+
+  /* 말로 시킨 일을 캐릭터 창에서도 버튼 없이 자동 처리 */
+  function charAutoTask_(who, content) {
+    var cfg = CHAR[who];
+    if (!cfg) return;
+    var useBridge = !!loadBridgeUrl();
+    var t = addTask(content, cfg.target, { pending: useBridge });
+    var cur = loadChat(who);
+    var msg = useBridge
+      ? ('⚡ 저택에서 바로 처리할게요 · ' + (t && t.id ? t.id : '새 작업') + ' (담당 ' + cfg.target + ')')
+      : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : cfg.target));
+    cur.push({ f: 'you', t: msg, who: who });
+    saveChat(who, cur);
+    if (charOpen && charWho === who) renderChat();
+    if (useBridge && t) {
+      setNotice('저택에서 처리 중… (대상 ' + cfg.target + ')');
+      sendBridgeAdd({ action: 'instant', content: content, target: cfg.target, note: '' }, t.id);
+    } else if (t) {
+      setNotice('작업실에 ' + t.id + '(대기)으로 등록했어요 · 담당 ' + t.assignee);
+    }
+  }
+
+  /* 💬 말하기 — 입력칸 하나로 대화·지시 모두 (v17). 말로 시키면 버튼 없이 자동 처리 */
   function onTalkClick(e) {
     if (e && e.preventDefault) e.preventDefault();
     var cfg = CHAR[charWho];
     var input = $('chatInput');
     var text = input ? input.value.trim() : '';
-    if (!cfg || !text) {
-      if (cfg) warnHint('할 말을 먼저 위 입력창에 적어 주세요.');
-      return;
-    }
+    if (!cfg || !text) { if (cfg && input) input.focus(); return; }
     var who = charWho;
-    var exec = EXEC_RE.test(text);
-    var replies = [];
-    var summon = [];
-
+    var history = (who === 'boss') ? [] : charHistory_(who);
     var list = loadChat(who);
+    if (!list.length) list.push({ f: 'you', t: cfg.greet, who: who });
     list.push({ f: 'me', t: text });
     saveChat(who, list);
+    if (input) input.value = '';
+    resetHint();
+    var exec = EXEC_RE.test(text);
+    var bridgeUrl = loadBridgeUrl();
 
     if (who === 'boss') {
-      /* 대장님 모달(전체) → 핑크 1호 · 핑크 2호 · 유미 3명이 각자 대답 */
-      var lines = ALL_PETS.map(function (w) { return [w, talkReplyFor(w, text, exec)]; });
-      lines.forEach(function (r) {
-        appendChat(r[0], text, r[1], r[0]);   /* 각 캐릭터 개별 대화 기록에도 남김 */
-        replies.push(r);
-        summon.push(r[0]);
-      });
-    } else {
-      var line = talkReplyFor(who, text, exec);
-      replies.push([who, line]);
-      summon.push(who);
-      var friend = mentionedFriend(who, text);
-      if (!friend && !exec && Math.random() < 0.3) {
-        var pool = ALL_PETS.filter(function (w) { return w !== who; });
-        friend = pool[Math.floor(Math.random() * pool.length)];
-      }
-      if (friend) {
-        replies.push([friend, CHAR[friend].chime || talkReplyFor(friend, text, false)]);
-        summon.push(friend);
-      }
-    }
-
-    if (input) input.value = '';
-    directDraftWho = null;
-    saveDirect(cfg.target, '');
-    resetHint();
-
-    var chatKey = who;
-    relaySpeech(text, replies, {
-      summon: summon,
-      onReply: function (i, r) {
-        var cur = loadChat(chatKey);
-        cur.push({ f: 'you', t: r[1], who: r[0] });
-        saveChat(chatKey, cur);
-        if (charOpen && charWho === chatKey) renderChat();
-      }
-    });
-    if (exec) {
-      /* v16: 실행 요청은 확인 버튼 없이 바로 작업실로 — 브릿지면 action=instant(즉석 완료 또는 시트 대기) */
-      var viaBridge = !!loadBridgeUrl();
-      pushTaskToWorkroom(text, cfg, function (t) {
-        var cur = loadChat(chatKey);
-        var msg = viaBridge
-          ? ('⚡ 저택에서 바로 처리할게요 · ' + (t && t.id ? t.id : '새 작업') + ' (대상 ' + cfg.target + ')')
-          : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : cfg.target));
-        cur.push({ f: 'you', t: msg, who: chatKey });
-        saveChat(chatKey, cur);
-        if (charOpen && charWho === chatKey) renderChat();
+      /* 전체에게 말하기 (로컬 규칙) */
+      ALL_PETS.forEach(function (w) {
+        var cur = loadChat(who);
+        cur.push({ f: 'you', t: talkReplyFor(w, text, exec), who: w });
+        saveChat(who, cur);
       });
       renderChat();
-    } else {
-      /* 일반 대화: 대화 창을 닫아 마당에서 다가와 대답하는 말풍선을 바로 본다 */
-      closeChar(false);
-    }
-  }
-
-  /* 📋 작업실에 지시: 진짜 일을 작업실(브릿지 시 구글 시트 '대기')에 등록 */
-  function onDirectClick(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    var cfg = CHAR[charWho];
-    var input = $('chatInput');
-    var text = input ? input.value.trim() : '';
-    if (!cfg || !text) {
-      if (cfg) warnHint('작업실에 지시할 내용을 먼저 위 입력창에 적어 주세요.');
+      if (exec) charAutoTask_(who, text);
       return;
     }
-    var who = charWho;
-    saveDirect(cfg.target, text);
 
-    var replies, summon;
-    if (who === 'boss') {
-      var list = loadChat('boss');
-      list.push({ f: 'me', t: text });
-      ALL_PETS.forEach(function (w) {
-        list.push({ f: 'you', t: EXEC_LINE, who: w });
-        appendChat(w, text, EXEC_LINE, w);
+    if (bridgeUrl) {
+      var seq = ++charAiSeq;
+      charTyping = who;
+      renderChat();
+      bridgeChat(bridgeUrl, { action: 'chat', text: text, history: history, target: who, direct: false }).then(function (data) {
+        var turns = normAiTurns_(data);
+        var my = null;
+        for (var i = 0; i < turns.length; i++) { if (turns[i].who === who) { my = turns[i]; break; } }
+        if (!my && turns.length) my = turns[0];
+        var reply = my ? my.text : talkReplyFor(who, text, false);
+        var cur = loadChat(who);
+        cur.push({ f: 'you', t: reply, who: who });
+        saveChat(who, cur);
+        if (seq === charAiSeq) charTyping = null;
+        if (charOpen && charWho === who) renderChat();
+        if (data.shouldCreateTask === true) {
+          var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text;
+          charAutoTask_(who, taskText);
+        }
+      }).catch(function (err) {
+        if (seq !== charAiSeq) return;
+        charTyping = null;
+        var why = bridgeErrorText(err);
+        var cur2 = loadChat(who);
+        cur2.push({ f: 'you', t: talkReplyFor(who, text, exec), who: who });
+        saveChat(who, cur2);
+        if (charOpen && charWho === who) renderChat();
+        setNotice('AI 대답을 못 받아 기본 대답으로 답했어요. (' + why + ')');
+        if (exec) charAutoTask_(who, text);
       });
-      saveChat('boss', list);
-      replies = ALL_PETS.map(function (w) { return [w, EXEC_LINE]; });
-      summon = ALL_PETS.slice();
     } else {
-      appendChat(who, text, EXEC_LINE, who);
-      replies = [[who, EXEC_LINE]];
-      summon = [who];
+      charTyping = who;
+      renderChat();
+      setTimeout(function () {
+        charTyping = null;
+        var cur = loadChat(who);
+        cur.push({ f: 'you', t: talkReplyFor(who, text, exec), who: who });
+        var friend = mentionedFriend(who, text);
+        if (friend && !exec) cur.push({ f: 'you', t: (CHAR[friend].chime || talkReplyFor(friend, text, false)), who: friend });
+        saveChat(who, cur);
+        if (charOpen && charWho === who) renderChat();
+        if (exec) charAutoTask_(who, text);
+      }, 420);
     }
-    if (input) input.value = '';
-    resetHint();
-    directDraftWho = null;
-    closeChar(false);
-    pushTaskToWorkroom(text, cfg, null);
-    relaySpeech(text, replies, { summon: summon });
   }
 
   function openChar(who, pet) {
+    /* v17: 핑크 1호(총괄 비서)는 대표방 1:1 채팅방으로 열린다 */
+    if (who === 'pink1') { openBoss(); return; }
     var cfg = CHAR[who];
     var bd = $('charBackdrop');
     if (!cfg || !bd) return;
@@ -5223,7 +5925,6 @@
     var av = $('charAvatar'); if (av) av.src = cfg.avatar;
     var nm = $('charName'); if (nm) nm.textContent = cfg.sheetTitle || cfg.name;
     var rl = $('charRole'); if (rl) rl.textContent = cfg.role;
-    var tg = $('charTarget'); if (tg) tg.textContent = '대화 상대 · ' + cfg.target;
     var input = $('chatInput');
     if (input) {
       input.placeholder = cfg.placeholder;
@@ -6940,27 +7641,46 @@
     }
     var chatInput = $('chatInput');
     if (chatInput) {
-      /* 타이핑할 때마다 즉시 대상·내용을 저장 → Enter/버튼 탭 즉시 반영 */
-      chatInput.addEventListener('input', function () {
-        directDraftWho = charWho;
-        var cfg = CHAR[charWho];
-        if (cfg) saveDirect(cfg.target, chatInput.value.trim());
-        var h = $('directHint');
-        if (h && h.classList.contains('warn')) resetHint();
-      });
+      chatInput.addEventListener('input', function () { resetHint(); });
       chatInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.isComposing) {
           e.preventDefault();
-          /* Enter = 💬 말하기(대화) — 작업실에는 올리지 않는다 */
+          /* Enter = 보내기 (입력칸 하나로 대화·지시) */
           var talk = $('charTalk');
           if (talk && typeof talk.click === 'function') talk.click();
         }
       });
     }
-    var talkBtn = $('charTalk');
-    if (talkBtn) talkBtn.addEventListener('click', onTalkClick);
-    var direct = $('charDirect');
-    if (direct) direct.addEventListener('click', onDirectClick);
+    var charForm = $('charForm');
+    if (charForm) charForm.addEventListener('submit', function (e) { e.preventDefault(); onTalkClick(e); });
+
+    /* 👑 대표방 (v17) — 핑크 1호 총괄 비서 1:1 피클 기본 채팅 */
+    var ceoBriefBtn = $('ceoBrief');
+    if (ceoBriefBtn) ceoBriefBtn.addEventListener('click', function () { closeBoss(false); goRoom('storage'); });
+    var ceoForm = $('ceoForm');
+    if (ceoForm) ceoForm.addEventListener('submit', function (e) { e.preventDefault(); sendCeoMessage(); });
+    var ceoInput = $('ceoInput');
+    if (ceoInput) {
+      ceoInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendCeoMessage(); }
+      });
+    }
+    var ceoPhotoBtn = $('ceoPhotoBtn');
+    if (ceoPhotoBtn) ceoPhotoBtn.addEventListener('click', function () { var i = $('ceoPhotoInput'); if (i) { i.value = ''; i.click(); } });
+    var ceoPhotoInput = $('ceoPhotoInput');
+    if (ceoPhotoInput) ceoPhotoInput.addEventListener('change', function () { onCeoPhotoPicked(ceoPhotoInput); });
+    var ceoPhotoClear = $('ceoPhotoClear');
+    if (ceoPhotoClear) ceoPhotoClear.addEventListener('click', function () { setCeoPhoto(null); });
+
+    /* 📁 자료실 필터 (전체 / 완료 / 진행·대기) */
+    each(document.querySelectorAll('#arcChips [data-arc-filter]'), function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.arcFilter;
+        if (ARC_STATUS_GROUPS.indexOf(k) < 0) return;
+        arcFilter = k;
+        renderArchive();
+      });
+    });
 
     /* 📋 작전 회의실 — 4인 단톡방 (지목 · 전송) */
     each(document.querySelectorAll('[data-meet-pick]'), function (b) {
@@ -7038,7 +7758,7 @@
     var ycRoomBtn = $('ycRoomBtn');
     if (ycRoomBtn) ycRoomBtn.addEventListener('click', function () { closeYardPop(); goRoom('meeting'); });
 
-    /* 📊 AI 팀 보드 (v16) — 열기/닫기 · 카드 탭 → 1:1 대화·지시 / 새 지시 → 대장님방 */
+    /* 📊 AI 팀 보드 (v16) — 열기/닫기 · 카드 탭 → 1:1 대화 / ＋ 카드 → 대표방(핑크 1호 총괄 비서) */
     each(document.querySelectorAll('[data-board-open]'), function (b) {
       b.addEventListener('click', openBoard);
     });
@@ -7078,11 +7798,6 @@
         if (charOpen) closeChar(false);
         openChar(who, petByWho(who));
       });
-    });
-
-    /* 새 지시 -> 로컬 작업실에 등록 */
-    each(document.querySelectorAll('[data-add-task]'), function (b) {
-      b.addEventListener('click', addDraftTask);
     });
 
     /* 시트·드라이브 주소 저장/지우기 */
@@ -7238,35 +7953,6 @@
     window.addEventListener('orientationchange', function () { setTimeout(measurePets, 220); });
   }
 
-  function addDraftTask() {
-    var inputs = document.querySelectorAll('[data-draft]');
-    var title = '', bodyText = '';
-    each(inputs, function (inp) {
-      if (inp.dataset.draft === 'title' && inp.value.trim()) title = inp.value.trim();
-      if (inp.dataset.draft === 'body' && inp.value.trim()) bodyText = inp.value.trim();
-    });
-    if (!title && !bodyText) {
-      setNotice('제목이나 내용을 먼저 적어 주세요.');
-      var first = document.querySelector('[data-draft="title"]');
-      if (first) first.focus();
-      return;
-    }
-    var content = title && bodyText ? (title + '\n' + bodyText) : (title || bodyText);
-    var useBridge = !!loadBridgeUrl();
-    var t = addTask(content, '', { pending: useBridge });
-    try {
-      localStorage.removeItem(DRAFT_TITLE);
-      localStorage.removeItem(DRAFT_BODY);
-    } catch (e) {}
-    each(inputs, function (inp) { inp.value = ''; });
-    if (useBridge) {
-      setNotice('구글 시트에 올리는 중…');
-      sendBridgeAdd({ action: 'add', content: content, target: '', note: '' }, t ? t.id : null);
-    } else if (t) {
-      setNotice('작업실에 ' + t.id + '(대기)으로 등록했어요.');
-    }
-  }
-
   function flashHint(id, text) {
     var h = $(id);
     if (!h) return;
@@ -7278,7 +7964,6 @@
 
   function boot() {
     var viaBridgeLink = applyBridgeHash();
-    initDrafts();
     bindStatic();
     initPets();
     setLamp('pink2', 'relay');
