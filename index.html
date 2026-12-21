@@ -2009,6 +2009,7 @@
   .tb-pink2 .tb-name { color: #1D4ED8; }
   .tb-yumi  .tb-name { color: #7E22CE; }
   .tb-role { font-size: 10.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-id .tb-state { font-size: 11px; line-height: 1.25; }
   .tb-task {
     flex: 1 1 auto; font-size: 12.5px; font-weight: 600; line-height: 1.42; color: var(--text);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -2646,7 +2647,7 @@
   var ALL_PETS = ['pink1', 'pink2', 'yumi'];
   var EXEC_LINE = '네, 바로 작업실에서 진행할게요!';
   var TALK_HINT_DEFAULT = '💬 말하기(대화)로 “~해줘”처럼 일을 시키면 버튼 없이 작업실에 자동으로 올라가요. 📋 작업실에 지시는 바로 등록해요.';
-  /* 대화 중 '작업해/진행해/처리해/만들어/해줘/다듬어줘/바꿔줘' 같은 실행 요청 감지 → [이 내용 작업실로 올리기] 퀵 버튼 */
+  /* 대화 중 '작업해/진행해/처리해/만들어/해줘/다듬어줘/바꿔줘' 같은 실행 요청 감지 → v16: 칩 없이 자동으로 작업실에 올린다(대화 탭의 팁 문구용) 퀵 버튼 */
   var EXEC_RE = /(작업해|진행해|처리해|만들어|해\s?줘|해\s?주세요|실행해|수정해|고쳐|다듬|바꿔|정리해|등록해|올려\s?줘|올려\s?주세요|시작해|[어아여워써]줘)/;
   var RELAY_BOSS_MS = 5000;        /* 대장님 말풍선 유지 (5초) */
   var RELAY_REPLY_START_MS = 500;  /* 첫 대답까지 지연 */
@@ -3488,7 +3489,7 @@
       var card = el('button', 'tb-card tb-' + x.key);
       card.type = 'button';
       card.setAttribute('data-board-char', x.key);
-      card.setAttribute('aria-label', x.name + ' — ' + x.stateTxt + (x.cur ? ', ' + boardTaskText_(x.cur) : '') + '. 눌러서 1:1 대화·지시 열기');
+      card.setAttribute('aria-label', x.name + ' (' + x.role + ') — ' + x.stateTxt + (x.cur ? ', ' + boardTaskText_(x.cur) : '') + '. 눌러서 1:1 대화·지시 열기');
 
       var top = el('span', 'tb-top');
       var ico = el('span', 'tb-ico');
@@ -3502,19 +3503,22 @@
       top.appendChild(ico);
       var idb = el('span', 'tb-id');
       idb.appendChild(el('span', 'tb-name', x.name));
-      idb.appendChild(el('span', 'tb-role', x.role));
+      var st = el('span', 'tb-state', x.stateTxt);
+      st.setAttribute('data-led', x.led);
+      idb.appendChild(st);
       top.appendChild(idb);
       card.appendChild(top);
 
       card.appendChild(el('span', 'tb-task', x.cur ? boardTaskText_(x.cur) : '아직 맡은 작업이 없어요. 눌러서 지시해 보세요.'));
 
       var meta = el('span', 'tb-meta');
-      var st = el('span', 'tb-state', x.stateTxt);
-      st.setAttribute('data-led', x.led);
-      meta.appendChild(st);
-      if (x.cur && x.cur.id) meta.appendChild(document.createTextNode(' · ' + x.cur.id));
-      var ttxt = boardShortTime_(x.cur);
-      if (ttxt) meta.appendChild(document.createTextNode(' · ' + ttxt));
+      if (x.cur) {
+        if (x.cur.id) meta.appendChild(document.createTextNode(String(x.cur.id)));
+        var ttxt = boardShortTime_(x.cur);
+        if (ttxt) meta.appendChild(document.createTextNode((x.cur.id ? ' · ' : '') + ttxt));
+      } else {
+        meta.appendChild(document.createTextNode(x.role));
+      }
       card.appendChild(meta);
 
       grid.appendChild(card);
@@ -5078,7 +5082,7 @@
     if (h) { h.classList.remove('warn'); h.textContent = TALK_HINT_DEFAULT; }
   }
 
-  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · [이 내용 작업실로 올리기] 공용
+  /* 작업실(시트)에 실제로 올리기 — 📋 작업실에 지시 · 자동 처리(말로 한 지시) 공용
      브릿지가 연결돼 있으면 2단 고속 구조(v11) action=instant 로 보낸다:
        · 텍스트 생성만으로 끝나는 지시 → 저택에서 바로 완성해 드라이브에 저장(완료)
        · 실제 도구가 필요한 지시 → 시트에 ‘대기’로 등록해 핑크 1호·유미에게 넘김 */
@@ -5260,7 +5264,7 @@
   /* ============================================================
      📋 작전 회의실 — 4인 단톡방 (핑크 1호 · 핑크 2호 · 유미 · 대장님)
      - 대장님이 한 줄 보내면 셋이 0.4~0.8초 간격으로 차례로 회의하듯 답장
-     - 지시(작업해/진행해/만들어/해줘…)면 답장 아래 [이 내용 작업으로 확정] 칩
+     - v16: 작업지시 확정 버튼(칩) 없음 — AI가 지시로 판단하면 바로 자동 처리
      ============================================================ */
   var MEET_KEY = 'pinkyumi2_meeting_chat_v1';
   var MEET_ORDER = ['pink1', 'pink2', 'yumi'];
