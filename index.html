@@ -2183,8 +2183,7 @@
   .arc-stat span { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
   .arc-stat.arc-done b { color: var(--done-fg); }
   .arc-stat.arc-active b { color: var(--wait-fg); }
-  .arc-chips { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
-  .arc-chips::-webkit-scrollbar { display: none; }
+  .arc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px; }
   .arc-chip {
     flex: none; display: inline-flex; align-items: center; gap: 5px;
     min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px;
