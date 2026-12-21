@@ -540,29 +540,6 @@
     color: var(--text);
     white-space: nowrap;
   }
-  .yc-task-chip {
-    flex: 0 1 auto;
-    min-width: 0;
-    height: 26px;
-    padding: 0 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(214, 158, 12, .65);
-    background: rgba(255, 238, 170, .94);
-    color: #5A3E00;
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    animation: chipPop 220ms cubic-bezier(.2, .9, .3, 1.2);
-  }
-  .yc-task-chip:active { transform: scale(.95); }
-  .yc-task-chip.done { border-color: rgba(34, 160, 90, .55); background: rgba(214, 246, 226, .95); color: #125B36; cursor: default; }
-  @keyframes chipPop { from { transform: scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
   .yc-live {
     flex: none;
     margin-left: auto;
@@ -752,7 +729,7 @@
     .yc-call { border-color: rgba(34, 197, 94, .55); background: rgba(255, 255, 255, .10); color: #86EFAC; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .yc-mic[aria-pressed="true"], .yc-pop-sheet, .yc-task-chip, .yb, .yb-in { animation: none !important; transition: none !important; }
+    .yc-mic[aria-pressed="true"], .yc-pop-sheet, .yb, .yb-in { animation: none !important; transition: none !important; }
   }
 
   /* ============================================================
@@ -1412,7 +1389,7 @@
     left: calc(var(--u) * 3);
     right: calc(var(--u) * 3);
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     gap: calc(var(--u) * 1.1);
   }
   .yard-link {
@@ -1441,6 +1418,8 @@
   }
   .yard-link .yl-txt { overflow: hidden; text-overflow: ellipsis; }
   .yard-link:active { transform: scale(.97); }
+  /* v16: 마당 상단 4번째 칸 — AI 팀 보드 열기 (기존 3인 직통 버튼과 같은 유리 알약) */
+  .yard-link-board { padding: 0 calc(var(--u) * 1.8); font-weight: 800; letter-spacing: -0.01em; }
 
   /* 방 안 유미 상태 로그 (멤버방) */
   .p-status {
@@ -1844,18 +1823,8 @@
     font-size: 11.5px; font-weight: 600; color: var(--quiet);
     text-align: center;
   }
-  .mt-action { align-self: flex-start; margin: -1px 0 4px 42px; }
-  .mt-confirm {
-    display: inline-flex; align-items: center; gap: 5px;
-    min-height: 32px; padding: 0 12px;
-    border: 1.5px solid var(--key); border-radius: 999px;
-    background: var(--card); color: var(--text);
-    font: inherit; font-size: 12px; font-weight: 800; line-height: 1.2;
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-    transition: transform 120ms ease-out;
-  }
-  .mt-confirm:active { transform: scale(.96); }
-  .mt-confirm.done { border-color: transparent; background: #DCFCE7; color: #166534; cursor: default; }
+  .mt-sys a { color: #1D4ED8; font-weight: 800; text-decoration: none; }
+  .mt-sys a:active { text-decoration: underline; }
   .mt-typing-row { display: inline-flex; align-items: center; gap: 4px; padding: 11px 13px; }
   .mt-typing-row i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); animation: mtDot 900ms ease-in-out infinite; }
   .mt-typing-row i:nth-child(2) { animation-delay: 150ms; }
@@ -1961,7 +1930,7 @@
   @media (prefers-color-scheme: dark) {
     .mt-row.me .mt-bubble, .mt-send { background: #E6CF00; color: #171400; }
     .mt-sys { background: rgba(255, 255, 255, .1); }
-    .mt-confirm.done { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+    .mt-sys a { color: #93C5FD; }
     .mt-face.picked { background: rgba(245, 183, 46, .2); }
     .mt-bar .mt-bar-fill, .mt-bar { border-color: var(--fill-2); }
     .mt-pick-bar { background: rgba(245, 183, 46, .2); }
@@ -1984,11 +1953,103 @@
     .mt-tasks-short { display: inline; }
     .mt-org-rest { display: none; }
   }
+  /* ============================================================
+     📊 AI 팀 보드 (v16) — 저택2 멤버 3인의 현재 맡은 일 카드 시트
+     ============================================================ */
+  .board-sheet { max-width: 460px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tb-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .tb-head-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .tb-refresh {
+    flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--text); display: grid; place-items: center;
+    cursor: pointer; transition: transform 120ms ease-out;
+  }
+  .tb-refresh:active { transform: scale(.94); }
+  .tb-refresh[disabled] { opacity: .6; }
+  .tb-refresh .glyph { width: 19px; height: 19px; }
+  .tb-refresh.busy .glyph { animation: spin 900ms linear infinite; }
+  .tb-sub { margin: 2px 2px 0; font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+  .tb-sub b { color: var(--text); font-weight: 800; }
+  .tb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .tb-card {
+    position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 7px;
+    min-width: 0; min-height: 124px; padding: 12px 12px 11px;
+    border: 1px solid transparent; border-radius: 18px;
+    font: inherit; color: var(--text); text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out;
+  }
+  .tb-card:active { transform: scale(.97); }
+  .tb-card:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+  .tb-card.tb-pink1 { background: #FFF0DE; border-color: #FFE1C2; }
+  .tb-card.tb-pink2 { background: #EAF3FF; border-color: #D4E5FF; }
+  .tb-card.tb-yumi  { background: #F4ECFF; border-color: #E4D5FF; }
+  .tb-card.tb-none {
+    background: var(--fill); border-color: var(--fill-2); border-style: dashed;
+    align-items: center; justify-content: center; text-align: center; gap: 3px;
+  }
+  .tb-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .tb-ico {
+    position: relative; flex: none; width: 52px; height: 52px; border-radius: 15px;
+    background: rgba(255, 255, 255, .88); box-shadow: 0 1px 4px rgba(15, 23, 42, .12);
+    display: grid; place-items: center;
+  }
+  .tb-ico img { display: block; width: 46px; height: 46px; object-fit: contain; }
+  .tb-dot {
+    position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 50%;
+    border: 2.5px solid #FFFFFF; background: #A3AAB4; box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+  }
+  .tb-dot[data-led="on"] { background: #22C55E; }
+  .tb-dot[data-led="relay"] { background: #F5B72E; }
+  .tb-dot[data-led="ext"] { background: #A3AAB4; }
+  .tb-id { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .tb-name { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-pink1 .tb-name { color: #A24F08; }
+  .tb-pink2 .tb-name { color: #1D4ED8; }
+  .tb-yumi  .tb-name { color: #7E22CE; }
+  .tb-role { font-size: 10.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-task {
+    flex: 1 1 auto; font-size: 12.5px; font-weight: 600; line-height: 1.42; color: var(--text);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .tb-meta {
+    display: flex; align-items: center; gap: 4px; min-width: 0;
+    font-size: 10.5px; font-weight: 700; color: var(--quiet);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tb-state { font-weight: 800; }
+  .tb-state[data-led="on"] { color: #15803D; }
+  .tb-state[data-led="relay"] { color: #B45309; }
+  .tb-state[data-led="ext"] { color: var(--quiet); }
+  .tb-plus { font-size: 24px; line-height: 1; font-weight: 700; color: var(--quiet); }
+  .tb-none-t { font-size: 13px; font-weight: 800; }
+  .tb-none-s { font-size: 11px; font-weight: 600; color: var(--quiet); }
+  .tb-legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px;
+    margin: 12px 2px 0; font-size: 11px; font-weight: 600; color: var(--quiet); line-height: 1.5;
+  }
+  .tb-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -0.5px; }
+  .tb-legend .lg-on { background: #22C55E; }
+  .tb-legend .lg-relay { background: #F5B72E; }
+  .tb-legend .lg-ext { background: #A3AAB4; }
+  @media (prefers-color-scheme: dark) {
+    .tb-card.tb-pink1 { background: rgba(245, 158, 66, .16); border-color: rgba(245, 158, 66, .32); }
+    .tb-card.tb-pink2 { background: rgba(96, 150, 255, .16); border-color: rgba(96, 150, 255, .32); }
+    .tb-card.tb-yumi  { background: rgba(168, 112, 255, .16); border-color: rgba(168, 112, 255, .32); }
+    .tb-dot { border-color: #1B1D22; }
+    .tb-pink1 .tb-name { color: #FFC284; }
+    .tb-pink2 .tb-name { color: #A8C8FF; }
+    .tb-yumi  .tb-name { color: #D9B8FF; }
+    .tb-state[data-led="on"] { color: #86EFAC; }
+    .tb-state[data-led="relay"] { color: #FCD34D; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
-    .pet-bob, .view.enter, .refresh-btn.busy .glyph { animation: none !important; }
+    .pet-bob, .view.enter, .refresh-btn.busy .glyph, .tb-refresh.busy .glyph { animation: none !important; }
     .mt-typing-row i, .mt-seat.typing .mt-ava { animation: none !important; }
-    .task-top .chev, .yb, .yb-in, .pet-art, .toast, .spot, .spot::after { transition: none; }
+    .task-top .chev, .yb, .yb-in, .pet-art, .toast, .spot, .spot::after, .tb-card, .tb-refresh { transition: none; }
     .sheet, .sheet-backdrop, .sheet-close, .ghost-btn { animation: none !important; }
   }
 </style>
@@ -2050,8 +2111,8 @@
         <span class="pill"><span class="pill-emoji" aria-hidden="true">🛋️</span><span>3인 멤버방</span></span>
       </button>
 
-      <!-- 마당 빠른 연결: 3인 직통 (우편함 대기 없이) -->
-      <nav class="yard-links" aria-label="3인 직통 연결">
+      <!-- 마당 빠른 연결: 3인 직통 (우편함 대기 없이) + AI 팀 보드 -->
+      <nav class="yard-links" aria-label="마당 상단 바로가기 — 3인 직통 연결과 AI 팀 보드">
         <button type="button" class="yard-link" data-open-char="pink1" title="핑크 1호 · 탭하면 대화·지시 창이 열려요" aria-label="핑크 1호 — 탭하면 대화·지시 창이 열림">
           <span class="lamp-dot" data-lamp="pink1" data-led="check" aria-hidden="true"></span>
           <span class="yl-txt">핑크 1호</span>
@@ -2064,6 +2125,10 @@
           <span class="lamp-dot" data-lamp="yumi" data-led="ext" aria-hidden="true"></span>
           <span class="yl-txt">유미 직통 ↗</span>
         </a>
+        <button type="button" class="yard-link yard-link-board" id="yardBoardBtn" data-board-open aria-haspopup="dialog" title="AI 팀 보드 · 3인 현재 맡은 일" aria-label="AI 팀 보드 열기 — 핑크 1호 · 핑크 2호 · 유미 현재 맡은 일">
+          <span aria-hidden="true">📊</span>
+          <span class="yl-txt">팀 보드</span>
+        </button>
       </nav>
 
       <!-- 마당 캐릭터 (걷기 4컷 프레임 교체 / 핑크 1호·2호·유미는 터치하면 개별 대화·지시 시트, 끌면 이동) -->
@@ -2112,7 +2177,6 @@
       <h2 class="yc-pop-title" id="ycPopTitle">💬 마당 단톡방</h2>
       <div class="yc-bar-head">
         <span class="yc-bar-label" aria-hidden="true">💬 마당</span>
-        <button type="button" class="yc-task-chip" id="ycTaskChip" hidden>📋 시트로 바로 보내기</button>
         <span class="yc-live" id="ycLive" data-state="local" title="AI 실시간 대화 연결 상태">로컬 모드</span>
         <button type="button" class="yc-room-btn" id="ycRoomBtn" title="작전 회의실 전체 화면(전체 대화·작업 목록) 열기">📋 회의실</button>
         <button type="button" class="yc-pop-close" id="ycPopClose" aria-label="입력창 닫기">✕</button>
@@ -2476,7 +2540,7 @@
     <input class="f-input chat-input" id="chatInput" type="text" placeholder="할 말을 적어 주세요 (Enter = 말하기)" autocomplete="off" enterkeyhint="send" aria-label="할 말·지시 입력">
 
     <div class="direct-box">
-      <p class="direct-hint" id="directHint">💬 말하기(대화)는 작업실에 올리지 않고 바로 이야기해요. 📋 작업실에 지시는 진짜 일을 작업실(시트)에 등록해요.</p>
+      <p class="direct-hint" id="directHint">💬 말하기(대화)로 “~해줘”처럼 일을 시키면 버튼 없이 작업실에 자동으로 올라가요. 📋 작업실에 지시는 바로 등록해요.</p>
       <div class="char-actions">
         <button type="button" class="key-btn" id="charTalk">
           <span aria-hidden="true">💬</span>
@@ -2511,6 +2575,32 @@
       </div>
       <p class="quick-legend">전구 안내: 핑크 1호 초록=온라인·빨강=오프라인 / 핑크 2호 노랑=대기·중계 가능 / 유미 초록=시트 실시간 연동 확인, 노랑=시트 연결됨(활동 기록 대기), 회색=외부 링크(브릿지 미연결), 빨강=시트 연결 오류 — 유미 초록은 시트에 유미 보고가 있거나 AI 실시간 대답이 확인될 때만 켜져요. 작업실과 대화 기록은 이 기기 브라우저(localStorage)에 저장돼요.</p>
     </div>
+  </div>
+</div>
+
+<!-- ===================== 📊 AI 팀 보드 (v16) ===================== -->
+<div class="sheet-backdrop" id="boardBackdrop" hidden>
+  <div class="sheet board-sheet" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="tb-head">
+      <h2 class="tb-title" id="boardTitle"><span aria-hidden="true">📊</span> AI 팀 보드</h2>
+      <div class="tb-head-right">
+        <button type="button" class="tb-refresh js-refresh" aria-label="시트에서 새로고침">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+        </button>
+        <button type="button" class="sheet-close" data-board-close aria-label="AI 팀 보드 닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+    </div>
+    <p class="tb-sub" id="boardSub" aria-live="polite">불러오는 중…</p>
+    <div class="tb-grid" id="boardGrid" aria-label="저택2 멤버 3인 현재 맡은 일"></div>
+    <p class="tb-legend">
+      <span><i class="lg-on"></i>진행중 · 최근 30분 활동</span>
+      <span><i class="lg-relay"></i>대기 · 확인 중</span>
+      <span><i class="lg-ext"></i>휴식 · 활동 기록 없음</span>
+      <span>시트 ‘핑크유미2’ 기준 · 카드를 누르면 1:1 대화·지시로 이어져요</span>
+    </p>
   </div>
 </div>
 
@@ -2555,7 +2645,7 @@
   var CODE_URL = 'apps-script/Code.gs';
   var ALL_PETS = ['pink1', 'pink2', 'yumi'];
   var EXEC_LINE = '네, 바로 작업실에서 진행할게요!';
-  var TALK_HINT_DEFAULT = '💬 말하기(대화)는 작업실에 올리지 않고 바로 이야기해요. 📋 작업실에 지시는 진짜 일을 작업실(시트)에 등록해요.';
+  var TALK_HINT_DEFAULT = '💬 말하기(대화)로 “~해줘”처럼 일을 시키면 버튼 없이 작업실에 자동으로 올라가요. 📋 작업실에 지시는 바로 등록해요.';
   /* 대화 중 '작업해/진행해/처리해/만들어/해줘/다듬어줘/바꿔줘' 같은 실행 요청 감지 → [이 내용 작업실로 올리기] 퀵 버튼 */
   var EXEC_RE = /(작업해|진행해|처리해|만들어|해\s?줘|해\s?주세요|실행해|수정해|고쳐|다듬|바꿔|정리해|등록해|올려\s?줘|올려\s?주세요|시작해|[어아여워써]줘)/;
   var RELAY_BOSS_MS = 5000;        /* 대장님 말풍선 유지 (5초) */
@@ -2577,12 +2667,14 @@
   var lastAutoRefresh = 0;
   var bossOpen = false;
   var bossReturnFocus = null;
+  var boardOpen = false;
+  var boardReturnFocus = null;
   var charOpen = false;
   var charWho = null;
   var charReturnFocus = null;
   var bridge = {
     url: '', connected: false, loading: false, stale: false, error: '',
-    lastSync: 0, lastAttempt: 0, sheet: null, root: null, rootFiles: [], folders: [], warnings: []
+    lastSync: 0, lastAttempt: 0, serverTs: '', sheet: null, root: null, rootFiles: [], folders: [], warnings: []
   };
   var pendingPosts = 0;
   var bridgeQuietUntil = 0;
@@ -2629,6 +2721,7 @@
     if (ROOM_IDS.indexOf(id) < 0) id = 'mansion';
     currentView = id;
     if (id !== 'mansion' && bossOpen) closeBoss(false);
+    if (id !== 'mansion' && boardOpen) closeBoard(false);
     if (id !== 'mansion' && charOpen) closeChar(false);
     if (id !== 'storage' && codeOpen) closeCodeModal(false);
     if (id !== 'mansion' && typeof clearRelay === 'function') clearRelay();
@@ -2827,6 +2920,7 @@
     renderTasks();
     renderFolders();
     renderBossRecent();
+    if (boardOpen) renderTeamBoard();
   }
 
   function updateStats() {
@@ -3284,6 +3378,185 @@
     updateYumiStatus();
   }
 
+  /* ============================================================
+     📊 AI 팀 보드 (v16) — 저택2 멤버 3인(핑크 1호 · 핑크 2호 · 유미)의
+     현재 맡은 일을 시트 ‘핑크유미2’ 실제 기록으로만 보여 준다.
+     - 진행중 → 대기 → 최근 완료 순으로 대표 작업 1건을 고른다.
+     - 상태 점: 초록=진행중 또는 30분 내 활동, 노랑=대기·확인 필요,
+       회색=휴식·활동 기록 없음 (근거 없는 초록불 없음)
+     ============================================================ */
+  var BOARD_MEMBERS = [
+    { key: 'pink1', name: '핑크 1호', role: '총괄·실행 리드', assignee: '핑크1', img: 'char_pink1.png' },
+    { key: 'pink2', name: '핑크 2호', role: '조사·초안·검증', assignee: '핑크2', img: 'char_pink2.png' },
+    { key: 'yumi',  name: '유미',     role: '기획·구조·리스크', assignee: '유미',  img: 'char_yumi.png' }
+  ];
+  var BOARD_ACTIVE_MS = 30 * 60 * 1000;   /* ‘최근 30분 내 활동’ 기준 */
+
+  function boardTaskText_(t) {
+    var s = String((t && t.task) || '').trim();
+    var stripped = s.replace(/^(\[[^\]]{1,28}\]\s*)+/, '').trim();
+    return stripped || s || String((t && t.summary) || '').trim();
+  }
+
+  function boardShortTime_(t) {
+    var ms = parseStampMs((t && t.completedAt) || (t && t.createdAt));
+    if (!ms) return '';
+    var d = new Date(ms);
+    return p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+
+  function boardStamp_() {
+    var ms = parseStampMs(bridge.serverTs) || Number(bridge.lastSync) || 0;
+    return ms;
+  }
+
+  function boardNowText_() {
+    var d = new Date(boardStamp_() || Date.now());
+    var h = d.getHours();
+    var ap = h < 12 ? '오전' : '오후';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ap + ' ' + h12 + ':' + p2(d.getMinutes());
+  }
+
+  function boardLatestByStatus_(list, statuses) {
+    var best = null, bestMs = 0, bestNum = -1;
+    list.forEach(function (t) {
+      if (statuses.indexOf(String(t.status || '').trim()) < 0) return;
+      var ms = parseStampMs(t.completedAt) || parseStampMs(t.createdAt) || 0;
+      var n = taskNumOf_(t); if (isNaN(n)) n = -1;
+      if (!best || ms > bestMs || (ms === bestMs && n > bestNum)) { best = t; bestMs = ms; bestNum = n; }
+    });
+    return best;
+  }
+
+  function boardMemberState_(m) {
+    var mine = (state.tasks || []).filter(function (t) { return normAssignee_(t.assignee) === m.assignee; });
+    var doing = boardLatestByStatus_(mine, ['진행중', '처리중']);
+    var need  = boardLatestByStatus_(mine, ['확인필요']);
+    var wait  = boardLatestByStatus_(mine, ['대기']);
+    var done  = boardLatestByStatus_(mine, ['완료']);
+    var now = Date.now();
+    /* 활동 시각: 이 멤버에게 배정된 작업의 등록·완료 시각 (+ 유미는 시트에 남긴 유미 보고 시각) */
+    var lastAct = 0;
+    mine.forEach(function (t) {
+      var a = parseStampMs(t.completedAt), b = parseStampMs(t.createdAt);
+      if (a > lastAct) lastAct = a;
+      if (b > lastAct) lastAct = b;
+    });
+    if (m.key === 'yumi') {
+      var rep = latestYumiSheetReport();
+      if (rep && rep.ms > lastAct) lastAct = rep.ms;
+    }
+    var doneMs = done ? (parseStampMs(done.completedAt) || parseStampMs(done.createdAt) || 0) : 0;
+    var cur = null, led = 'ext', stateTxt = '맡은 일 없음';
+    if (doing) {
+      cur = doing; led = 'on'; stateTxt = '진행중';
+    } else if (done && doneMs && (now - doneMs) <= BOARD_ACTIVE_MS) {
+      cur = done; led = 'on'; stateTxt = '최근 활동';
+    } else if (need) {
+      cur = need; led = 'relay'; stateTxt = '확인 필요';
+    } else if (wait) {
+      cur = wait; led = 'relay'; stateTxt = '대기 중';
+    } else if (done) {
+      cur = done; led = 'ext'; stateTxt = '휴식 중';
+    }
+    return { key: m.key, name: m.name, role: m.role, img: m.img, cur: cur, led: led, stateTxt: stateTxt, lastAct: lastAct };
+  }
+
+  function renderTeamBoard() {
+    var grid = $('boardGrid'), sub = $('boardSub');
+    if (!grid) return;
+    var url = loadBridgeUrl();
+    var members = BOARD_MEMBERS.map(boardMemberState_);
+    var working = members.filter(function (x) { return x.led === 'on'; }).length;
+
+    if (sub) {
+      sub.textContent = '';
+      sub.appendChild(el('b', '', working + '명 일하는 중'));
+      var when = boardNowText_();
+      var tail;
+      if (!url) tail = ' · 이 기기 기록 기준 ' + when;
+      else if (bridge.connected) tail = ' · 기준 ' + when;
+      else if (bridge.stale) tail = ' · 오프라인 캐시 기준 ' + when;
+      else if (bridge.loading) tail = ' · 시트 확인 중…';
+      else tail = ' · 시트 연결 오류 (' + bridgeErrorText(bridge.error) + ')';
+      sub.appendChild(document.createTextNode(tail));
+    }
+
+    grid.textContent = '';
+    members.forEach(function (x) {
+      var card = el('button', 'tb-card tb-' + x.key);
+      card.type = 'button';
+      card.setAttribute('data-board-char', x.key);
+      card.setAttribute('aria-label', x.name + ' — ' + x.stateTxt + (x.cur ? ', ' + boardTaskText_(x.cur) : '') + '. 눌러서 1:1 대화·지시 열기');
+
+      var top = el('span', 'tb-top');
+      var ico = el('span', 'tb-ico');
+      var img = document.createElement('img');
+      img.src = x.img; img.alt = ''; img.draggable = false;
+      ico.appendChild(img);
+      var dot = el('span', 'tb-dot');
+      dot.setAttribute('data-led', x.led);
+      dot.setAttribute('aria-hidden', 'true');
+      ico.appendChild(dot);
+      top.appendChild(ico);
+      var idb = el('span', 'tb-id');
+      idb.appendChild(el('span', 'tb-name', x.name));
+      idb.appendChild(el('span', 'tb-role', x.role));
+      top.appendChild(idb);
+      card.appendChild(top);
+
+      card.appendChild(el('span', 'tb-task', x.cur ? boardTaskText_(x.cur) : '아직 맡은 작업이 없어요. 눌러서 지시해 보세요.'));
+
+      var meta = el('span', 'tb-meta');
+      var st = el('span', 'tb-state', x.stateTxt);
+      st.setAttribute('data-led', x.led);
+      meta.appendChild(st);
+      if (x.cur && x.cur.id) meta.appendChild(document.createTextNode(' · ' + x.cur.id));
+      var ttxt = boardShortTime_(x.cur);
+      if (ttxt) meta.appendChild(document.createTextNode(' · ' + ttxt));
+      card.appendChild(meta);
+
+      grid.appendChild(card);
+    });
+
+    /* 4번째 칸: 새 지시 보내기 → 대장님방(새 지시 빠른 작성) */
+    var add = el('button', 'tb-card tb-none');
+    add.type = 'button';
+    add.setAttribute('data-board-add', '');
+    add.setAttribute('aria-label', '새 지시 보내기 — 대장님방 열기');
+    add.appendChild(el('span', 'tb-plus', '＋'));
+    add.appendChild(el('span', 'tb-none-t', '새 지시 보내기'));
+    add.appendChild(el('span', 'tb-none-s', '대장님방에서 바로 등록'));
+    grid.appendChild(add);
+  }
+
+  function openBoard() {
+    var bd = $('boardBackdrop');
+    if (!bd) return;
+    if (bossOpen) closeBoss(false);
+    if (charOpen) closeChar(false);
+    boardReturnFocus = document.activeElement || null;
+    renderTeamBoard();
+    bd.hidden = false;
+    boardOpen = true;
+    document.body.classList.add('no-scroll');
+    var closeBtn = bd.querySelector('.sheet-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeBoard(restoreFocus) {
+    var bd = $('boardBackdrop');
+    if (!bd || bd.hidden) return;
+    bd.hidden = true;
+    boardOpen = false;
+    if (!bossOpen && !charOpen) document.body.classList.remove('no-scroll');
+    if (restoreFocus && boardReturnFocus && typeof boardReturnFocus.focus === 'function') {
+      boardReturnFocus.focus();
+    }
+    boardReturnFocus = null;
+  }
+
   /* ---------- 새로고침 (브릿지가 있으면 실제 구글 시트·드라이브에서, 없으면 이 기기 localStorage에서 다시 읽기) ---------- */
   function refresh(manual) {
     if (refreshing) return;
@@ -3605,33 +3878,20 @@
     renderAll();
   }
 
-  /* 마당·회의실 로그의 '처리 중…' 안내(sys) 줄을 실제 결과로 바꾼다 */
-  function updateMeetSysForLocal_(localId, newText) {
+  /* 마당·회의실 로그의 '처리 중…' 안내(sys) 줄을 실제 결과로 바꾼다 (결과 링크가 있으면 함께 붙인다) */
+  function updateMeetSysForLocal_(localId, newText, link) {
     if (!localId) return;
     var cur = loadMeet();
     var changed = false;
     for (var i = cur.length - 1; i >= 0; i--) {
       if (cur[i].type === 'sys' && cur[i].act === localId) {
         cur[i].text = newText;
+        if (link && safeHttps(link)) cur[i].link = String(link).trim();
         changed = true;
         break;
       }
     }
     if (changed) { saveMeet(cur); renderMeetLog(); }
-  }
-
-  /* 회의실 [시트로 바로 보내기] 지시 칩이 즉석 완료된 경우 표시를 바꾼다 */
-  function markMeetActionInstant_(localId, res) {
-    if (!localId) return;
-    var cur = loadMeet();
-    for (var i = cur.length - 1; i >= 0; i--) {
-      if (cur[i].type === 'action' && cur[i].actLocalId === localId) {
-        cur[i].instant = true;
-        if (res && res.taskId) cur[i].no = String(res.taskId);
-        saveMeet(cur);
-        break;
-      }
-    }
   }
 
   /* v14: action=instant 응답의 3인 총괄 핑퐁(turns)을 보여 준 뒤 최종 결과 안내를 이어 붙인다 */
@@ -3648,13 +3908,13 @@
       var newId = res.taskId || (task && task.id) || '';
       var noTxt = newId || '새 작업';
       if (isInstantResult_(res)) {
-        /* ⚡ 1단계 즉석 완료 — 3인 총괄 핑퐁(turns)을 먼저 보여 주고 완성 결과를 안내 */
+        /* ⚡ 1단계 즉석 완료 — 3인 총괄 핑퐁(turns)을 먼저 보여 주고 완성 결과·결과 링크를 안내 */
         var title = res.title || '';
         var iTurns = normAiTurns_(res);
         applyInstantToLocalTask_(localId, res);
-        markMeetActionInstant_(localId, res);
         var finishInstant = function () {
-          updateMeetSysForLocal_(localId, '⚡ 저택에서 바로 완성 → 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)');
+          var link = (res && res.driveUrl) || ((task && safeHttps(task.link)) ? String(task.link).trim() : '') || extractHttps_(task && task.summary) || '';
+          updateMeetSysForLocal_(localId, '⚡ 저택에서 바로 완성 → 드라이브에 저장했어요' + (title ? ' · 「' + title + '」' : '') + ' (' + noTxt + ' 완료)', link);
           setNotice('⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' · ' + noTxt + ' 완료 · ' + title : ' · ' + noTxt + ' 완료'));
           if (currentView === 'mansion') {
             var bub = '⚡ 저택에서 바로 완성해 드라이브에 저장했어요!' + (title ? ' 「' + title + '」' : '');
@@ -3781,6 +4041,9 @@
     bridge.rootFiles = Array.isArray(d.rootFiles) ? d.rootFiles : [];
     bridge.sheet = d.sheet || bridge.sheet;
     bridge.warnings = Array.isArray(d.warnings) ? d.warnings : [];
+    /* 시트 서버 기준 시각 (AI 팀 보드 ‘기준 시각’ 표시용) */
+    if (typeof d.serverTs === 'string' && d.serverTs) bridge.serverTs = d.serverTs;
+    else if (typeof d.ts === 'string' && d.ts) bridge.serverTs = d.ts;
 
     var changed = prevSig !== taskSig(tasks);
     if (changed || opts.forceRender) {
@@ -3797,6 +4060,7 @@
       saveBridgeCache({
         url: loadBridgeUrl(),
         ts: bridge.lastSync || Date.now(),
+        serverTs: bridge.serverTs || '',
         sheet: bridge.sheet,
         root: bridge.root,
         rootFiles: bridge.rootFiles,
@@ -3863,7 +4127,7 @@
     if (!loadBridgeUrl() || bridge.loading || refreshing || pendingPosts > 0) return;
     if (Date.now() < bridgeQuietUntil) return;
     if (document.visibilityState && document.visibilityState !== 'visible') return;
-    if (charOpen || bossOpen || codeOpen) return;
+    if (charOpen || bossOpen || boardOpen || codeOpen) return;
     var ae = document.activeElement;
     if (ae && ae.closest && (ae.closest('#taskList') || ae.closest('.f-input') || ae.closest('.f-textarea'))) return;
     bridgeLoad(false);
@@ -3947,6 +4211,7 @@
       ? '여기 적어 등록하면 글·문서는 저택에서 바로 완성해 드라이브에 저장하고, 코드·영상 등은 시트 ‘핑크유미2’에 ‘대기’로 올려요.'
       : '여기 적으면 이 기기에 바로 저장돼요. 아래 버튼을 누르면 작업실에 ‘대기’로 올라가요.';
     updateYumiStatus();
+    if (boardOpen) renderTeamBoard();
   }
 
   function renderBridgeFolders() {
@@ -4180,6 +4445,7 @@
   function openBoss() {
     var bd = $('bossBackdrop');
     if (!bd) return;
+    if (boardOpen) closeBoard(false);
     bossReturnFocus = document.activeElement;
     renderBossRecent();
     bd.hidden = false;
@@ -4194,7 +4460,7 @@
     if (!bd || bd.hidden) return;
     bd.hidden = true;
     bossOpen = false;
-    if (!charOpen) document.body.classList.remove('no-scroll');
+    if (!charOpen && !boardOpen) document.body.classList.remove('no-scroll');
     if (restoreFocus && bossReturnFocus && typeof bossReturnFocus.focus === 'function') {
       bossReturnFocus.focus();
     }
@@ -4252,8 +4518,8 @@
         { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '저는 맡은 일부터 빠르게 확인해서 처리하고 있어요.' }
       ],
       execReplies: [
-        '그건 작업실에서 진행할 일이에요. 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요.',
-        '네, 그거 실제로 진행할 일이네요. 작업실로 올려 주시면 바로 처리하겠습니다.'
+        '그건 작업실에서 진행할 일이에요. 작업실에 바로 올려서 처리할게요.',
+        '네, 그거 실제로 진행할 일이네요. 작업실로 바로 올려서 처리하겠습니다.'
       ]
     },
     pink2: {
@@ -4277,8 +4543,8 @@
         { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '제 생각에는 그게 제일 좋아 보여요.' }
       ],
       execReplies: [
-        '그건 작업실에 올려서 진행할 일이에요. 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요.',
-        '네, 작업실로 올려 주시면 제가 꼼꼼히 검토할게요.'
+        '그건 작업실에 올려서 진행할 일이에요. 작업실에 바로 올렸어요. 제가 꼼꼼히 검토할게요.',
+        '네, 작업실로 바로 올려서 꼼꼼히 검토할게요.'
       ]
     },
     yumi: {
@@ -4302,8 +4568,8 @@
         { re: /(뭐\s?해|뭐하|어때|어떄|생각|의견)/, line: '천천히 생각해 보셔도 괜찮아요, 대장님.' }
       ],
       execReplies: [
-        '그건 작업실에 올려서 진행할 일이에요. 아래 [이 내용 작업실로 올리기] 버튼을 눌러 주세요.',
-        '네, 작업실로 올려 주시면 차근차근 진행할게요.'
+        '그건 작업실에 올려서 진행할 일이에요. 작업실에 바로 올려서 차근차근 진행할게요.',
+        '네, 작업실로 바로 올려서 차근차근 진행할게요.'
       ]
     }
   };
@@ -4373,19 +4639,6 @@
     return '';
   }
 
-  function actionNode(m) {
-    var wrap = el('div', 'msg-action');
-    if (m.done) {
-      wrap.appendChild(el('span', 'quick-task-btn done', '✓ 작업실에 올렸어요' + (m.no ? ' · ' + m.no + ' 대기' : '')));
-    } else {
-      var b = el('button', 'quick-task-btn', '📋 이 내용 작업실로 올리기');
-      b.type = 'button';
-      b.addEventListener('click', function () { promoteAction(m.t); });
-      wrap.appendChild(b);
-    }
-    return wrap;
-  }
-
   function renderChat() {
     var log = $('chatLog');
     var cfg = CHAR[charWho];
@@ -4395,7 +4648,15 @@
     log.textContent = '';
     if (!list.length) list = [{ f: 'you', t: cfg.greet, who: who }];
     list.forEach(function (m) {
-      if (m.f === 'action') { log.appendChild(actionNode(m)); return; }
+      if (m.f === 'action') {
+        /* v16: 버튼 없음 — 예전 기록 중 이미 처리된 것만 조용한 기록으로 남긴다 */
+        if (m.done) {
+          var doneNode = el('div', 'msg them');
+          doneNode.appendChild(el('span', 'msg-txt', '✓ 작업실에 올렸어요' + (m.no ? ' · ' + m.no + ' 대기' : '')));
+          log.appendChild(doneNode);
+        }
+        return;
+      }
       var node = el('div', 'msg ' + (m.f === 'me' ? 'me' : 'them'));
       if (m.f === 'you' && m.who && m.who !== who && CHAR[m.who]) {
         node.appendChild(el('span', 'msg-who', CHAR[m.who].name));
@@ -4887,53 +5148,27 @@
       onReply: function (i, r) {
         var cur = loadChat(chatKey);
         cur.push({ f: 'you', t: r[1], who: r[0] });
-        if (exec && i === replies.length - 1) cur.push({ f: 'action', t: text, who: chatKey, done: false });
         saveChat(chatKey, cur);
         if (charOpen && charWho === chatKey) renderChat();
       }
     });
     if (exec) {
-      /* 실행 요청: 답장 끝에 [이 내용 작업실로 올리기] 버튼이 붙으니 대화 창을 열어 둔다 */
+      /* v16: 실행 요청은 확인 버튼 없이 바로 작업실로 — 브릿지면 action=instant(즉석 완료 또는 시트 대기) */
+      var viaBridge = !!loadBridgeUrl();
+      pushTaskToWorkroom(text, cfg, function (t) {
+        var cur = loadChat(chatKey);
+        var msg = viaBridge
+          ? ('⚡ 저택에서 바로 처리할게요 · ' + (t && t.id ? t.id : '새 작업') + ' (대상 ' + cfg.target + ')')
+          : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : cfg.target));
+        cur.push({ f: 'you', t: msg, who: chatKey });
+        saveChat(chatKey, cur);
+        if (charOpen && charWho === chatKey) renderChat();
+      });
       renderChat();
     } else {
       /* 일반 대화: 대화 창을 닫아 마당에서 다가와 대답하는 말풍선을 바로 본다 */
       closeChar(false);
     }
-  }
-
-  /* 대화 중 [이 내용 작업실로 올리기] 원터치 → 작업실(시트)에 등록 */
-  function promoteAction(text) {
-    var cfg = CHAR[charWho];
-    if (!cfg || !text) return;
-    var who = charWho;
-    var replies, summon;
-    if (who === 'boss') {
-      ALL_PETS.forEach(function (w) { appendChatReply(w, EXEC_LINE, w); });
-      replies = ALL_PETS.map(function (w) { return [w, EXEC_LINE]; });
-      summon = ALL_PETS.slice();
-    } else {
-      replies = [[who, EXEC_LINE]];
-      summon = [who];
-    }
-    pushTaskToWorkroom(text, cfg, function (t) {
-      var list = loadChat(who);
-      for (var i = list.length - 1; i >= 0; i--) {
-        if (list[i].f === 'action' && !list[i].done && list[i].t === text) {
-          list[i].done = true;
-          if (t && t.id) list[i].no = t.id;
-          break;
-        }
-      }
-      if (who === 'boss') {
-        ALL_PETS.forEach(function (w) { list.push({ f: 'you', t: EXEC_LINE, who: w }); });
-      } else {
-        list.push({ f: 'you', t: EXEC_LINE, who: who });
-      }
-      saveChat(who, list);
-      if (charOpen && charWho === who) renderChat();
-    });
-    closeChar(false);
-    relaySpeech(text, replies, { summon: summon });
   }
 
   /* 📋 작업실에 지시: 진짜 일을 작업실(브릿지 시 구글 시트 '대기')에 등록 */
@@ -4978,6 +5213,7 @@
     var bd = $('charBackdrop');
     if (!cfg || !bd) return;
     if (bossOpen) closeBoss(false);
+    if (boardOpen) closeBoard(false);
     charReturnFocus = document.activeElement || null;
     charWho = who;
     var av = $('charAvatar'); if (av) av.src = cfg.avatar;
@@ -5014,7 +5250,7 @@
     bd.hidden = true;
     charOpen = false;
     charWho = null;
-    if (!bossOpen) document.body.classList.remove('no-scroll');
+    if (!bossOpen && !boardOpen) document.body.classList.remove('no-scroll');
     if (restoreFocus && charReturnFocus && typeof charReturnFocus.focus === 'function') {
       charReturnFocus.focus();
     }
@@ -5351,25 +5587,6 @@
     return bub;
   }
 
-  function meetActionNode(m, compact) {
-    var wrap = el('div', 'mt-action');
-    if (m.done) {
-      var doneTxt = m.instant
-        ? ('✓ 저택에서 즉시 완료' + (m.no ? ' · ' + m.no : ''))
-        : (compact
-          ? ('✓ ' + (loadBridgeUrl() ? '시트' : '작업실') + '에 올렸어요' + (m.no ? ' · ' + m.no + ' 대기' : ''))
-          : ('✓ 작업으로 확정됨' + (m.no ? ' · ' + m.no + ' 대기' : '')));
-      wrap.appendChild(el('span', 'mt-confirm done', doneTxt));
-    } else {
-      var b = el('button', 'mt-confirm', compact ? '📋 시트로 바로 보내기 (실행)' : '📋 이 내용 작업으로 확정');
-      b.type = 'button';
-      b.setAttribute('aria-label', compact ? '이 지시를 시트에 대기로 바로 올리기' : '이 내용 작업으로 확정 — 작업실에 올리기');
-      b.addEventListener('click', function () { confirmMeetAction(m.id); });
-      wrap.appendChild(b);
-    }
-    return wrap;
-  }
-
   function meetTypingNode(who, compact) {
     var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
     var row = el('div', 'mt-row them');
@@ -5397,6 +5614,21 @@
     return row;
   }
 
+  /* v16: 작업지시 확정 버튼(칩) 제거 — 말로 지시하면 자동 처리되므로 버튼을 그리지 않는다.
+     (예전 기록에 남아 있는 action 항목은 완료된 것만 조용한 기록 줄로 보여 준다) */
+  function meetSysNode(m) {
+    if (m.link && safeHttps(m.link)) {
+      var box = el('div', 'mt-sys');
+      box.appendChild(document.createTextNode(m.text + ' '));
+      var a = document.createElement('a');
+      a.href = m.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = '🔗 결과 열기 ↗';
+      box.appendChild(a);
+      return box;
+    }
+    return el('div', 'mt-sys', m.text);
+  }
+
   /* 회의실 로그(#mtLog)에 전체 대화를 그리고, 마당은 하단 미니 로그 한 줄 + 캐릭터 머리 위 말풍선으로 보여 준다 */
   function renderMeetLog() {
     var log = $('mtLog');
@@ -5404,8 +5636,16 @@
     if (log) {
       log.textContent = '';
       list.forEach(function (m) {
-        if (m.type === 'action') log.appendChild(meetActionNode(m, false));
-        else if (m.type === 'sys') log.appendChild(el('div', 'mt-sys', m.text));
+        if (m.type === 'action') {
+          if (m.done) {
+            var note = m.instant
+              ? ('✓ 저택에서 즉시 완료' + (m.no ? ' · ' + m.no : ''))
+              : ('✓ 작업으로 처리됨' + (m.no ? ' · ' + m.no + ' 대기' : ''));
+            log.appendChild(el('div', 'mt-sys', note));
+          }
+          return;
+        }
+        if (m.type === 'sys') log.appendChild(meetSysNode(m));
         else log.appendChild(meetMsgNode(m));
       });
       MEET_ORDER.forEach(function (w) {
@@ -5414,7 +5654,6 @@
       log.scrollTop = log.scrollHeight;
     }
     updateYardMini();
-    updateYardTaskChip();
   }
 
   /* v14: @태그(@핑크1·@1호·@핑크1호·@핑크2·@2호·@핑크2호·@유미)로 1명만 콕 지정 */
@@ -5561,8 +5800,10 @@
     });
   }
 
-  /* 브릿지 AI 응답 받기: 응답 전까지 셋 다 "OO 입력 중..." 표시 → 답장을 차례로 말풍선·단톡방에
-     띄우고, 지시(shouldCreateTask 또는 EXEC_RE)면 마지막 답장 아래 [시트로 바로 보내기] 칩.
+  /* 브릿지 AI 응답 받기: 응답 전까지 셋 다 "OO 입력 중..." 표시 → 답장을 차례로 말풍선·단톡방에 띄운다.
+     v16: 작업지시 확정 버튼(칩) 없이, AI가 작업 지시로 판단(shouldCreateTask === true)하면
+     마지막 답장 뒤에 버튼 없이 곧바로 action=instant(즉석 완료 또는 시트 대기 등록)까지 자동으로 이어 간다.
+     일반 대화·질문(shouldCreateTask === false)은 대화로만 답한다.
      실패(오류·타임아웃)하면 안내를 살짝 띄우고 MEET_BANK 고정 문장으로 자연스럽게 넘어간다. */
   function meetAskAi(baseUrl, text, o, img) {
     var seq = ++meetAiSeq;
@@ -5592,13 +5833,14 @@
       if (!turns.length) throw makeErr_('server', 'AI 응답에 대답이 없어요');
       if (turns.some(function (t) { return t.who === 'yumi'; })) noteYumiAiReply(Date.now());
 
-      var needChip = !!data.shouldCreateTask || o.exec;
+      var autoTask = (data.shouldCreateTask === true);   /* AI가 작업 지시로 판단한 경우만 자동 처리 */
       var taskText = (data.suggestedTask && String(data.suggestedTask).trim()) || text;
 
       var at = Math.max(Date.now(), meetBusyUntil) + 250;
+      var lastReplyAt = at;
       turns.forEach(function (t, i) {
         var replyAt = at;
-        var isLast = (i === turns.length - 1);
+        lastReplyAt = replyAt;
         meetLater(function () {
           setMeetTyping(t.who, true);
           renderMeetLog();
@@ -5606,9 +5848,6 @@
         meetLater(function () {
           var cur = loadMeet();
           cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: t.who, text: t.text, ts: Date.now(), ai: true, turn: (turns.length > 1 ? (i + 1) : undefined), turnTotal: (turns.length > 1 ? turns.length : undefined) });
-          if (needChip && isLast) {
-            cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: taskText, target: o.targetName, done: false });
-          }
           saveMeet(cur);
           setMeetTyping(t.who, false);
           renderMeetLog();
@@ -5617,6 +5856,10 @@
         at = replyAt + TURN_GAP_MIN + Math.floor(Math.random() * (TURN_GAP_MAX - TURN_GAP_MIN + 1));  /* 핑퐁 간격 0.7~1.0초 */
       });
       meetBusyUntil = at;
+      if (autoTask) {
+        /* v16: 버튼 없이 곧바로 작업실로 — 브릿지면 action=instant(즉석 완료 또는 시트 대기), 로컬이면 작업실 등록 */
+        meetLater(function () { autoPushMeetTask_(taskText, o.targetName); }, Math.max(0, lastReplyAt - Date.now()) + 380);
+      }
     }).catch(function (err) {
       if (seq !== meetAiSeq) return;
       typingWho.forEach(function (w) { setMeetTyping(w, false); });
@@ -5624,18 +5867,37 @@
       var msg = 'AI 응답을 못 받아 기본 대답으로 답했어요. (' + why + ')';
       setNotice(msg);
       if (o.fromYard) setYcHint(msg, true);
-      meetScheduleBank(text, o.order, { fromYard: o.fromYard, direct: false, exec: o.exec, cat: o.cat, pick: o.pick, targetName: o.targetName });
+      /* AI 판단을 받지 못했으므로 자동 실행하지 않는다 */
+      meetScheduleBank(text, o.order, { fromYard: o.fromYard, direct: false, exec: false, cat: o.cat, pick: o.pick, targetName: o.targetName });
+    });
+  }
+
+  /* v16: 말로 한 작업 지시를 버튼 없이 작업실(브릿지 연결 시 action=instant)로 바로 올린다 */
+  function autoPushMeetTask_(taskText, targetName) {
+    var tn = targetName || '전체';
+    pushTaskToWorkroom(taskText, { target: tn }, function (t) {
+      var cur = loadMeet();
+      var bridgeOn = !!loadBridgeUrl();
+      var sysTxt = bridgeOn
+        ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + tn)
+        : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : tn));
+      cur.push({ id: 'sys' + Date.now() + Math.floor(Math.random() * 1000), type: 'sys', text: sysTxt, act: t ? t.id : '' });
+      saveMeet(cur);
+      renderMeetLog();
     });
   }
 
   /* 고정 문장(MEET_BANK) 대답 — 브릿지 미연결(로컬) 또는 AI 오류 시 대체 경로.
-     direct=true(📋 지시)면 EXEC_LINE 으로 답하고 시트 등록은 호출부에서 처리한다. */
+     direct=true(📋 지시)면 EXEC_LINE 으로 답하고 시트 등록은 호출부에서 처리한다.
+     v16: 로컬 모드에서 지시성 문장(EXEC_RE)이면 칩 없이 마지막 답장 뒤 작업실(로컬)에 자동 등록한다. */
   function meetScheduleBank(text, order, o) {
     var fromYard = o.fromYard, direct = o.direct, exec = o.exec, cat = o.cat, pick = o.pick, targetName = o.targetName;
+    var autoLocal = !direct && !!o.autoExec && !!(exec || o.exec);
     var at = Math.max(Date.now(), meetBusyUntil) + 450;   /* 첫 대답까지 0.45초 */
+    var lastReplyAt = at;
     order.forEach(function (w, i) {
       var replyAt = at;
-      var isLast = (i === order.length - 1);
+      lastReplyAt = replyAt;
       meetLater(function () {
         setMeetTyping(w, true);
         renderMeetLog();
@@ -5644,9 +5906,6 @@
         var cur = loadMeet();
         var line = direct ? EXEC_LINE : meetNextLine(w, cat, pick === w);
         cur.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), type: 'them', from: w, text: line, ts: Date.now() });
-        if (!direct && exec && isLast) {
-          cur.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), type: 'action', t: text, target: targetName, done: false });
-        }
         saveMeet(cur);
         setMeetTyping(w, false);
         renderMeetLog();
@@ -5655,14 +5914,19 @@
       at = replyAt + 420 + Math.floor(Math.random() * 360);  /* 대답 간격 0.42~0.78초 */
     });
     meetBusyUntil = at;
+    if (autoLocal) {
+      meetLater(function () { autoPushMeetTask_(text, targetName); }, Math.max(0, lastReplyAt - Date.now()) + 380);
+    }
   }
 
   /* 대화 한 마디 전송: 회의실(fromYard=false)과 마당 단톡방(fromYard=true)이 함께 쓴다.
      - 브릿지가 연결돼 있으면 Gemini AI(action=chat)가 맥락에 맞춰 3인이 차례로 답장
      - 브릿지 미연결(로컬)이거나 AI 오류면 MEET_BANK 고정 문장으로 대체
      - 3인이 0.42~0.78초 간격으로 차례로 답장하고, 답장 전 "OO 입력 중…" 표시
-     - 지시성 문장(EXEC_RE) 또는 AI 의 shouldCreateTask 면 마지막 답장 아래 [작업 확정/시트로 바로 보내기] 칩
-     - direct=true(📋 지시 토글)면 대화로 쌓지 않고 바로 시트(로컬이면 작업실)에 ‘대기’ 행으로 올린다 */
+     - v16: 작업지시 확정 버튼(칩) 없음 — AI가 작업 지시(shouldCreateTask === true)로 판단하면
+       마지막 답장 뒤에 버튼 없이 곧바로 자동으로 작업실(브릿지 시 action=instant)로 올린다.
+       일반 대화·질문은 대화로만 답한다. (로컬 모드는 지시성 문장 EXEC_RE만 로컬 작업실에 자동 등록)
+     - direct=true(📋 지시)면 대화로 쌓지 않고 바로 시트(로컬이면 작업실)에 ‘대기’ 행으로 올린다 */
   function meetSend(text, opts) {
     opts = opts || {};
     var fromYard = !!opts.yard;
@@ -5706,7 +5970,8 @@
       meetAskAi(bridgeUrl, text, { fromYard: fromYard, first: first, target: solo, order: order, exec: exec, cat: cat, pick: solo, targetName: targetName, history: history });
     } else {
       meetAiSeq++;
-      meetScheduleBank(text, order, { fromYard: fromYard, direct: false, exec: exec, cat: cat, pick: solo, targetName: targetName });
+      /* v16: 로컬 모드(브릿지 없음)에서는 지시성 문장(EXEC_RE)을 칩 없이 로컬 작업실에 자동 등록 */
+      meetScheduleBank(text, order, { fromYard: fromYard, direct: false, exec: exec, autoExec: !bridgeUrl, cat: cat, pick: solo, targetName: targetName });
     }
     renderMeetLog();
   }
@@ -5953,43 +6218,6 @@
     ybRemeasure();   /* 바가 닫히면 말풍선을 원래 자리로 */
   }
 
-  /* ---------- 상단 지시 칩: 미완료 지시가 있을 때만 [📋 시트로 바로 보내기] 표시 ---------- */
-  var yardChipId = null;
-  function updateYardTaskChip() {
-    var chip = $('ycTaskChip');
-    if (!chip) return;
-    var list = loadMeet();
-    var act = null;
-    for (var i = list.length - 1; i >= 0; i--) {
-      if (list[i].type === 'action' && !list[i].done) { act = list[i]; break; }
-    }
-    yardChipId = act ? act.id : null;
-    chip.classList.remove('done');
-    chip.disabled = false;
-    chip.hidden = !act;
-    if (act) {
-      chip.textContent = '📋 시트로 바로 보내기';
-      chip.setAttribute('aria-label', '이 지시를 시트에 대기로 바로 올리기');
-      chip.title = act.t ? ('시트에 대기로 올리기 — ' + act.t) : '시트에 대기로 올리기';
-    }
-  }
-
-  function onYardTaskChip() {
-    var chip = $('ycTaskChip');
-    if (!chip || !yardChipId) return;
-    var id = yardChipId;
-    var dest = loadBridgeUrl() ? '시트' : '작업실';
-    yardChipId = null;
-    confirmMeetAction(id);
-    chip.hidden = false;
-    chip.classList.add('done');
-    chip.disabled = true;
-    chip.textContent = '✓ ' + dest + '에 올렸어요';
-    setTimeout(function () {
-      if (chip.classList.contains('done')) updateYardTaskChip();   /* 1.6초 확인 후 숨김(또는 다음 지시 칩) */
-    }, 1600);
-  }
-
   function setYcHint(msg, isErr) {
     var h = $('ycHint');
     if (!h) return;
@@ -6149,35 +6377,6 @@
         setYcHint('피클 앱에서 1호 통화를 눌러주세요. (외부 웹앱에서는 브라우저가 앱 통화 연결을 막을 수 있어요)', false);
       }
     }, 1400);
-  }
-
-  /* [이 내용 작업으로 확정 / 시트로 바로 보내기] 원터치 → 시트(브릿지 연결 시) 또는 로컬 작업실에 등록 */
-  function confirmMeetAction(id) {
-    var list = loadMeet();
-    var act = null;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id && list[i].type === 'action') { act = list[i]; break; }
-    }
-    if (!act || act.done) return;
-    var actTarget = act.target || '전체';
-    pushTaskToWorkroom(act.t, { target: actTarget }, function (t) {
-      var cur = loadMeet();
-      for (var j = cur.length - 1; j >= 0; j--) {
-        if (cur[j].type === 'action' && cur[j].id === id) {
-          cur[j].done = true;
-          if (t && t.id) cur[j].no = t.id;
-          cur[j].actLocalId = t ? t.id : '';
-          break;
-        }
-      }
-      var bridgeOn = !!loadBridgeUrl();
-      var sysTxt = bridgeOn
-        ? ('⚡ 저택에서 바로 처리 중… · 대상 ' + actTarget)
-        : ('📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : actTarget));
-      cur.push({ id: 'sys' + Date.now(), type: 'sys', text: sysTxt, act: t ? t.id : '' });
-      saveMeet(cur);
-      renderMeetLog();
-    });
   }
 
   /* ---------- 마당 친구들 (2D 자율 보행) ---------- */
@@ -6834,8 +7033,38 @@
     if (ycCall) ycCall.addEventListener('click', callOneFromYard);
     var ycRoomBtn = $('ycRoomBtn');
     if (ycRoomBtn) ycRoomBtn.addEventListener('click', function () { closeYardPop(); goRoom('meeting'); });
-    var ycTaskChip = $('ycTaskChip');
-    if (ycTaskChip) ycTaskChip.addEventListener('click', onYardTaskChip);
+
+    /* 📊 AI 팀 보드 (v16) — 열기/닫기 · 카드 탭 → 1:1 대화·지시 / 새 지시 → 대장님방 */
+    each(document.querySelectorAll('[data-board-open]'), function (b) {
+      b.addEventListener('click', openBoard);
+    });
+    each(document.querySelectorAll('[data-board-close]'), function (b) {
+      b.addEventListener('click', function () { closeBoard(true); });
+    });
+    var boardBd = $('boardBackdrop');
+    if (boardBd) {
+      boardBd.addEventListener('click', function (e) {
+        if (e.target === boardBd) closeBoard(true);
+      });
+    }
+    var boardGrid = $('boardGrid');
+    if (boardGrid) {
+      boardGrid.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== boardGrid && !(t.getAttribute && (t.getAttribute('data-board-char') || t.hasAttribute('data-board-add')))) t = t.parentNode;
+        if (!t || t === boardGrid) return;
+        var who = t.getAttribute('data-board-char');
+        if (who) {
+          closeBoard(false);
+          if (CHAR[who]) openChar(who, petByWho(who));
+          return;
+        }
+        if (t.hasAttribute('data-board-add')) {
+          closeBoard(false);
+          openBoss();
+        }
+      });
+    }
 
     /* 마당·빠른 연결에서 캐릭터 대화 창 열기 */
     each(document.querySelectorAll('[data-open-char]'), function (b) {
@@ -6971,11 +7200,13 @@
         if (codeOpen) { closeCodeModal(true); return; }
         if (charOpen) { closeChar(true); return; }
         if (bossOpen) { closeBoss(true); return; }
+        if (boardOpen) { closeBoard(true); return; }
         if (yardPopOpen) { closeYardPop(); return; }
       }
       if (codeOpen) trapFocus(e, document.querySelector('#codeBackdrop .sheet'));
       else if (charOpen) trapFocus(e, document.querySelector('#charBackdrop .sheet'));
       else if (bossOpen) trapFocus(e, document.querySelector('#bossBackdrop .sheet'));
+      else if (boardOpen) trapFocus(e, document.querySelector('#boardBackdrop .sheet'));
       else if (yardPopOpen) trapFocus(e, document.querySelector('#ycPop .yc-pop-sheet'));
     });
     document.addEventListener('visibilitychange', function () {
