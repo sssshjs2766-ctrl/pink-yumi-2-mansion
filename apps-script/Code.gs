@@ -82,8 +82,18 @@
  *   ② checkTimeouts  ← 시간 기반 · 분 타이머 · 15분마다 → 내부에서 checkTimeouts_ 실행
  *        - 8행부터 D열이 '진행중'이고 I열 셀 메모가 'STARTED:<ms>' 인 행이 30분(TIMEOUT_MINUTES)을
  *          넘기면 D열을 '확인필요'로 바꾸고, I열에 '중단 의심(30분 초과)'를 덧붙이고 셀 메모를 지운다.
+ *   ③ mirrorYumiTasksToMailbox ← 시간 기반 · 분 타이머 · 5분마다 (+ onEdit·instant 직후 즉시 1회)
+ *        → 내부에서 mirrorYumiTasksToMailbox_ 실행.
+ *        - '핑크유미2' 탭 8행부터 D열 '대기' + C열 담당자에 '유미' 또는 '전체' 포함된 행 중
+ *          I열 비고에 우편함 전달 표기가 없고, '우편함' 탭 C열(지시)에 같은 T-xxx ID가 없으면
+ *          '우편함' 탭 마지막 행 다음 빈 행에 A=직전 번호+1 · B='대기' ·
+ *          C='[유미-자동전달 | T-xxx] (저택2 핑크유미2 탭 자동 복사)\n<E열 지시>\n<G열 링크>' ·
+ *          E=현재 한국 시각(Asia/Seoul, yyyy-MM-dd HH:mm) 으로 새 행을 추가한다.
+ *        - '핑크유미2' 해당 행 I열(비고) 끝에 '우편함 N번(행M) 자동 전달 완료(시각)' 를 덧붙인다.
+ *        - '우편함' 탭의 기존 행은 절대 수정·삭제하지 않는다. (새 행 추가만)
  *   ※ Apps Script 트리거의 [실행할 함수 선택] 목록에는 이름이 밑줄(_)로 끝나지 않는 함수만 보이므로,
- *      실제 구현(onSheetEdit_·checkTimeouts_)은 그대로 두고 공개 진입점 onSheetEdit·checkTimeouts 를 두었다.
+ *      실제 구현(onSheetEdit_·checkTimeouts_·mirrorYumiTasksToMailbox_)은 그대로 두고
+ *      공개 진입점 onSheetEdit · checkTimeouts · mirrorYumiTasksToMailbox 를 두었다.
  *   ※ 이메일 자동 발송은 넣지 않았습니다. (메일 권한 추가·유미 전용 메일 미확인으로 보류)
  */
 
@@ -152,21 +162,42 @@ function doPost(e) {
     var action = String(body.action || 'add');
     if (action === 'chat') return output_(handleChatAction_(body));   /* AI 대화는 잠금 없이 처리 */
     if (action === 'upload') return output_(handleUploadAction_(body));   /* 사진은 드라이브에만 저장 — 시트 잠금 불필요 */
-    if (action === 'instant') return output_(handleInstantAction_(body));   /* 즉석 처리는 AI 호출 뒤 쓰기에서만 잠금 */
+    if (action === 'instant') {
+      var instantOut = handleInstantAction_(body);   /* 즉석 처리는 AI 호출 뒤 쓰기에서만 잠금 */
+      /* 웹앱 action=instant 직후: 유미 담당 '대기' 행이면 우편함 탭으로 바로 1회 자동 복사 */
+      var instantDry = (body.dryRun === true || body.dryRun === 'true' || body.dryRun === '1');
+      if (!instantDry && instantOut && typeof instantOut === 'object') {
+        try {
+          var mirrorAfterInstant = mirrorYumiTasksToMailbox_();
+          if (mirrorAfterInstant) instantOut.mirror = mirrorAfterInstant;
+        } catch (errMirrorInstant) {}
+      }
+      return output_(instantOut);
+    }
 
     var lock = LockService.getScriptLock();
     lock.waitLock(15000);
+    var result = null;
     try {
       var ss = getSpreadsheet_();
       var sheet = getTaskSheet_(ss);
       var layout = readLayout_(sheet);
 
-      if (action === 'add') return output_(addTask_(ss, sheet, layout, body));
-      if (action === 'update') return output_(updateTask_(ss, sheet, layout, body));
-      return output_({ ok: false, error: '알 수 없는 요청이에요 (action=' + action + ')' });
+      if (action === 'add') result = addTask_(ss, sheet, layout, body);
+      else if (action === 'update') result = updateTask_(ss, sheet, layout, body);
+      else return output_({ ok: false, error: '알 수 없는 요청이에요 (action=' + action + ')' });
     } finally {
       try { lock.releaseLock(); } catch (errLock) {}
     }
+
+    /* 웹앱 add 로 생긴 '대기' 행도 잠금 해제 후 바로 1회 미러링 */
+    if (action === 'add' && result && result.ok) {
+      try {
+        var mirrorAfterAdd = mirrorYumiTasksToMailbox_();
+        if (mirrorAfterAdd) result.mirror = mirrorAfterAdd;
+      } catch (errMirrorAdd) {}
+    }
+    return output_(result);
   } catch (err) {
     return output_({ ok: false, error: errorMessage_(err) });
   }
@@ -553,7 +584,11 @@ function onSheetEdit_(e) {
       if (col === c.task) touchesTask = true;
       if (col === c.status) touchesStatus = true;
     }
-    if (!touchesTask && !touchesStatus) return;
+    if (!touchesTask && !touchesStatus) {
+      /* 지시·상태가 아닌 칸(담당자·링크·비고 등)만 바뀌어도 유미 담당 '대기' 행 미러링은 확인한다 */
+      try { mirrorYumiTasksToMailbox_(); } catch (errMirrorEarly) {}
+      return;
+    }
 
     var ss = null;
     try { ss = sheet.getParent ? sheet.getParent() : null; } catch (errParent) {}
@@ -611,6 +646,9 @@ function onSheetEdit_(e) {
     } finally {
       try { lock.releaseLock(); } catch (errLock) {}
     }
+
+    /* 편집으로 생긴 '유미/전체 담당 대기' 행을 우편함 탭으로 바로 1회 자동 복사 */
+    try { mirrorYumiTasksToMailbox_(); } catch (errMirror) {}
   } catch (err) {
     /* 시트 편집을 막지 않도록 조용히 넘긴다 */
   }
@@ -649,6 +687,10 @@ function onSheetEdit(e) {
 
 function checkTimeouts() {
   return checkTimeouts_();
+}
+
+function mirrorYumiTasksToMailbox() {
+  return mirrorYumiTasksToMailbox_();
 }
 
 /* ========================================================================== */
@@ -705,6 +747,177 @@ function checkTimeouts_() {
     }
   } catch (err) {
     return { ok: false, error: errorMessage_(err) };
+  }
+}
+
+/* ========================================================================== */
+/* 유미 담당 '대기' 행 자동 미러링 (핑크유미2 → 우편함 탭)                       */
+/*   - 대상: '핑크유미2' 탭 8행부터 D열(상태) '대기' + C열(담당자)에 '유미' 또는   */
+/*     '전체'가 포함된 행 중, I열(비고)에 우편함 전달 표기가 없고                */
+/*     '우편함' 탭 C열(지시)에 같은 T-xxx ID가 없는 행만.                        */
+/*   - 우편함 탭: 마지막 행 다음 빈 행에 새 행만 추가한다. (기존 행 수정·삭제 X) */
+/*     A=직전 번호+1 · B='대기' · C='[유미-자동전달 | T-xxx] (저택2 핑크유미2 탭 자동 복사)' */
+/*     + 줄바꿈 + E열 지시 + (G열 링크 있으면 줄바꿈+링크) · D='' · E=현재 한국 시각   */
+/*   - 핑크유미2 해당 행 I열(비고) 끝에 '우편함 N번(행M) 자동 전달 완료(시각)' 추가  */
+/*   - 호출: onEdit(onSheetEdit_) · 웹앱 action=instant/add 직후 · 5분 시간 트리거     */
+/* ========================================================================== */
+
+var MAILBOX_SHEET_NAME = '우편함';
+var MAILBOX_TZ = 'Asia/Seoul';       /* '현재 한국 시각' — 시트 시간대가 UTC여도 KST로 기록 */
+
+function hasMailboxForwardMark_(note) {
+  var s = String(note || '');
+  if (!s) return false;
+  /* '우편함 65번(70행) 전달 완료' · '우편함 66번(행71) 자동 전달 완료(2026-12-22 20:40)' 둘 다 인식 */
+  return /우편함\s*\d+\s*번\s*\([^)]*행\)\s*(?:자동\s*)?전달\s*완료/.test(s) ||
+         /자동\s*전달\s*완료/.test(s);
+}
+
+function findMailboxSheet_(ss) {
+  var sheet = ss.getSheetByName(MAILBOX_SHEET_NAME);
+  if (sheet) return sheet;
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (trim_(sheets[i].getName()) === trim_(MAILBOX_SHEET_NAME)) return sheets[i];
+  }
+  return null;
+}
+
+/* '우편함' 탭 헤더(1행: 번호 | 상태 | 지시 | 피클 보고 | 보고 시각)를 찾아 열 위치를 돌려준다. */
+function readMailboxLayout_(sheet) {
+  var scan = Math.min(Math.max(sheet.getLastRow(), 5), 20);
+  var vals = sheet.getRange(1, 1, scan, 5).getValues();
+  var headerRow = 1;
+  var header = [];
+  for (var i = 0; i < vals.length; i++) {
+    var cells = vals[i].map(trim_);
+    if (cells.indexOf('번호') >= 0 && cells.indexOf('지시') >= 0) { headerRow = i + 1; header = cells; break; }
+  }
+  function colOf(name, fallback) {
+    for (var j = 0; j < header.length; j++) if (trim_(header[j]) === name) return j;
+    return fallback;
+  }
+  return {
+    headerRow: headerRow,
+    width: 5,
+    num: colOf('번호', 0),
+    status: colOf('상태', 1),
+    instruction: colOf('지시', 2),
+    report: colOf('피클 보고', 3),
+    reportedAt: colOf('보고 시각', 4)
+  };
+}
+
+function mirrorYumiTasksToMailbox_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = getSpreadsheet_();
+    var taskSheet = getTaskSheet_(ss);
+    var layout = readLayout_(taskSheet);
+    var tz = getTimeZone_(ss);
+    var mailSheet = findMailboxSheet_(ss);
+    if (!mailSheet) return { ok: false, error: "'" + MAILBOX_SHEET_NAME + "' 탭을 찾지 못했어요." };
+
+    var tasks = readTasks_(taskSheet, layout, tz);
+    var mailLayout = readMailboxLayout_(mailSheet);
+    var mailLastRow = mailSheet.getLastRow();
+    var mailValues = mailLastRow > mailLayout.headerRow
+      ? mailSheet.getRange(mailLayout.headerRow + 1, 1, mailLastRow - mailLayout.headerRow, mailLayout.width).getValues()
+      : [];
+
+    /* 1) 우편함 탭 C열(지시)에 이미 있는 T-xxx ID 수집 + A열(번호) 최댓값 */
+    var existingIds = {};
+    var maxNum = 0;
+    for (var i = 0; i < mailValues.length; i++) {
+      var instrTxt = trim_(cellText_(mailValues[i][mailLayout.instruction], tz));
+      var found = instrTxt.match(/T-\s*\d+/gi);
+      if (found) {
+        for (var f = 0; f < found.length; f++) {
+          var fn = idNumber_(found[f]);
+          if (fn > 0) existingIds[padTaskId_(fn)] = true;
+        }
+      }
+      var numTxt = trim_(cellText_(mailValues[i][mailLayout.num], tz));
+      if (/^\d+$/.test(numTxt)) {
+        var n = parseInt(numTxt, 10);
+        if (n > maxNum) maxNum = n;
+      }
+    }
+
+    var appendRow = Math.max(mailLastRow, mailLayout.headerRow) + 1;
+    var stamp = Utilities.formatDate(new Date(), MAILBOX_TZ, 'yyyy-MM-dd HH:mm');
+    var c = layout.cols;
+    var forwarded = [];
+    var skipped = [];
+    var candidates = 0;
+    var changed = 0;
+
+    for (var t = 0; t < tasks.length; t++) {
+      var task = tasks[t];
+      if (task.status !== '대기') continue;                      /* D열(상태) === '대기' */
+      var who = String(task.assignee || '');
+      if (who.indexOf('유미') < 0 && who.indexOf('전체') < 0) continue;   /* C열(담당자) */
+      var id = trim_(task.id).toUpperCase();
+      if (!/^T-\d+$/.test(id)) continue;
+      if (!trim_(task.task)) continue;
+      candidates++;
+
+      if (hasMailboxForwardMark_(task.note)) {
+        skipped.push({ id: id, reason: '비고에 우편함 전달 표기 있음' });
+        continue;
+      }
+      var normId = padTaskId_(idNumber_(id));
+      if (existingIds[normId]) {
+        skipped.push({ id: id, reason: '우편함 C열에 같은 T-xxx ID 있음' });
+        continue;
+      }
+
+      var nextNum = maxNum + 1;
+      var instr = '[유미-자동전달 | ' + normId + '] (저택2 핑크유미2 탭 자동 복사)\n' + trim_(task.task);
+      if (trim_(task.link)) instr += '\n' + trim_(task.link);
+
+      var outRow = [];
+      for (var k = 0; k < mailLayout.width; k++) outRow.push('');
+      outRow[mailLayout.num] = nextNum;
+      outRow[mailLayout.status] = '대기';
+      outRow[mailLayout.instruction] = instr;
+      outRow[mailLayout.report] = '';
+      outRow[mailLayout.reportedAt] = stamp;
+
+      if (mailSheet.getMaxRows() < appendRow) {
+        mailSheet.insertRowsAfter(mailSheet.getMaxRows(), appendRow - mailSheet.getMaxRows());
+      }
+      mailSheet.getRange(appendRow, 1, 1, mailLayout.width).setValues([outRow]);
+      /* E열(보고 시각)은 텍스트(@) 서식으로 다시 써서 자동 날짜 변환(+9시간 틀어짐)을 막는다 */
+      setStampCell_(mailSheet, appendRow, mailLayout.reportedAt + 1, stamp);
+
+      /* 핑크유미2 해당 행 I열(비고) 끝에 '우편함 N번(행M) 자동 전달 완료(시각)' 추가 */
+      var oldNote = trim_(task.note);
+      var mark = '우편함 ' + nextNum + '번(행' + appendRow + ') 자동 전달 완료(' + stamp + ')';
+      var newNote = oldNote ? (oldNote + ' · ' + mark) : mark;
+      taskSheet.getRange(task.row, c.note + 1).setValue(newNote);
+
+      forwarded.push({ id: normId, mailNum: nextNum, mailRow: appendRow });
+      existingIds[normId] = true;
+      maxNum = nextNum;
+      appendRow += 1;
+      changed++;
+    }
+
+    return {
+      ok: true,
+      ts: stamp,
+      scanned: tasks.length,
+      candidates: candidates,
+      forwarded: forwarded,
+      skipped: skipped,
+      changed: changed
+    };
+  } catch (err) {
+    return { ok: false, error: errorMessage_(err) };
+  } finally {
+    try { lock.releaseLock(); } catch (errLock) {}
   }
 }
 
