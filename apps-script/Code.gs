@@ -1005,19 +1005,28 @@ function mailboxTaskIds_(text) {
   return out;
 }
 
-/* 글 안의 '우편함 N번' · 'N번 추가/기준/참고' 참조 번호를 뽑는다 (모호한 단독 'N번'은 잡지 않음) */
-function mailboxRefNums_(text) {
+/* C열 맨 앞 고유표·제목 부분에서만 참조 번호를 찾는다.
+   예) '[유미-20261222-06] [69번 추가 기준 · 길이] …' → 69
+   본문 중간에 다른 질문을 언급하며 나오는 '우편함 65번' 같은 표현은 엮지 않는다(오매핑 방지). */
+function mailboxLeadRefNums_(instr) {
   var out = [], seen = {};
-  var s = String(text || '');
+  var s = String(instr || '');
   function add(v) {
     var n = String(parseInt(v, 10));
     if (n !== 'NaN' && !seen[n]) { seen[n] = true; out.push(n); }
   }
-  var re = /우편함\s*(\d+)\s*번/g;
-  var m;
-  while ((m = re.exec(s)) !== null) add(m[1]);
-  var re2 = /(\d+)\s*번\s*(?:추가|기준|참고|관련|내용|행)/g;
-  while ((m = re2.exec(s)) !== null) add(m[1]);
+  var rest = s, m, guard = 0;
+  while (guard < 3) {
+    m = rest.match(/^\s*\[[^\]]{1,80}\]/);
+    if (!m) break;
+    rest = rest.slice(m[0].length);
+    guard++;
+  }
+  m = rest.match(/^\s*우편함\s*(\d+)\s*번/);
+  if (m) add(m[1]);
+  var head = s.slice(0, 80);
+  var re = /(\d+)\s*번\s*추가\s*기준/g;
+  while ((m = re.exec(head)) !== null) add(m[1]);
   return out;
 }
 
@@ -1060,7 +1069,8 @@ function syncMailboxRepliesToMansionOnce_() {
       });
     }
 
-    /* 우편함 A열 번호 → 그 행에 연결된 T-xxx (참조 추적용, 한 행에 하나일 때만) */
+    /* 우편함 A열 번호 → 그 행에 연결된 T-xxx
+       ① 그 행 C열에 직접 T-xxx가 하나 있을 때  ② 핑크유미2 비고의 '우편함 N번' 전달 표기 */
     var numToId = {};
     for (var j = 0; j < rows.length; j++) {
       if (rows[j].numKey && rows[j].ids.length === 1) numToId[rows[j].numKey] = rows[j].ids[0];
@@ -1072,6 +1082,27 @@ function syncMailboxRepliesToMansionOnce_() {
       var tn = idNumber_(tasks[t].id);
       if (tn > 0) taskById[padTaskId_(tn)] = tasks[t];
     }
+    /* ② 핑크유미2 비고에 '우편함 N번(행M) … 전달'로 적힌 번호는 그 작업의 우편함 행이다.
+       여러 작업이 같은 번호를 주장하면 모호하므로 쓰지 않는다. */
+    var noteLinks = {}, noteClash = {};
+    for (var t2 = 0; t2 < tasks.length; t2++) {
+      var nt = idNumber_(tasks[t2].id);
+      if (nt <= 0) continue;
+      var noteTxt = String(tasks[t2].note || '');
+      var nre = /우편함\s*(\d+)\s*번/g, nm;
+      while ((nm = nre.exec(noteTxt)) !== null) {
+        var nn = String(parseInt(nm[1], 10));
+        var owner = padTaskId_(nt);
+        if (noteLinks[nn] && noteLinks[nn] !== owner) noteClash[nn] = true;
+        else noteLinks[nn] = owner;
+      }
+    }
+    for (var nk in noteLinks) {
+      if (!Object.prototype.hasOwnProperty.call(noteLinks, nk)) continue;
+      if (noteClash[nk]) continue;
+      if (numToId[nk] && numToId[nk] !== noteLinks[nk]) { delete numToId[nk]; continue; }   /* 서로 다르면 모호 → 버림 */
+      if (!numToId[nk]) numToId[nk] = noteLinks[nk];
+    }
 
     var c = layout.cols;
     var items = [], updated = 0, skipped = 0, ambiguous = 0;
@@ -1082,20 +1113,18 @@ function syncMailboxRepliesToMansionOnce_() {
       if (r.ids.length === 1) targetId = r.ids[0];
       else if (r.ids.length > 1) { ambiguous++; items.push({ num: r.num, row: r.rowNo, reason: 'T 번호가 여러 개라 건너뜀' }); continue; }
       else {
-        /* 직접 T-xxx가 없으면 '우편함 N번' 연결로 한 번만 추적한다 (모호하면 건너뜀) */
-        var refNums = mailboxRefNums_(r.instr + ' ' + r.report);
+        /* 직접 T-xxx가 없으면 ① C열 맨 앞 제목의 'N번 추가 기준' 같은 참조 → ② 이 우편함 번호 자체의 연결 순서로
+           한 번만 추적한다. (본문 중간의 '우편함 65번' 언급이나 여러 T 번호가 엮이면 건너뜀) */
+        var leadNums = mailboxLeadRefNums_(r.instr);
         var found = {};
-        for (var q = 0; q < refNums.length; q++) {
-          var refId = numToId[refNums[q]];
+        for (var q = 0; q < leadNums.length; q++) {
+          var refId = numToId[leadNums[q]];
           if (refId) found[refId] = true;
         }
         var keys = Object.keys(found);
         if (keys.length === 1) targetId = keys[0];
         else if (keys.length > 1) { ambiguous++; continue; }
-        else {
-          var dids = mailboxTaskIds_(r.report);
-          if (dids.length === 1) targetId = dids[0];
-        }
+        else if (r.numKey && numToId[r.numKey]) targetId = numToId[r.numKey];
       }
       if (!targetId) { skipped++; continue; }
       var task = taskById[targetId];
