@@ -3,6 +3,10 @@
  * ============================================================================
  * 이 파일은 '핑크유미2 저택' 웹앱(apps-script/Code.gs)의 복사본이자
  * 구글 Apps Script 편집기에 그대로 붙여넣는 무료 연결 다리 코드입니다.
+ * ● 버전: v12 (2026-12-25)
+ *   - 양방향 우편함 동기화: 핑크유미2 → 우편함 보내기(기존) + 우편함 실제 회신 → 핑크유미2 되돌리기(신규)
+ *   - 일시 서버 오류(We're sorry, a server error occurred) 1.5초 뒤 1회 자동 재시도
+ *   - 꿈다식 4단계 검토 지시(의도·기준·주의점·다음 행동)를 chat·instant 프롬프트에 반영
  *
  * ■ 붙여넣는 방법 (3단계)
  *   1) 구글 시트(꿈꾸는 다락방 피클 우편함)를 연 상태에서
@@ -83,17 +87,22 @@
  *        - 8행부터 D열이 '진행중'이고 I열 셀 메모가 'STARTED:<ms>' 인 행이 30분(TIMEOUT_MINUTES)을
  *          넘기면 D열을 '확인필요'로 바꾸고, I열에 '중단 의심(30분 초과)'를 덧붙이고 셀 메모를 지운다.
  *   ③ mirrorYumiTasksToMailbox ← 시간 기반 · 분 타이머 · 5분마다 (+ onEdit·instant 직후 즉시 1회)
- *        → 내부에서 mirrorYumiTasksToMailbox_ 실행.
- *        - '핑크유미2' 탭 8행부터 D열 '대기' + C열 담당자에 '유미' 또는 '전체' 포함된 행 중
+ *        → 내부에서 ① mirrorYumiTasksToMailbox_(보내기) 실행 직후 ② syncMailboxRepliesToMansion_(되돌리기)를 함께 실행한다.
+ *        - [보내기] '핑크유미2' 탭 8행부터 D열 '대기' + C열 담당자에 '유미' 또는 '전체' 포함된 행 중
  *          I열 비고에 우편함 전달 표기가 없고, '우편함' 탭 C열(지시)에 같은 T-xxx ID가 없으면
  *          '우편함' 탭 마지막 행 다음 빈 행에 A=직전 번호+1 · B='대기' ·
  *          C='[유미-자동전달 | T-xxx] (저택2 핑크유미2 탭 자동 복사)\n<E열 지시>\n<G열 링크>' ·
  *          E=현재 한국 시각(Asia/Seoul, yyyy-MM-dd HH:mm) 으로 새 행을 추가한다.
  *        - '핑크유미2' 해당 행 I열(비고) 끝에 '우편함 N번(행M) 자동 전달 완료(시각)' 를 덧붙인다.
- *        - '우편함' 탭의 기존 행은 절대 수정·삭제하지 않는다. (새 행 추가만)
+ *        - [되돌리기] syncMailboxRepliesToMansion_ : '우편함' 탭은 읽기만 하고(수정·삭제 절대 없음),
+ *          마지막 60행 중 C열(지시)의 T-xxx로 '핑크유미2' 행을 찾아(모호하면 건너뜀),
+ *          D열(피클 보고)이 있으면 I열(비고)에 '[우편함 N번 동기화 #지문 시각] 보고…'를 중복 없이 덧붙인다.
+ *          · 우편함 B열이 '완료'면 → '핑크유미2' D열 '완료' + H열 완료시각이 비면 지금 시각 기록 (이미 완료면 건드리지 않음)
+ *          · 보고에 막힘 신호(막힘 보고·한도 도달·영상 한도·실패 등)가 있고 '대기'·'진행중'이면 → D열 '확인필요'
+ *        - 두 함수 모두 Google 서버 일시 오류가 나면 1.5초 뒤 1회 자동 재시도한다.
  *   ※ Apps Script 트리거의 [실행할 함수 선택] 목록에는 이름이 밑줄(_)로 끝나지 않는 함수만 보이므로,
  *      실제 구현(onSheetEdit_·checkTimeouts_·mirrorYumiTasksToMailbox_)은 그대로 두고
- *      공개 진입점 onSheetEdit · checkTimeouts · mirrorYumiTasksToMailbox 를 두었다.
+ *      공개 진입점 onSheetEdit · checkTimeouts · mirrorYumiTasksToMailbox · syncMailboxRepliesToMansion 를 두었다.
  *   ※ 이메일 자동 발송은 넣지 않았습니다. (메일 권한 추가·유미 전용 메일 미확인으로 보류)
  */
 
@@ -689,8 +698,17 @@ function checkTimeouts() {
   return checkTimeouts_();
 }
 
+/* 5분 트리거 공개 진입점 — 양방향: ① 핑크유미2 → 우편함 보내기 ② 우편함 실제 회신 → 핑크유미2 되돌리기.
+   새 트리거를 따로 등록하지 않아도 5분마다 양방향이 함께 돈다. */
 function mirrorYumiTasksToMailbox() {
-  return mirrorYumiTasksToMailbox_();
+  var forward = mirrorYumiTasksToMailbox_();
+  var reverse = syncMailboxRepliesToMansion_();
+  return { ok: !!(forward && forward.ok !== false), forward: forward, reverse: reverse };
+}
+
+/* 우편함 실제 회신 → 핑크유미2 되돌리기 공개 진입점 (트리거에서 직접 불러도 됨) */
+function syncMailboxRepliesToMansion() {
+  return syncMailboxRepliesToMansion_();
 }
 
 /* ========================================================================== */
@@ -808,7 +826,28 @@ function readMailboxLayout_(sheet) {
   };
 }
 
+/* 일시 오류(Google 서버 오류 등) 1회 재시도 — 1.5초 기다렸다가 한 번 더 실행한다. */
+function retryOnceWithDelay_(label, fn) {
+  var first;
+  try { first = fn(); }
+  catch (e1) { first = { ok: false, error: errorMessage_(e1) }; }
+  if (first && first.ok !== false) return first;
+  try { Utilities.sleep(1500); } catch (eSleep) {}
+  var second;
+  try { second = fn(); }
+  catch (e2) { second = { ok: false, error: errorMessage_(e2) }; }
+  if (second && typeof second === 'object') {
+    second.retried = true;
+    if (first && first.error) second.firstError = first.error;
+  }
+  return second;
+}
+
 function mirrorYumiTasksToMailbox_() {
+  return retryOnceWithDelay_('mirrorYumiTasksToMailbox', mirrorYumiTasksToMailboxOnce_);
+}
+
+function mirrorYumiTasksToMailboxOnce_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -914,6 +953,190 @@ function mirrorYumiTasksToMailbox_() {
       skipped: skipped,
       changed: changed
     };
+  } catch (err) {
+    return { ok: false, error: errorMessage_(err) };
+  } finally {
+    try { lock.releaseLock(); } catch (errLock) {}
+  }
+}
+
+/* ========================================================================== */
+/* 우편함 실제 회신 → 핑크유미2 역방향 동기화 (v12)                              */
+/*   - 우편함 탭은 읽기 전용: 절대 수정·삭제하지 않는다.                          */
+/*   - 우편함 C열(지시)에서 T-xxx 작업ID를 찾아(없으면 '우편함 N번' 연결 행으로    */
+/*     한 번만 추적, 모호하면 건드리지 않음) 핑크유미2 해당 행에 반영한다.          */
+/*   - D열(피클 보고)이 비어 있지 않을 때만:                                      */
+/*       · 핑크유미2가 이미 '완료'면 덮어쓰지 않음.                               */
+/*       · 우편함 B열이 '완료'면 → D열 '완료', H열(완료시각)이 비면 지금 시각 기록  */
+/*       · 보고에 막힘 신호(막힘 보고·한도 도달·영상 한도·실패 등)가 있고           */
+/*         핑크유미2가 '대기' 또는 '진행중'이면 → D열 '확인필요'                    */
+/*       · I열(비고)에 '[우편함 N번 동기화 #지문 시각] 보고…'를 같은 내용은         */
+/*         중복 없이 덧붙인다.                                                     */
+/* ========================================================================== */
+
+var MAILBOX_SYNC_SCAN = 60;     /* 우편함 마지막 60행을 본다 */
+var BLOCKED_REPORT_RE = /(막힘\s*보고|한도\s*도달|한도\s*초과|주간\s*한도|영상\s*한도|사용량\s*한도|오류\s*발생|실패|접근\s*불가|불가능)/;
+
+function mailboxSyncHash_(text) {
+  var s = String(text || '');
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h * 33) + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+function mailboxSyncMark_(num, hash, stamp, report) {
+  var head = '[우편함 ' + num + '번 동기화 #' + hash + ' ' + stamp + ']';
+  var body = trim_(String(report || '').replace(/\s+/g, ' '));
+  if (body.length > 420) body = body.slice(0, 419) + '…';
+  return head + (body ? (' ' + body) : '');
+}
+
+/* 글 안의 T-xxx 작업ID를 중복 없이 모두 뽑는다 */
+function mailboxTaskIds_(text) {
+  var out = [], seen = {};
+  var found = String(text || '').match(/T-\s*\d+/gi) || [];
+  for (var i = 0; i < found.length; i++) {
+    var n = idNumber_(found[i]);
+    if (n > 0) {
+      var id = padTaskId_(n);
+      if (!seen[id]) { seen[id] = true; out.push(id); }
+    }
+  }
+  return out;
+}
+
+/* 글 안의 '우편함 N번' · 'N번 추가/기준/참고' 참조 번호를 뽑는다 (모호한 단독 'N번'은 잡지 않음) */
+function mailboxRefNums_(text) {
+  var out = [], seen = {};
+  var s = String(text || '');
+  function add(v) {
+    var n = String(parseInt(v, 10));
+    if (n !== 'NaN' && !seen[n]) { seen[n] = true; out.push(n); }
+  }
+  var re = /우편함\s*(\d+)\s*번/g;
+  var m;
+  while ((m = re.exec(s)) !== null) add(m[1]);
+  var re2 = /(\d+)\s*번\s*(?:추가|기준|참고|관련|내용|행)/g;
+  while ((m = re2.exec(s)) !== null) add(m[1]);
+  return out;
+}
+
+function syncMailboxRepliesToMansion_() {
+  return retryOnceWithDelay_('syncMailboxRepliesToMansion', syncMailboxRepliesToMansionOnce_);
+}
+
+function syncMailboxRepliesToMansionOnce_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = getSpreadsheet_();
+    var taskSheet = getTaskSheet_(ss);
+    var layout = readLayout_(taskSheet);
+    var tz = getTimeZone_(ss);
+    var mailSheet = findMailboxSheet_(ss);
+    if (!mailSheet) return { ok: false, error: "'" + MAILBOX_SHEET_NAME + "' 탭을 찾지 못했어요." };
+    var mailLayout = readMailboxLayout_(mailSheet);
+    var mailLastRow = mailSheet.getLastRow();
+    var firstRow = Math.max(mailLayout.headerRow + 1, mailLastRow - MAILBOX_SYNC_SCAN + 1);
+    var stamp = Utilities.formatDate(new Date(), MAILBOX_TZ, 'yyyy-MM-dd HH:mm');
+    if (mailLastRow < firstRow) return { ok: true, ts: stamp, scanned: 0, updated: 0, skipped: 0, ambiguous: 0, items: [] };
+
+    var count = mailLastRow - firstRow + 1;
+    var mailVals = mailSheet.getRange(firstRow, 1, count, mailLayout.width).getValues();
+    var rows = [];
+    for (var i = 0; i < mailVals.length; i++) {
+      var row = mailVals[i];
+      var numTxt = trim_(cellText_(row[mailLayout.num], tz));
+      var instr = trim_(cellText_(row[mailLayout.instruction], tz));
+      rows.push({
+        rowNo: firstRow + i,
+        num: numTxt,
+        numKey: /^\d+$/.test(numTxt) ? String(parseInt(numTxt, 10)) : '',
+        status: trim_(cellText_(row[mailLayout.status], tz)),
+        instr: instr,
+        report: trim_(cellText_(row[mailLayout.report], tz)),
+        reportedAt: trim_(cellText_(row[mailLayout.reportedAt], tz)),
+        ids: mailboxTaskIds_(instr)
+      });
+    }
+
+    /* 우편함 A열 번호 → 그 행에 연결된 T-xxx (참조 추적용, 한 행에 하나일 때만) */
+    var numToId = {};
+    for (var j = 0; j < rows.length; j++) {
+      if (rows[j].numKey && rows[j].ids.length === 1) numToId[rows[j].numKey] = rows[j].ids[0];
+    }
+
+    var tasks = readTasks_(taskSheet, layout, tz);
+    var taskById = {};
+    for (var t = 0; t < tasks.length; t++) {
+      var tn = idNumber_(tasks[t].id);
+      if (tn > 0) taskById[padTaskId_(tn)] = tasks[t];
+    }
+
+    var c = layout.cols;
+    var items = [], updated = 0, skipped = 0, ambiguous = 0;
+    for (var k = 0; k < rows.length; k++) {
+      var r = rows[k];
+      if (!r.report) continue;                       /* D열(보고)이 비면 아직 실제 회신이 없음 */
+      var targetId = '';
+      if (r.ids.length === 1) targetId = r.ids[0];
+      else if (r.ids.length > 1) { ambiguous++; items.push({ num: r.num, row: r.rowNo, reason: 'T 번호가 여러 개라 건너뜀' }); continue; }
+      else {
+        /* 직접 T-xxx가 없으면 '우편함 N번' 연결로 한 번만 추적한다 (모호하면 건너뜀) */
+        var refNums = mailboxRefNums_(r.instr + ' ' + r.report);
+        var found = {};
+        for (var q = 0; q < refNums.length; q++) {
+          var refId = numToId[refNums[q]];
+          if (refId) found[refId] = true;
+        }
+        var keys = Object.keys(found);
+        if (keys.length === 1) targetId = keys[0];
+        else if (keys.length > 1) { ambiguous++; continue; }
+        else {
+          var dids = mailboxTaskIds_(r.report);
+          if (dids.length === 1) targetId = dids[0];
+        }
+      }
+      if (!targetId) { skipped++; continue; }
+      var task = taskById[targetId];
+      if (!task) { skipped++; items.push({ id: targetId, num: r.num, reason: '핑크유미2에 해당 작업ID 행이 없음' }); continue; }
+      if (task.status === '완료') { skipped++; continue; }   /* 이미 완료면 덮어쓰지 않음 */
+
+      var numLabel = r.numKey || String(r.rowNo);
+      var hash = mailboxSyncHash_(r.status + '|' + r.report + '|' + r.reportedAt);
+      var markHead = '[우편함 ' + numLabel + '번 동기화 #' + hash;
+      var existing = String(task.note || '') + ' ' + String(task.summary || '');
+      if (existing.indexOf(markHead) >= 0) { skipped++; continue; }   /* 같은 내용 이미 반영됨 */
+
+      var blocked = BLOCKED_REPORT_RE.test(r.report);
+      var newStatus = task.status;
+      var stampNeeded = false;
+      if (r.status === '완료') { newStatus = '완료'; stampNeeded = !trim_(task.completedAt); }
+      else if (blocked && (task.status === '대기' || task.status === '진행중')) newStatus = '확인필요';
+
+      var mark = mailboxSyncMark_(numLabel, hash, stamp, r.report);
+      var oldNote = String(task.note || '').trim();
+      var newNote = oldNote ? (oldNote + ' · ' + mark) : mark;
+
+      /* 결과요약(F)이 비어 있는 완료 건은 결과요약에도 남긴다 */
+      var oldSummary = String(task.summary || '');
+      var newSummary = oldSummary;
+      if (newStatus === '완료' && !trim_(oldSummary)) {
+        newSummary = '[우편함 ' + numLabel + '번 회신] ' + trim_(r.report.replace(/\s+/g, ' ').slice(0, 500));
+      }
+
+      if (newStatus !== task.status) taskSheet.getRange(task.row, c.status + 1).setValue(newStatus);
+      if (newSummary !== oldSummary) taskSheet.getRange(task.row, c.summary + 1).setValue(newSummary);
+      taskSheet.getRange(task.row, c.note + 1).setValue(newNote);
+      if (newStatus === '완료' && stampNeeded) setStampCell_(taskSheet, task.row, c.completedAt + 1, stamp);
+
+      task.status = newStatus; task.summary = newSummary; task.note = newNote;
+      if (newStatus === '완료' && stampNeeded) task.completedAt = stamp;
+      updated++;
+      items.push({ id: targetId, num: numLabel, mailRow: r.rowNo, status: newStatus, blocked: blocked, report: trim_(r.report).slice(0, 80) });
+    }
+
+    return { ok: true, ts: stamp, scanned: rows.length, updated: updated, skipped: skipped, ambiguous: ambiguous, items: items };
   } catch (err) {
     return { ok: false, error: errorMessage_(err) };
   } finally {
@@ -1310,6 +1533,19 @@ function buildMemoryRules_() {
   ].join('\n');
 }
 
+/* 꿈다식 4단계 검토 원칙 (v12) — chat·instant 프롬프트에 공통으로 넣는다.
+   ① 의도 한 줄 ② 기준·수치 확인 ③ 주의점·막힘 먼저 짚기 ④ 바로 할 다음 행동 */
+function fourStepReviewLines_() {
+  return [
+    '[꿈다식 4단계 검토 원칙 — 답할 때 꼭 반영]',
+    '- ① 의도 한 줄: 대장님이 진짜 원하는 것을 쉬운 말 한 줄로 먼저 짚는다.',
+    '- ② 기준·수치 확인: 전에 정한 기준·숫자·치수·개수를 먼저 확인하고 그걸 근거로 말한다. 틀린 숫자를 지어내지 않는다.',
+    '- ③ 주의점·막힘 먼저 짚기: 틀어질 수 있는 점·위험·막힘·확인 필요한 것을 결과보다 먼저 짚는다.',
+    '- ④ 바로 할 다음 행동: 지금 바로 할 수 있는 다음 행동 하나를 분명하게 제시한다.',
+    '- 초등학생도 알아듣게 쉬운 한국어로 짧게 말한다. (기존 친구·전문가 말투와 핑퐁 규칙은 그대로 유지)'
+  ].join('\n');
+}
+
 /* ========================================================================== */
 /* action=instant : 3초 즉석 처리 (2단 고속 구조)                              */
 /*   1) Gemini(gemini-3.5-flash-lite → gemini-3.1-flash-lite)가 지시를 판별        */
@@ -1496,6 +1732,7 @@ function planInstantTask_(apiKey, text, memoryText) {
   lines.push('[3인 총괄 회의(turns) 규칙 — 절대 기준]');
   lines.push('- turns는 4~6턴의 자연스러운 핑퐁 대화다. 각 항목은 {"speaker":"pink1"|"pink2"|"yumi","text":"..."} 형식이다.');
   lines.push('- [1순위] 첫 번째 발언자는 반드시 핑크 1호(pink1·총괄)다. 핑크 1호가 먼저 받아서 핑크 2호·유미에게 구체적으로 일을 배분한다. (예: "대장님, 이건 제가 총괄할게요. 2호야, 관련 사례 먼저 훑어봐 줄래? 유미는 빠질 점 체크해 줘.")');
+  lines.push('- [꿈다식 4단계 검토] 모든 회의와 문서에서 ① 의도 한 줄 ② 기준·수치 확인 ③ 주의점·막힘 먼저 짚기 ④ 바로 할 다음 행동을 반영한다. 특히 기준·수치와 막힐 점을 결과보다 먼저 짚는다.');
   lines.push('- [앵무새 금지] 세 사람이 "네 대장님! 알겠습니다!"처럼 똑같이 나열 대답하지 않는다. 각자 역할·관점이 다른 말을 한다.');
   lines.push('- [사람 말투] "~검토하겠습니다", "~완료했습니다" 같은 기계적·보고서식 말투 금지. 팀원들이 회의실·카톡에서 일하면서 주고받듯 짧고 자연스러운 구어체로 1~2줄씩 말한다.');
   lines.push('- 서로 이름을 부르며 앞사람 의견에 실제로 호응·반론·보완하며 이어간다. (예: 핑크2 "오케이, 잠깐 봤는데 A쪽은 이미 포화고 B 틈새가 훨씬 낫겠더라." / 유미 "맞아, 나도 그 생각 했어. 대신 초기 유입이 약할 수 있으니까 그 부분만 1호가 보완해서 넣자." / 핑크1 "좋아, 두 사람 의견 다 넣어서 초안 바로 정리해 올릴게요!")');
@@ -1559,6 +1796,9 @@ function generateInstantDoc_(apiKey, text, clsTitle, memoryText, turns) {
   lines.push('- 확인되지 않은 사실은 지어내지 말고, 필요한 가정이나 확인할 점은 짧게 표시한다.');
   lines.push('- 대장님을 부를 때는 "대장님"이라 하고, 친근한 해요체로 쓴다.');
   lines.push('- 분량은 지시에 맞게: 간단한 지시는 짧게, 기획서·대본은 충분히 자세히.');
+  lines.push('- 문서 맨 앞에 [① 의도 한 줄] [② 기준·수치 확인] [③ 주의점·막힘] [④ 바로 할 다음 행동]을 짧게 먼저 정리한 뒤 본문을 쓴다.');
+  lines.push('');
+  lines.push(fourStepReviewLines_());
   lines.push('');
   if (turns && turns.length) {
     lines.push('[3인 총괄 회의 의견 — 반드시 반영해서 작성]');
@@ -1966,6 +2206,8 @@ function buildChatPrompt_(text, history, target, direct, hasImage, memoryText) {
     lines.push('- 대장님이 이름을 부르면(예: "유미야", "1호야" — @태그 없는 호명) 그 사람이 첫 턴을 시작해 가장 자세히 답하고 나머지 둘이 이어서 보탠다.');
     lines.push('- 대장님을 부를 때는 "대장님"이라고 하고, 친근한 해요체로 말한다. 모르는 사실은 지어내지 말고 짧게 확인하자고 말한다. 이모지(이모티콘)는 꼭 필요할 때만 최소한으로 쓴다.');
   }
+  lines.push('');
+  lines.push(fourStepReviewLines_());
   lines.push('');
   lines.push('[지시 감지]');
   lines.push('- 대장님이 "~해줘", "~해라", "~하자", "~진행해"처럼 무언가를 직접 시키면 지시다. 이때 shouldCreateTask=true 로 하고, suggestedTask에 작업 시트에 올릴 한 줄 지시문을 군더더기 없이 핵심만 한국어 1문장으로 적는다.');

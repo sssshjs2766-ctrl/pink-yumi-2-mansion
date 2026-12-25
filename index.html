@@ -2174,15 +2174,56 @@
      📁 자료실 (v17) — 유미·핑크 2호가 건별로 정리하는 작업상황 보드
      ============================================================ */
   #view-storage { max-width: 720px; width: 100%; margin: 0 auto; }
-  .arc-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .arc-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .arc-stat {
     display: flex; flex-direction: column; align-items: center; gap: 1px;
-    padding: 10px 6px; border-radius: 16px; background: var(--card); min-width: 0;
+    padding: 9px 3px; border-radius: 16px; background: var(--card); min-width: 0;
   }
-  .arc-stat b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-  .arc-stat span { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .arc-stat b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .arc-stat span { font-size: 10.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
   .arc-stat.arc-done b { color: var(--done-fg); }
   .arc-stat.arc-active b { color: var(--wait-fg); }
+  .arc-stat.arc-block b { color: #B42318; }
+  .src-badge {
+    flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+    border-radius: 6px; font-size: 10.5px; font-weight: 800; white-space: nowrap; letter-spacing: -0.01em;
+  }
+  .src-badge.bd-real { background: #DCFCE7; color: #166534; }
+  .src-badge.bd-ai { background: #FEF3C7; color: #92400E; }
+  .src-badge.bd-mail { background: #DBEAFE; color: #1D4ED8; }
+  .src-badge.bd-block { background: #FEE2E2; color: #B42318; }
+  .src-badge.bd-plain { background: var(--fill-2); color: var(--quiet); }
+  .arc-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+  .arc-continue {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: calc(100% - 28px); margin: 0 14px 12px; min-height: 40px; padding: 0 10px;
+    border: 0; border-radius: 11px; background: #FFF0DE; color: #A24F08;
+    font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
+  }
+  .arc-continue:active { transform: scale(.985); }
+  .tb-foot {
+    margin: 12px 2px 0; padding-top: 10px; border-top: 1px solid var(--fill-2);
+    font-size: 11.5px; font-weight: 700; color: var(--quiet); line-height: 1.5;
+  }
+  .tb-foot b { color: var(--text); font-weight: 800; }
+  .ceo-time .src-badge { margin-right: 4px; vertical-align: 1px; }
+  .mt-meta .src-badge { vertical-align: 1px; }
+  .honest-line {
+    flex: none; margin: 0; padding: 6px 12px; background: var(--fill); color: var(--quiet);
+    font-size: 11px; font-weight: 600; line-height: 1.45; text-align: center;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .honest-line b { font-weight: 800; color: var(--text); }
+  .ceo-honest { margin: 6px 12px 0; border-radius: 10px; }
+  .yc-honest { margin: 0 14px 8px; border-radius: 10px; }
+  .mt-honest { border-bottom: 1px solid var(--fill-2); }
+  .mt-real-line {
+    align-self: center; max-width: 96%; padding: 5px 11px; border-radius: 10px;
+    background: #DCFCE7; color: #166534; font-size: 11px; font-weight: 700; line-height: 1.45; text-align: center;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .msg .src-badge { margin-bottom: 3px; }
   .arc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px; }
   .arc-chip {
     flex: none; display: inline-flex; align-items: center; gap: 5px;
@@ -2203,6 +2244,7 @@
   .arc-card.st-done { border-left-color: #22C55E; }
   .arc-card.st-doing { border-left-color: #3B82F6; }
   .arc-card.st-wait, .arc-card.st-need { border-left-color: #F5B72E; }
+  .arc-card.st-block { border-left-color: #EF4444; }
   .arc-head {
     display: block; width: 100%; padding: 12px 14px 10px; border: 0; background: transparent;
     color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -2267,6 +2309,14 @@
     .arc-who.who-yumi { background: rgba(168, 112, 255, .18); color: #D9B8FF; }
     .arc-link { background: rgba(34, 197, 94, .2); color: #86EFAC; }
     .arc-pending { color: #FCD34D; }
+    .arc-stat.arc-block b { color: #FDA29B; }
+    .src-badge.bd-real { background: rgba(34, 197, 94, .2); color: #86EFAC; }
+    .src-badge.bd-ai { background: rgba(245, 183, 46, .22); color: #FCD34D; }
+    .src-badge.bd-mail { background: rgba(96, 150, 255, .22); color: #A8C8FF; }
+    .src-badge.bd-block { background: rgba(239, 68, 68, .22); color: #FDA29B; }
+    .src-badge.bd-plain { background: rgba(255, 255, 255, .12); color: var(--quiet); }
+    .arc-continue { background: rgba(245, 158, 66, .18); color: #FFC284; }
+    .mt-real-line { background: rgba(34, 197, 94, .18); color: #86EFAC; }
   }
   @media (prefers-reduced-motion: reduce) {
     .lamp, .lamp-dot { animation: none !important; }
@@ -2398,6 +2448,7 @@
     <div class="yc-pop-backdrop" id="ycPopBackdrop"></div>
     <div class="yc-pop-sheet" role="dialog" aria-modal="true" aria-labelledby="ycPopTitle">
       <h2 class="yc-pop-title" id="ycPopTitle">💬 마당 단톡방</h2>
+      <p class="honest-line yc-honest">유미·1호·2호 본인 답장은 시트·우편함 연결로 몇 분 안에 도착하고, 바로 나오는 답은 <b>즉석 도우미 초안</b>이에요.</p>
       <div class="yc-bar-head">
         <span class="yc-bar-label" aria-hidden="true">💬 마당</span>
         <span class="yc-live" id="ycLive" data-state="local" title="AI 실시간 대화 연결 상태">로컬 모드</span>
@@ -2497,6 +2548,7 @@
     </div>
 
     <div class="mt-chat">
+      <p class="honest-line mt-honest">유미·1호·2호 본인 답장은 시트·우편함 연결로 몇 분 안에 도착하고, 바로 나오는 답은 <b>즉석 도우미 초안</b>이에요.</p>
       <div class="mt-log" id="mtLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="회의실 대화 내용"></div>
       <div class="mt-tag-bar" id="mtTagBar" role="group" aria-label="누구에게 말할지 선택 — 전체 또는 한 사람만 지정해 1:1 대화">
         <button type="button" class="mt-tag on" data-meet-tag="all" aria-pressed="true" title="전체 — 3인이 핑퐁으로 답해요">전체</button>
@@ -2536,7 +2588,7 @@
     <header class="room-head">
       <div class="room-head-main">
         <h2 class="room-h"><span class="room-h-emoji" aria-hidden="true">📁</span>자료실</h2>
-        <p class="room-desc">유미·핑크 2호가 건별로 정리해 올리는 작업상황이에요. 시트 ‘핑크유미2’와 자동으로 맞춰져요.</p>
+        <p class="room-desc">유미·핑크 2호가 건별로 정리해 올리는 작업상황이에요. 시트 ‘핑크유미2’와 자동으로 맞춰지고, <b>실제 기록</b>과 <b>즉석 도우미</b>를 구분해서 보여줘요.</p>
       </div>
       <div class="room-badge" aria-label="정리 유미 · 핑크 2호">
         <img class="badge-art" src="char_yumi.png" alt="">
@@ -2549,6 +2601,7 @@
       <button type="button" class="arc-chip on" data-arc-filter="전체" aria-pressed="true">전체 <b data-arc-count="전체">0</b></button>
       <button type="button" class="arc-chip" data-arc-filter="완료" aria-pressed="false">✅ 완료 <b data-arc-count="완료">0</b></button>
       <button type="button" class="arc-chip" data-arc-filter="진행·대기" aria-pressed="false">⏳ 진행·대기 <b data-arc-count="진행·대기">0</b></button>
+      <button type="button" class="arc-chip" data-arc-filter="막힘·확인" aria-pressed="false">⚠️ 막힘·확인 <b data-arc-count="막힘·확인">0</b></button>
       <span class="arc-when" id="arcWhen"></span>
     </div>
     <p class="sync-line" id="arcSync" data-state="local">⚪ 로컬 모드 · 이 기기에 저장된 작업을 보여줘요.</p>
@@ -2721,6 +2774,8 @@
       </button>
     </header>
 
+    <p class="honest-line ceo-honest">유미·1호·2호 본인 답장은 시트·우편함 연결로 몇 분 안에 도착하고, 바로 나오는 답은 <b>즉석 도우미 초안</b>이에요.</p>
+
     <button type="button" class="ceo-brief" id="ceoBrief" title="작업 현황 — 탭하면 자료실로 이동해요">
       <span class="ceo-brief-t">📊 작업 현황을 불러오는 중…</span>
       <span class="ceo-brief-go">자료실 →</span>
@@ -2796,6 +2851,7 @@
       <span><i class="lg-ext"></i>휴식 · 활동 기록 없음</span>
       <span>시트 ‘핑크유미2’ 기준 · 카드를 누르면 1:1 대화·지시로 이어져요</span>
     </p>
+    <p class="tb-foot" id="boardFoot"></p>
   </div>
 </div>
 
@@ -3419,12 +3475,59 @@
      시트 ‘핑크유미2’의 실제 작업(T-0NN)을 건별 카드로 보여 준다:
      작업ID · 상태(완료/진행중/대기/확인필요) · 핵심 내용 · 결과 요약 · 결과물 링크 · 담당자/시각.
      브릿지가 새 데이터를 불러오면 renderAll() → renderArchive() 로 자동 갱신된다. */
-  var ARC_STATUS_GROUPS = ['전체', '완료', '진행·대기'];
+  /* v18: 자료실 = 꿈다 4단계 작업 보드 — 접수·대기 / 진행·조율 / 막힘·확인 / 결과 완성.
+     모든 분류는 실제 시트 ‘핑크유미2’ 데이터에서만 계산한다. */
+  var ARC_STATUS_GROUPS = ['전체', '완료', '진행·대기', '막힘·확인'];
+  var ARC_BLOCK_RE = /(막힘\s*보고|한도\s*도달|한도\s*초과|주간\s*한도|영상\s*한도|사용량\s*한도|오류\s*발생|실패|접근\s*불가|불가능)/;
   var ARC_WHO_NAME = { '핑크1': '핑크 1호', '핑크2': '핑크 2호', '유미': '유미', '전체': '전체' };
   var ARC_WHO_KEY = { '핑크1': 'pink1', '핑크2': 'pink2', '유미': 'yumi', '전체': 'all' };
 
-  function arcGroupOf_(status) {
-    return String(status || '').trim() === '완료' ? '완료' : '진행·대기';
+  function arcHasBlock_(t) {
+    var s = String((t && t.summary) || '') + ' ' + String((t && t.note) || '');
+    return ARC_BLOCK_RE.test(s);
+  }
+  function arcStepOf_(t) {
+    var st = String((t && t.status) || '').trim();
+    if (st === '완료') return '완료';
+    if (st === '확인필요' || arcHasBlock_(t)) return '막힘';
+    if (st === '진행중' || st === '처리중') return '진행';
+    return '대기';
+  }
+  function arcGroupOf_(t) {
+    var step = arcStepOf_(t);
+    if (step === '완료') return '완료';
+    if (step === '막힘') return '막힘·확인';
+    return '진행·대기';
+  }
+  function arcIsInstant_(t) {
+    var s = String((t && t.summary) || '');
+    var n = String((t && t.note) || '');
+    return /\[AI 즉석 완료\]/.test(s) || /저택2 AI 즉석 처리/.test(n);
+  }
+  function arcHasMailbox_(t) {
+    return /우편함\s*\d+\s*번/.test(String((t && t.note) || ''));
+  }
+  /* 우편함 역동기화 표기: '[우편함 72번 동기화 #지문 2026-12-25 01:00] 보고…' */
+  function arcSyncInfo_(t) {
+    var s = String((t && t.note) || '');
+    var m = s.match(/\[우편함\s*(\d+)\s*번\s*동기화\s*(#[a-z0-9]+)?\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})?\]\s*([^\[]*)/i);
+    if (!m) return null;
+    return { num: m[1], hash: m[2] || '', stamp: m[3] || '', text: String(m[4] || '').replace(/\s+/g, ' ').trim() };
+  }
+  /* 상태 배지(실제 데이터 기반): 막힘 보고 / 우편함 전달됨 / 우편함 회신 / 바로 완성 / 완료 / 진행중 / 대기 */
+  function arcStateInfo_(t) {
+    var step = arcStepOf_(t);
+    if (step === '완료') {
+      if (arcIsInstant_(t)) return { text: '바로 완성', cls: 'bd-ai' };
+      return { text: '완료', cls: 'bd-real' };
+    }
+    if (step === '막힘') {
+      return { text: arcHasBlock_(t) ? '막힘 보고' : '확인 필요', cls: 'bd-block' };
+    }
+    if (step === '진행') return { text: '진행중', cls: 'bd-mail' };
+    if (arcSyncInfo_(t)) return { text: '우편함 회신', cls: 'bd-mail' };
+    if (arcHasMailbox_(t)) return { text: '우편함 전달됨', cls: 'bd-mail' };
+    return { text: '대기', cls: 'bd-plain' };
   }
 
   function arcClip_(str, max) {
@@ -3444,8 +3547,15 @@
     if (!listBox) return;
     var all = sortedTasks();
 
-    var counts = { '전체': all.length, '완료': 0, '진행·대기': 0 };
-    all.forEach(function (t) { counts[arcGroupOf_(t.status)]++; });
+    var steps = { '대기': 0, '진행': 0, '막힘': 0, '완료': 0 };
+    var counts = { '전체': all.length, '완료': 0, '진행·대기': 0, '막힘·확인': 0 };
+    all.forEach(function (t) {
+      var step = arcStepOf_(t);
+      steps[step]++;
+      if (step === '완료') counts['완료']++;
+      else if (step === '막힘') counts['막힘·확인']++;
+      else counts['진행·대기']++;
+    });
     each(document.querySelectorAll('#arcChips [data-arc-filter]'), function (b) {
       var k = b.dataset.arcFilter;
       if (ARC_STATUS_GROUPS.indexOf(k) < 0) return;
@@ -3459,7 +3569,7 @@
     var sum = $('arcSummary');
     if (sum) {
       sum.textContent = '';
-      [['전체', counts['전체'], ''], ['✅ 완료', counts['완료'], 'arc-done'], ['⏳ 진행·대기', counts['진행·대기'], 'arc-active']].forEach(function (r) {
+      [['접수·대기', steps['대기'], ''], ['진행·조율', steps['진행'], 'arc-active'], ['막힘·확인', steps['막힘'], 'arc-block'], ['결과 완성', steps['완료'], 'arc-done']].forEach(function (r) {
         var box = el('div', 'arc-stat' + (r[2] ? ' ' + r[2] : ''));
         box.appendChild(el('b', '', String(r[1])));
         box.appendChild(el('span', '', r[0]));
@@ -3468,7 +3578,7 @@
     }
 
     var when = $('arcWhen');
-    if (when) when.textContent = all.length ? ('기준 ' + boardNowText_()) : '';
+    if (when) when.textContent = all.length ? ((loadBridgeUrl() ? '기준 ' : '이 기기 기록 · ') + boardNowText_()) : '';
 
     var sync = $('arcSync');
     var url = loadBridgeUrl();
@@ -3493,7 +3603,7 @@
     }
 
     listBox.textContent = '';
-    var list = arcFilter === '전체' ? all : all.filter(function (t) { return arcGroupOf_(t.status) === arcFilter; });
+    var list = arcFilter === '전체' ? all : all.filter(function (t) { return arcGroupOf_(t) === arcFilter; });
     if (!list.length) {
       listBox.appendChild(el('div', 'arc-empty', all.length
         ? (arcFilter + ' 작업이 없어요.')
@@ -3505,6 +3615,10 @@
 
   function arcCardNode_(t) {
     var status = String(t.status || '').trim() || '대기';
+    var step = arcStepOf_(t);
+    var stateInfo = arcStateInfo_(t);
+    var isInstant = arcIsInstant_(t);
+    var syncInfo = arcSyncInfo_(t);
     var who = normAssignee_(t.assignee);
     var whoKey = ARC_WHO_KEY[who] || 'all';
     var whoName = ARC_WHO_NAME[who] || who;
@@ -3514,14 +3628,15 @@
     var key = String(t.id);
     var open = arcOpen.has(key);
 
-    var art = el('article', 'arc-card st-' + (STATUS_CLASS[status] || 'info') + (open ? ' open' : ''));
+    var cardCls = step === '완료' ? 'st-done' : step === '막힘' ? 'st-block' : step === '진행' ? 'st-doing' : 'st-wait';
+    var art = el('article', 'arc-card ' + cardCls + (open ? ' open' : ''));
     var head = el('button', 'arc-head');
     head.type = 'button';
     head.setAttribute('aria-expanded', open ? 'true' : 'false');
-    head.setAttribute('aria-label', (t.id || '') + ' ' + status + ' — ' + arcClip_(title, 60) + (open ? ' · 접기' : ' · 자세히 보기'));
+    head.setAttribute('aria-label', (t.id || '') + ' ' + stateInfo.text + ' — ' + arcClip_(title, 60) + (open ? ' · 접기' : ' · 자세히 보기'));
 
     var top = el('span', 'arc-top');
-    top.appendChild(el('span', 'tag tag-' + (STATUS_CLASS[status] || 'info'), status));
+    top.appendChild(el('span', 'src-badge ' + stateInfo.cls, stateInfo.text));
     if (t.id) top.appendChild(el('span', 'arc-id', String(t.id)));
     if (t.pending) top.appendChild(el('span', 'arc-id arc-pending', '시트 등록 중…'));
     top.appendChild(el('span', 'arc-who who-' + whoKey, whoName));
@@ -3535,6 +3650,14 @@
     top.appendChild(icon('chevron-down', 'chev'));
     head.appendChild(top);
     head.appendChild(el('span', 'arc-title', title));
+
+    /* 정직한 출처 구분: 실제 시트·우편함 기록 ↔ 저택2 AI 즉석 도우미 문서 */
+    var badges = el('span', 'arc-badges');
+    badges.appendChild(el('span', 'src-badge ' + (isInstant ? 'bd-ai' : 'bd-real'), isInstant ? '즉석 도우미' : '실제 기록'));
+    if (syncInfo) badges.appendChild(el('span', 'src-badge bd-mail', '우편함 ' + syncInfo.num + '번 회신'));
+    else if (!isInstant && arcHasMailbox_(t)) badges.appendChild(el('span', 'src-badge bd-mail', '우편함 전달'));
+    head.appendChild(badges);
+
     var sumEl = el('span', 'arc-sum' + (summary ? '' : ' none'));
     sumEl.appendChild(el('span', 'arc-sum-lbl', '결과요약'));
     sumEl.appendChild(document.createTextNode(summary ? summary : '아직 없음'));
@@ -3562,6 +3685,18 @@
       art.appendChild(a);
     }
 
+    /* v18: 한 번 누르면 자료실을 닫고 대표방 입력칸에 이어 시키기 문구를 미리 채운다 (자동 전송 X) */
+    var cont = el('button', 'arc-continue');
+    cont.type = 'button';
+    cont.setAttribute('aria-label', (t.id || '') + ' 작업을 대표방에서 이어 시키기');
+    cont.appendChild(el('span', '', '👑 대표방에서 이어 시키기'));
+    cont.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      continueInCeo_(t);
+    });
+    art.appendChild(cont);
+
     body.appendChild(block('핵심 내용', String(t.task || '').trim() || '내용이 없어요.', false));
     body.appendChild(block('결과 요약', summary || '아직 없음', !summary));
     var meta = [];
@@ -3571,8 +3706,26 @@
     body.appendChild(block('담당자 · 시각', meta.join(' · '), false));
     var note = String(t.note || '').trim();
     if (note) body.appendChild(block('비고', note, false));
+    if (syncInfo) body.appendChild(block('우편함 실제 회신', (syncInfo.stamp ? '[' + syncInfo.stamp + '] ' : '') + (syncInfo.text || '내용 없음'), false));
     art.appendChild(body);
     return art;
+  }
+
+  /* 자료실 카드 → 대표방에서 이어 시키기: 자료실을 닫고 대표방 입력칸에 문구를 미리 채운다 (자동 전송 안 함) */
+  function continueInCeo_(t) {
+    var id = (t && t.id && String(t.id).indexOf('local-') !== 0) ? String(t.id) : '';
+    var title = arcClip_(boardTaskText_(t) || '', 26);
+    var msg = (id ? '「' + id + '」 ' : '') + '이어서 진행해 줘 — ' + title;
+    try {
+      if (location.hash && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {}
+    showView('mansion', false);
+    openBoss();
+    var inp = $('ceoInput');
+    if (inp) {
+      inp.value = msg;
+      try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e2) {}
+    }
   }
 
   /* ---------- 상태 전구 (정적 웹앱 · 로컬 모드) ----------
@@ -3872,6 +4025,24 @@
     add.appendChild(el('span', 'tb-none-t', '핑크 1호에게 말하기'));
     add.appendChild(el('span', 'tb-none-s', '대표방 · 총괄 비서 채팅'));
     grid.appendChild(add);
+
+    /* v18: 모달 하단 정직한 요약 줄 — 실제 시트 데이터에서만 계산 */
+    var foot = $('boardFoot');
+    if (foot) {
+      var blockedN = 0, mailN = 0;
+      (state.tasks || []).forEach(function (t) {
+        if (arcStepOf_(t) === '막힘') blockedN++;
+        if (arcHasMailbox_(t)) mailN++;
+      });
+      foot.textContent = '';
+      foot.appendChild(el('b', '', '막힘·확인 ' + blockedN + '건'));
+      foot.appendChild(document.createTextNode(' · '));
+      foot.appendChild(el('b', '', '우편함 전달 ' + mailN + '건'));
+      var whenTxt = (url && bridge.loading && !bridge.connected && !bridge.stale) ? '확인 중…' : boardNowText_();
+      var extra = '';
+      if (url && !bridge.connected) extra = bridge.stale ? ' (오프라인 캐시)' : (bridge.loading ? '' : ' (시트 연결 오류)');
+      foot.appendChild(document.createTextNode(' · ' + (!url ? '이 기기 기록 ' : '기준 ') + whenTxt + extra));
+    }
   }
 
   function openBoard() {
@@ -4855,12 +5026,15 @@
     return /^https:\/\/(drive|docs)\.google\.com\//i.test(link) ? '📄 결과물 열기 · 드라이브 ↗' : '🔗 결과물 열기 ↗';
   }
 
-  function ceoThemNode_(text, ts, link, metaExtra) {
+  /* v18: 출처를 정직하게 구분한다 — '실제 기록'(시트·우편함) / '즉석 도우미 초안'(저택2 AI) */
+  function ceoThemNode_(text, ts, link, metaExtra, srcKind) {
     var row = el('div', 'ceo-row them');
     row.appendChild(ceoMiniAva_());
     var col = el('div', 'ceo-bub-col');
     var meta = el('span', 'ceo-time');
-    meta.textContent = '핑크 1호' + (metaExtra ? ' · ' + metaExtra : '') + (ts ? ' · ' + ceoTime_(ts) : '');
+    if (srcKind === 'real') meta.appendChild(el('span', 'src-badge bd-real', '실제 기록'));
+    else if (srcKind === 'ai') meta.appendChild(el('span', 'src-badge bd-ai', '즉석 도우미 초안'));
+    meta.appendChild(document.createTextNode((srcKind ? ' ' : '') + '핑크 1호' + (metaExtra ? ' · ' + metaExtra : '') + (ts ? ' · ' + ceoTime_(ts) : '')));
     col.appendChild(meta);
     col.appendChild(el('div', 'ceo-bub', text));
     if (link && safeHttps(link)) {
@@ -4919,13 +5093,24 @@
     return row;
   }
 
-  /* 시트 완료 건을 핑크 1호의 완료 보고 말풍선으로 */
+  /* 시트 완료 건 — 실제 기록 배지와 정확한 완료 시각을 붙인다 */
   function ceoReportNode_(t) {
     var title = boardTaskText_(t) || '작업';
     var summary = arcClip_(String(t.summary || '').trim(), 120);
     var text = '✅ ' + (t.id ? t.id + ' 완료 · ' : '') + title + (summary ? '\n' + summary : '');
     var link = safeHttps(t.link) ? String(t.link).trim() : extractHttps_(t.summary);
-    return ceoThemNode_(text, 0, link, '완료 보고 · ' + fmtTime(t.completedAt || t.createdAt));
+    return ceoThemNode_(text, 0, link, '완료 보고 · ' + fmtTime(t.completedAt || t.createdAt), 'real');
+  }
+
+  /* 우편함 실제 회신이 핑크유미2에 반영된 기록 — 실제 기록 배지 + 반영 시각 */
+  function ceoSyncNode_(t) {
+    var info = arcSyncInfo_(t);
+    if (!info) return null;
+    var title = boardTaskText_(t) || '작업';
+    var snip = arcClip_(info.text || String(t.summary || '').trim(), 140);
+    var text = '📥 우편함 ' + info.num + '번 회신이 반영됐어요 · ' + (t.id ? t.id + ' ' : '') + title + (snip ? '\n' + snip : '');
+    var link = safeHttps(t.link) ? String(t.link).trim() : extractHttps_(t.summary);
+    return ceoThemNode_(text, 0, link, '우편함 ' + info.num + '번 회신' + (info.stamp ? ' · ' + fmtTime(info.stamp) : ''), 'real');
   }
 
   function renderCeoLog() {
@@ -4936,18 +5121,25 @@
     reports.sort(function (a, b) { return (isNaN(taskNumOf_(a)) ? 0 : taskNumOf_(a)) - (isNaN(taskNumOf_(b)) ? 0 : taskNumOf_(b)); });
     reports = reports.slice(-3);
     if (reports.length) {
-      log.appendChild(el('div', 'ceo-day', '시트 완료 보고 · 최근 ' + reports.length + '건'));
+      log.appendChild(el('div', 'ceo-day', '시트 실제 기록 · 완료 보고 최근 ' + reports.length + '건'));
       reports.forEach(function (t) { log.appendChild(ceoReportNode_(t)); });
     }
-    log.appendChild(el('div', 'ceo-day', '핑크 1호와의 대화'));
+    var synced = (state.tasks || []).filter(function (x) { return !!arcSyncInfo_(x); });
+    synced.sort(function (a, b) { return (isNaN(taskNumOf_(a)) ? 0 : taskNumOf_(a)) - (isNaN(taskNumOf_(b)) ? 0 : taskNumOf_(b)); });
+    synced = synced.slice(-2);
+    if (synced.length) {
+      log.appendChild(el('div', 'ceo-day', '우편함 실제 회신 · 최근 ' + synced.length + '건'));
+      synced.forEach(function (t) { var n = ceoSyncNode_(t); if (n) log.appendChild(n); });
+    }
+    log.appendChild(el('div', 'ceo-day', '핑크 1호와의 대화 (바로 나오는 답은 즉석 도우미 초안)'));
     var list = loadCeo();
     if (!list.length) {
-      log.appendChild(ceoThemNode_('대장님, 총괄 비서 핑크 1호입니다. 편하게 말씀해 주세요. 일을 시키시면 제가 바로 처리해서 결과 링크까지 여기에 올려 드릴게요.', 0, '', '총괄 비서'));
+      log.appendChild(ceoThemNode_('대장님, 총괄 비서 핑크 1호의 즉석 도우미예요. 편하게 말씀해 주세요. 일을 시키시면 작업실에 올리고, 유미·1호·2호 본인 답장은 시트·우편함 연결로 몇 분 안에 도착해요.', 0, '', '총괄 비서', 'ai'));
     }
     list.forEach(function (m) {
       if (m.type === 'me') log.appendChild(ceoMeNode_(m));
       else if (m.type === 'sys') log.appendChild(ceoSysNode_(m));
-      else log.appendChild(ceoThemNode_(m.text, m.ts, m.link));
+      else log.appendChild(ceoThemNode_(m.text, m.ts, m.link, '', 'ai'));
     });
     if (ceoTyping) log.appendChild(ceoTypingNode_());
     log.scrollTop = log.scrollHeight;
@@ -5031,7 +5223,7 @@
       setTimeout(function () {
         ceoTyping = false;
         var c = loadCeo();
-        c.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now() });
+        c.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now(), ai: true });
         if (exec) {
           var t = addTask(text, '핑크1', { pending: false });
           c.push({ type: 'sys', text: '📋 작업실에 ' + (t && t.id ? t.id + '(대기)' : '새 작업') + '으로 올렸어요 · 담당 ' + (t && t.assignee ? t.assignee : '핑크1'), ts: Date.now() });
@@ -5070,7 +5262,7 @@
         if (!my && turns.length) my = turns[0];
         var reply = my ? my.text : '네, 대장님. 잘 들었어요.';
         var c = loadCeo();
-        c.push({ type: 'pink1', text: reply, ts: Date.now() });
+        c.push({ type: 'pink1', text: reply, ts: Date.now(), ai: true });
         saveCeo(c);
         renderCeoLog();
         if (data.shouldCreateTask === true) {
@@ -5084,7 +5276,7 @@
         var why = bridgeErrorText(err);
         ceoPushSys_('⚠ AI 대답을 못 받았어요 (' + why + ') — 기본 대답으로 답했어요.');
         var c2 = loadCeo();
-        c2.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now() });
+        c2.push({ type: 'pink1', text: ceoLocalReply_(text || '사진', exec), ts: Date.now(), ai: true });
         saveCeo(c2);
         renderCeoLog();
         if (exec) ceoRunInstant_(text || '사진 확인·정리');
@@ -5120,6 +5312,7 @@
         c.push({
           type: 'pink1',
           ts: Date.now(),
+          ai: true,
           text: '다 됐어요, 대장님.' + (title ? ' 「' + title + '」 완성해서 드라이브에 올려 뒀어요.' : ' 작업을 끝내서 드라이브에 저장했어요.') + ' (' + noTxt + ' 완료)',
           link: link
         });
@@ -5367,6 +5560,7 @@
         return;
       }
       var node = el('div', 'msg ' + (m.f === 'me' ? 'me' : 'them'));
+      if (m.f !== 'me') node.appendChild(el('span', 'src-badge bd-ai', '즉석 도우미 초안'));
       if (m.f === 'you' && m.who && m.who !== who && CHAR[m.who]) {
         node.appendChild(el('span', 'msg-who', CHAR[m.who].name));
       }
@@ -6251,6 +6445,7 @@
     var col = el('div', 'mt-col');
     var meta = el('div', 'mt-meta');
     meta.appendChild(el('span', 'mt-who ' + who, cfg.name));
+    if (!isMe) meta.appendChild(el('span', 'src-badge ' + (m.real ? 'bd-real' : 'bd-ai'), m.real ? '실제 기록' : '즉석 도우미 초안'));
     if (isMe && m.to && MEET_PEOPLE[m.to]) meta.appendChild(el('span', 'mt-to', '→ ' + MEET_PEOPLE[m.to].name));
     if (isMe && m.direct) meta.appendChild(el('span', 'mt-to', '📋 지시'));
     if (m.ts) meta.appendChild(el('span', 'mt-time', meetTime(m.ts)));
@@ -6333,12 +6528,32 @@
     return el('div', 'mt-sys', m.text);
   }
 
+  /* 실제 시트·우편함 기록 한 줄(회의실 로그 맨 위) — 실제 데이터에서만 만든다 */
+  function realRecordLine_() {
+    var all = state.tasks || [];
+    var parts = [];
+    var synced = all.filter(function (t) { return !!arcSyncInfo_(t); });
+    synced.sort(function (a, b) { return (isNaN(taskNumOf_(a)) ? 0 : taskNumOf_(a)) - (isNaN(taskNumOf_(b)) ? 0 : taskNumOf_(b)); });
+    var lastSync = synced[synced.length - 1];
+    if (lastSync) {
+      var info = arcSyncInfo_(lastSync);
+      parts.push('우편함 ' + info.num + '번 회신 → ' + (lastSync.id || '') + ' ' + arcClip_(info.text || '', 24) + (info.stamp ? ' (' + fmtTime(info.stamp) + ')' : ''));
+    }
+    var done = all.filter(function (t) { return String(t.status || '').trim() === '완료'; });
+    done.sort(function (a, b) { return (isNaN(taskNumOf_(a)) ? 0 : taskNumOf_(a)) - (isNaN(taskNumOf_(b)) ? 0 : taskNumOf_(b)); });
+    var lastDone = done[done.length - 1];
+    if (lastDone) parts.push(lastDone.id + ' 완료 ' + fmtTime(lastDone.completedAt || lastDone.createdAt));
+    return parts.length ? ('📥 실제 기록 · ' + parts.join(' · ')) : '';
+  }
+
   /* 회의실 로그(#mtLog)에 전체 대화를 그리고, 마당은 하단 미니 로그 한 줄 + 캐릭터 머리 위 말풍선으로 보여 준다 */
   function renderMeetLog() {
     var log = $('mtLog');
     var list = meetSeed();
     if (log) {
       log.textContent = '';
+      var realLine = realRecordLine_();
+      if (realLine) log.appendChild(el('div', 'mt-real-line', realLine));
       list.forEach(function (m) {
         if (m.type === 'action') {
           if (m.done) {
@@ -6884,7 +7099,7 @@
     var who = last.type === 'me' ? 'boss' : (last.from || 'pink1');
     var cfg = MEET_PEOPLE[who] || MEET_PEOPLE.pink1;
     whoEl.className = 'yc-mini-who ' + who;
-    whoEl.textContent = cfg.name;
+    whoEl.textContent = cfg.name + (last.type === 'them' ? ' · 즉석 초안' : '');
     var t = String(last.text || '').replace(/\s+/g, ' ').trim();
     if (last.type === 'me') t = '💬 ' + t;
     txtEl.textContent = t;
