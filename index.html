@@ -3724,7 +3724,7 @@
     var inp = $('ceoInput');
     if (inp) {
       inp.value = msg;
-      try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e2) {}
+      try { inp.focus(); inp.setSelectionRange(0, 0); inp.scrollLeft = 0; } catch (e2) {}
     }
   }
 
@@ -5352,6 +5352,8 @@
     bd.hidden = false;
     bossOpen = true;
     document.body.classList.add('no-scroll');
+    var openLog = $('ceoLog');
+    if (openLog) openLog.scrollTop = openLog.scrollHeight;
     var closeBtn = bd.querySelector('.sheet-close');
     if (closeBtn) closeBtn.focus();
   }
