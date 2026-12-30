@@ -141,6 +141,7 @@
   .toast {
     position: absolute;
     z-index: 29;
+    pointer-events: none; /* v19: 상태 안내 창은 탭을 가로막지 않는다 (개별 호출 버튼 위에 떠도 눌림) */
     top: calc(max(env(safe-area-inset-top, 0px) + calc(var(--u) * 2.2), calc(var(--u) * 2.2)) + 44px + calc(var(--u) * 2.2));
     left: 50%;
     transform: translateX(-50%);
@@ -1612,10 +1613,13 @@
     padding: 0; gap: 0;
     overflow: hidden;
   }
+  /* v19: 회의실 상태 메시지가 하단 '전체·@핑크1·@핑크2·@유미' 개별 호출 버튼(.mt-tag-bar)과 입력창을 가리지 않도록
+     하단 고정 → 상단 바(.mt-bar) 바로 아래로 옮기고, 탭은 통과시킨다(pointer-events: none) */
   body.in-meeting #noticeRoom {
-    position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto;
     transform: translateX(-50%); z-index: 85;
     width: min(calc(100% - 24px), 520px);
+    pointer-events: none;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
   }
   body.in-meeting #view-meeting {
